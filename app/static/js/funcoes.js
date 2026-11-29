@@ -29,20 +29,14 @@ document.addEventListener("DOMContentLoaded", function () {
                     "fa-eye",
                     "fa-eye-slash"
                 );
-
             } else {
-
                 input.type = "password";
-
                 this.classList.replace(
                     "fa-eye-slash",
                     "fa-eye"
                 );
-
             }
-
         });
-
     });
 
     // =========================
@@ -57,7 +51,6 @@ document.addEventListener("DOMContentLoaded", function () {
             paginas.forEach(pagina => pagina.classList.remove("ativa"));
             botao.classList.add("ativo");
             paginas[indice].classList.add("ativa");
-
         });
     });
 
@@ -72,7 +65,6 @@ function mostrarAlerta(msg, tipo = "error") {
     const modalEl = document.getElementById("modalAlertaGlobal");
 
     if (!modalEl) {
-        // Fallback para caso o modal ainda não esteja no HTML
         alert(msg);
         return;
     }
@@ -88,10 +80,8 @@ function mostrarAlerta(msg, tipo = "error") {
         return;
     }
 
-    // Reseta classes de estado
     modalContent.classList.remove("sucesso", "erro", "alerta");
 
-    // Configura ícone, título e estilo
     const tipoNormalizado = (tipo || "").toLowerCase();
 
     if (tipoNormalizado === "success" || tipoNormalizado === "sucesso") {
@@ -110,14 +100,12 @@ function mostrarAlerta(msg, tipo = "error") {
 
     corpoMsg.textContent = msg;
 
-    // Cria um backdrop exclusivo para o alerta global
     if (!document.querySelector(".backdrop-alerta-global")) {
         const backdrop = document.createElement("div");
         backdrop.className = "backdrop-alerta-global";
         document.body.appendChild(backdrop);
     }
 
-    // Impede que o Bootstrap crie outro backdrop
     const modalInstancia = bootstrap.Modal.getOrCreateInstance(
         modalEl,
         { backdrop: false }
@@ -125,13 +113,11 @@ function mostrarAlerta(msg, tipo = "error") {
 
     modalInstancia.show();
 
-    // Foca automaticamente no botão OK
     setTimeout(() => {
         document.getElementById("btnAlertaOk")?.focus();
     }, 150);
 }
 
-// Remove o backdrop quando o alerta for fechado
 const modalAlertaGlobal = document.getElementById("modalAlertaGlobal");
 
 if (modalAlertaGlobal) {
@@ -154,7 +140,6 @@ function confirmarAcao(mensagem, titulo = "Confirmação") {
         const modalEl = document.getElementById("modalConfirmacaoGlobal");
 
         if (!modalEl) {
-            // Fallback nativo do navegador caso o modal não esteja no HTML
             const resposta = confirm(mensagem);
             resolve(resposta);
             return;
@@ -202,99 +187,87 @@ function confirmarAcao(mensagem, titulo = "Confirmação") {
 }
 
 
-    // =========================
-    // MODAL DE LOGOUT
-    // =========================
-    function abrirModalLogout(event) {
+// =========================
+// MODAL DE LOGOUT
+// =========================
+function abrirModalLogout(event) {
 
-        event?.preventDefault();
+    event?.preventDefault();
 
-        const menuLateral = document.getElementById("menuLateral");
-        const modalElement = document.getElementById("modalLogout");
+    const menuLateral = document.getElementById("menuLateral");
+    const modalElement = document.getElementById("modalLogout");
 
-        // Verifica se o modal existe
-        if (!modalElement) {
-            console.error("Modal de logout não encontrado no HTML.");
-            return;
-        }
-
-        // Função responsável por abrir o modal
-        function exibirModal() {
-            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
-            modal.show();
-        }
-
-        // Se o menu lateral não existir, abre somente o modal
-        if (!menuLateral) {
-            exibirModal();
-            return;
-        }
-
-        const offcanvas = bootstrap.Offcanvas.getInstance(menuLateral);
-
-        // Se o menu não estiver aberto, abre diretamente o modal
-        if (!offcanvas || !menuLateral.classList.contains("show")) {
-            exibirModal();
-            return;
-        }
-
-        // Aguarda o fechamento completo do menu lateral
-        menuLateral.addEventListener("hidden.bs.offcanvas", function () {
-            exibirModal();
-        }, { once: true });
-
-        offcanvas.hide();
+    if (!modalElement) {
+        console.error("Modal de logout não encontrado no HTML.");
+        return;
     }
 
+    function exibirModal() {
+        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+        modal.show();
+    }
 
-    // =========================
-    // TESTE VISUAL — MODAL DE CONFIRMAÇÃO GLOBAL
-    // =========================
+    if (!menuLateral) {
+        exibirModal();
+        return;
+    }
 
-    window.testarModalConfirmacaoGlobal = function () {
+    const offcanvas = bootstrap.Offcanvas.getInstance(menuLateral);
 
-        if (typeof confirmarAcao !== "function") {
-            console.error("A função confirmarAcao não está disponível.");
-            return;
-        }
+    if (!offcanvas || !menuLateral.classList.contains("show")) {
+        exibirModal();
+        return;
+    }
 
-        confirmarAcao(
-            "Esta é uma mensagem de teste do modal de confirmação global. Deseja realmente continuar?",
-            "Confirmar operação"
-        ).then((confirmado) => {
+    menuLateral.addEventListener("hidden.bs.offcanvas", function () {
+        exibirModal();
+    }, { once: true });
 
-            console.log(
-                confirmado
-                    ? "Teste: botão SIM selecionado."
-                    : "Teste: botão NÃO ou fechamento selecionado."
-            );
-
-        });
-
-    };
-
-    console.log("Teste do modal global registrado.");
+    offcanvas.hide();
+}
 
 
+// =========================
+// TESTE VISUAL — MODAL DE CONFIRMAÇÃO GLOBAL
+// =========================
+window.testarModalConfirmacaoGlobal = function () {
 
+    if (typeof confirmarAcao !== "function") {
+        console.error("A função confirmarAcao não está disponível.");
+        return;
+    }
+
+    confirmarAcao(
+        "Esta é uma mensagem de teste do modal de confirmação global. Deseja realmente continuar?",
+        "Confirmar operação"
+    ).then((confirmado) => {
+        console.log(
+            confirmado
+                ? "Teste: botão SIM selecionado."
+                : "Teste: botão NÃO ou fechamento selecionado."
+        );
+    });
+};
+
+console.log("Teste do modal global registrado.");
+
+
+// =========================
+// CONTROLE DE PRESENÇA (SOMENTE LOGADO)
+// =========================
 document.addEventListener("DOMContentLoaded", function () {
-
-    // =========================
-    // CONTROLE DE PRESENÇA
-    // =========================
 
     const elementoPresenca = document.getElementById("configuracao-presenca");
     const URL_PRESENCA = elementoPresenca?.dataset.url;
 
-    let ultimaInteracao = Date.now();
-
-    const TEMPO_AUSENCIA = 5 * 60 * 1000;
-    const INTERVALO_PING = 30 * 1000;
-
-    if (!URL_PRESENCA) {
-        console.error("URL de atualização de presença não encontrada.");
+    // Se não estiver autenticado (ex: tela de login), encerra silenciosamente
+    if (!elementoPresenca || !URL_PRESENCA) {
         return;
     }
+
+    let ultimaInteracao = Date.now();
+    const TEMPO_AUSENCIA = 5 * 60 * 1000;
+    const INTERVALO_PING = 30 * 1000;
 
     function obterCookie(nome) {
         const cookies = document.cookie.split(";");
@@ -329,9 +302,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    
     async function enviarPresenca() {
-
         try {
             const resposta = await fetch(URL_PRESENCA, {
                 method: "POST",
@@ -339,6 +310,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     "X-CSRFToken": obterCookie("csrftoken")
                 }
             });
+
+            if (resposta.status === 401) {
+                return;
+            }
 
             if (!resposta.ok) {
                 console.error(
@@ -350,7 +325,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const resultado = await resposta.json();
-
             console.log("Presença atualizada:", resultado.status);
 
         } catch (erro) {
@@ -358,11 +332,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-
-    // Envia imediatamente ao carregar
+    // Inicia imediatamente após entrar no sistema
     enviarPresenca();
 
-    // Atualiza a cada 30 segundos
+    // Atualiza a cada 30 segundos enquanto logado
     setInterval(enviarPresenca, INTERVALO_PING);
 
     // Ao retornar para a aba, atualiza imediatamente

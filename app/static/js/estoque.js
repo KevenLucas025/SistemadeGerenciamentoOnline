@@ -13,6 +13,20 @@ document.addEventListener("DOMContentLoaded", function () {
         confirmarExclusaoAtiva
     );
 
+    // Preferência de confirmação de saída de produtos
+    const elementoPreferenciaSaida = document.getElementById(
+        "preferencia-confirmar-saida-produto"
+    );
+
+    const confirmarSaidaAtiva = elementoPreferenciaSaida
+        ? JSON.parse(elementoPreferenciaSaida.textContent)
+        : true;
+
+    console.log(
+        "Preferência Confirmar Saída de Produtos:",
+        confirmarSaidaAtiva
+    );
+
     const btnLimparTabelasEstoque = document.getElementById("btnLimparTabelasEstoque");
     const btnAtualizarEstoque = document.getElementById("btnAtualizarEstoque");
     const btnAtualizarSaida = document.getElementById("btnAtualizarSaida");
@@ -227,9 +241,6 @@ document.addEventListener("DOMContentLoaded", function () {
         desmarcarSaida();
     });
 
-    /* =========================================
-       FLUXO: GERAR SAÍDA
-    ========================================= */
     // 1. Abertura do Modal de Saída
     if (btnGerarSaidaEstoque) {
         btnGerarSaidaEstoque.addEventListener("click", function (e) {
@@ -244,6 +255,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            // Prepara os dados da saída
             if (nomeProdutoModal) nomeProdutoModal.textContent = itemEstoqueSelecionado.nome;
             if (qtdDisponivelSaidaModal) qtdDisponivelSaidaModal.textContent = itemEstoqueSelecionado.quantidade;
 
@@ -254,6 +266,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (erroQtdSaida) erroQtdSaida.classList.add("d-none");
 
+            // Verifica a preferência de confirmação de saída
+            if (!confirmarSaidaAtiva) {
+                console.log("Confirmação de saída desativada. Registrando saída diretamente.");
+
+                btnConfirmarSaidaDefinitiva.click();
+                return;
+            }
+
+            // Se estiver ativada, mantém o modal de confirmação
             if (modalSaida) modalSaida.show();
         });
     }

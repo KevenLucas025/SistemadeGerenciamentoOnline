@@ -11,7 +11,6 @@ class PreferenciasUsuario(models.Model):
         ("automatico", "Automático"),
     ]
 
-
     PAGINA_CHOICES = [
         ("dashboard", "Dashboard"),
         ("estoque", "Estoque"),
@@ -61,11 +60,11 @@ class PreferenciasUsuario(models.Model):
         "Confirmar saída de produtos",
         default=True
     )
-    
+
     confirmar_saida_usuario = models.BooleanField(
-            "Confirmar saída de Usuários",
-            default=True
-        )
+        "Confirmar saída de Usuários",
+        default=True
+    )
 
     # ==========================================
     # NOTIFICAÇÕES
@@ -124,6 +123,14 @@ class PreferenciasUsuario(models.Model):
 
 
 class ConfiguracoesSistema(models.Model):
+    
+    UNIDADE_ALERTA_CHOICES = [
+        ('minutos', 'Minuto(s)'),
+        ('horas', 'Hora(s)'),
+        ('dias', 'Dia(s)'),
+        ('meses', 'Mês(es)'),
+        ('anos', 'Ano(s)'),
+    ]
 
     # ==========================================
     # ESTOQUE
@@ -149,10 +156,23 @@ class ConfiguracoesSistema(models.Model):
         "Confirmar saída de produtos",
         default=True
     )
-    
+
     confirmar_saida_usuario = models.BooleanField(
         "Confirmar saída de Usuários",
         default=True
+    )
+    
+    intervalo_alerta_estoque_valor = models.PositiveIntegerField(
+        'Repetir alerta a cada',
+        default=4,
+        validators=[MinValueValidator(1)]
+    )
+
+    intervalo_alerta_estoque_unidade = models.CharField(
+        'Unidade de repetição do alerta',
+        max_length=10,
+        choices=UNIDADE_ALERTA_CHOICES,
+        default='horas'
     )
 
     # ==========================================
@@ -163,10 +183,10 @@ class ConfiguracoesSistema(models.Model):
         "Tempo de inatividade da sessão",
         default=30,
         validators=[
-            MinValueValidator(5),
-            MaxValueValidator(1440)
+            MinValueValidator(1),
+            MaxValueValidator(30)
         ],
-        help_text="Tempo em minutos até a expiração da sessão. Mínimo: 5 minutos. Máximo: 1440 minutos."
+        help_text="Tempo em minutos até a expiração da sessão. Mínimo: 5 minutos. Máximo: 30 minutos."
     )
 
     registrar_historico_alteracoes = models.BooleanField(

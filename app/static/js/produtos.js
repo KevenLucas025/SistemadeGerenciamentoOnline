@@ -1,6 +1,19 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
+    const elementoPreferenciaExclusao = document.getElementById(
+        "preferencia-confirmar-exclusao"
+    );
+
+    const confirmarExclusaoAtiva = elementoPreferenciaExclusao
+        ? JSON.parse(elementoPreferenciaExclusao.textContent)
+        : true;
+    
+    console.log(
+        "Preferência Confirmar Exclusões:",
+        confirmarExclusaoAtiva
+    );
+
     const btnAdicionar = document.getElementById("btnAdicionarProduto");
     const btnSalvar = document.getElementById("btnSalvarProduto");
     const inputValor = document.getElementById("valor_unitario");
@@ -634,10 +647,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            // Se a confirmação estiver desativada, exclui diretamente
+            if (!confirmarExclusaoAtiva) {
+                excluirProdutosSelecionados();
+                return;
+            }
+
+            // Caso contrário, abre o modal normalmente
             const modalElemento = document.getElementById("modalApagarProduto");
 
             if (modalElemento) {
-                // Evita criar vários backdrops
                 if (!document.querySelector(".backdrop-confirmacao")) {
                     const backdrop = document.createElement("div");
                     backdrop.className = "backdrop-confirmacao";
@@ -655,100 +674,117 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =========================================
-    // CONFIRMAR EXCLUSÃO DOS PRODUTOS
+    // EXECUTAR EXCLUSÃO DOS PRODUTOS
     // =========================================
-    const btnConfirmarApagarProduto = document.getElementById("btnConfirmarApagarProduto");
+    async function excluirProdutosSelecionados() {
+        if (produtosParaApagar.length === 0) return;
+
+        const csrfInput = document.querySelector(
+            "[name=csrfmiddlewaretoken]"
+        );
+
+        const btnConfirmarApagarProduto = document.getElementById(
+            "btnConfirmarApagarProduto"
+        );
+
+        const linhasApagadas = [];
+        const erros = [];
+
+        if (btnConfirmarApagarProduto) {
+            btnConfirmarApagarProduto.disabled = true;
+        }
+
+        try {
+            for (const linha of produtosParaApagar) {
+                const id = linha.dataset.id;
+
+                try {
+                    const response = await fetch(
+                        `/produtos/apagar/${id}/`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "X-CSRFToken": csrfInput
+                                    ? csrfInput.value
+                                    : "",
+                                "Content-Type": "application/json"
+                            }
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    if (!response.ok || data.status !== "ok") {
+                        erros.push(id);
+                        continue;
+                    }
+
+                    linhasApagadas.push(linha);
+
+                } catch (error) {
+                    console.error(
+                        `Erro ao apagar produto ${id}:`,
+                        error
+                    );
+
+                    erros.push(id);
+                }
+            }
+
+            linhasApagadas.forEach(linha => linha.remove());
+
+            produtosParaApagar = [];
+
+            atualizarCheckboxMasterProdutos();
+
+            // Fecha o modal, caso esteja aberto
+            const modalElemento = document.getElementById(
+                "modalApagarProduto"
+            );
+
+            if (modalElemento) {
+                bootstrap.Modal
+                    .getInstance(modalElemento)
+                    ?.hide();
+            }
+
+            document
+                .querySelector(".backdrop-confirmacao")
+                ?.remove();
+
+            if (erros.length === 0) {
+                mostrarAlerta(
+                    linhasApagadas.length === 1
+                        ? "Produto apagado com sucesso."
+                        : `${linhasApagadas.length} produtos apagados com sucesso.`,
+                    "sucesso"
+                );
+            } else {
+                mostrarAlerta(
+                    `${linhasApagadas.length} produto(s) apagado(s). ` +
+                    `${erros.length} não puderam ser apagados.`,
+                    "erro"
+                );
+            }
+
+        } finally {
+            if (btnConfirmarApagarProduto) {
+                btnConfirmarApagarProduto.disabled = false;
+            }
+        }
+    }
+
+    // =========================================
+    // CONFIRMAR EXCLUSÃO PELO MODAL
+    // =========================================
+    const btnConfirmarApagarProduto = document.getElementById(
+        "btnConfirmarApagarProduto"
+    );
 
     if (btnConfirmarApagarProduto) {
         btnConfirmarApagarProduto.addEventListener(
             "click",
-            async function () {
-                if (produtosParaApagar.length === 0) return;
-
-                const csrfInput = document.querySelector(
-                    "[name=csrfmiddlewaretoken]"
-                );
-
-                const linhasApagadas = [];
-                const erros = [];
-
-                btnConfirmarApagarProduto.disabled = true;
-
-                try {
-                    for (const linha of produtosParaApagar) {
-                        const id = linha.dataset.id;
-
-                        try {
-                            const response = await fetch(
-                                `/produtos/apagar/${id}/`,
-                                {
-                                    method: "POST",
-                                    headers: {
-                                        "X-CSRFToken": csrfInput
-                                            ? csrfInput.value
-                                            : "",
-                                        "Content-Type": "application/json"
-                                    }
-                                }
-                            );
-
-                            const data = await response.json();
-
-                            if (!response.ok || data.status !== "ok") {
-                                erros.push(id);
-                                continue;
-                            }
-
-                            linhasApagadas.push(linha);
-
-                        } catch (error) {
-                            console.error(
-                                `Erro ao apagar produto ${id}:`,
-                                error
-                            );
-
-                            erros.push(id);
-                        }
-                    }
-
-                    linhasApagadas.forEach(linha => linha.remove());
-
-                    produtosParaApagar = [];
-
-                    atualizarCheckboxMasterProdutos();
-
-                    const modalElemento =
-                        document.getElementById("modalApagarProduto");
-
-                    if (modalElemento) {
-                        bootstrap.Modal
-                            .getInstance(modalElemento)
-                            ?.hide();
-                    }
-
-                    document
-                        .querySelector(".backdrop-confirmacao")
-                        ?.remove();
-
-                    if (erros.length === 0) {
-                        mostrarAlerta(
-                            linhasApagadas.length === 1
-                                ? "Produto apagado com sucesso."
-                                : `${linhasApagadas.length} produtos apagados com sucesso.`,
-                            "sucesso"
-                        );
-                    } else {
-                        mostrarAlerta(
-                            `${linhasApagadas.length} produto(s) apagado(s). ` +
-                            `${erros.length} não puderam ser apagados.`,
-                            "erro"
-                        );
-                    }
-
-                } finally {
-                    btnConfirmarApagarProduto.disabled = false;
-                }
-            }
+            excluirProdutosSelecionados
         );
     }
 

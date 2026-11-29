@@ -1,5 +1,19 @@
 document.addEventListener("DOMContentLoaded", () => {
 
+    // Preferências do usuário
+    const elementoPreferenciaExclusao = document.getElementById(
+        "preferencia-confirmar-exclusao"
+    );
+    const valorExclusao = elementoPreferenciaExclusao
+        ? JSON.parse(elementoPreferenciaExclusao.textContent)
+        : true;
+    const confirmarExclusaoAtiva = valorExclusao !== false;
+
+    console.log(
+        "Preferência Confirmar Exclusão: ",
+        confirmarExclusaoAtiva
+    )
+
     /* =====================================================
         ELEMENTOS GERAIS E ABAS DA TABELA
     ===================================================== */
@@ -102,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
         : null;
     const qtdHistoricoApagarModalClientes = document.getElementById("qtdHistoricoApagarModalClientes");
     const textoConfirmacaoExclusao = document.getElementById("textoConfirmacaoExclusaoHistoricoClientes");
-    const btnConfirmarExclusaoHistoricoDefinitiva =document.getElementById( "btnConfirmarExclusaoHistoricoClientesDefinitiva");
+    const btnConfirmarExclusaoHistoricoDefinitiva = document.getElementById("btnConfirmarExclusaoHistoricoClientesDefinitiva");
     const contadorSelecionadosEl = document.querySelector(".contador-selecionados-historico-clientes");
 
     // Gerar Excel, CSV e PDF
@@ -129,7 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnExecutarOrdenacaoClientesHistoricos = document.getElementById("btnExecutarOrdenacaoHistoricoClientes");
     const tipoOrdenacaoHistoricoClientes = document.getElementById("tipoOrdenacaoHistoricoClientes");
 
-     /* =========================================
+    /* =========================================
        FILTRAGEM DO HISTÓRICO (DATA E HORA)
     ========================================= */
     const btnAbrirModalFiltroClientes = document.getElementById("btnFiltrarHistoricoClientes");
@@ -151,7 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let ordemHistoricoAtualClientes = "desc";
     let filtroDataAtualClientes = "";
     let historicosSelecionados = new Set();
-    
+
 
     /* =====================================================
         FORMATAÇÃO INICIAL DAS LINHAS
@@ -1868,12 +1882,184 @@ document.addEventListener("DOMContentLoaded", () => {
     let clienteParaExcluirId = null;
 
     /* =====================================================
-        ABRIR MODAL DE EXCLUSÃO
+        FUNÇÃO DE EXCLUSÃO DOS CLIENTES
+    ===================================================== */
+    async function executarExclusaoClientes() {
+        let idsParaExcluir =
+            Array.from(
+                clientesSelecionados
+            );
+
+        if (
+            idsParaExcluir.length ===
+            0 &&
+            clienteParaExcluirId
+        ) {
+            idsParaExcluir = [
+                clienteParaExcluirId
+            ];
+        }
+
+        if (
+            idsParaExcluir.length ===
+            0 &&
+            clienteSelecionadoTr
+        ) {
+            idsParaExcluir = [
+                clienteSelecionadoTr.dataset.id
+            ];
+        }
+
+        if (
+            idsParaExcluir.length ===
+            0
+        ) {
+            mostrarAlerta(
+                "Nenhum cliente selecionado para exclusão.",
+                "erro"
+            );
+
+            return;
+        }
+
+        if (btnConfirmarExcluirCliente) {
+            btnConfirmarExcluirCliente.disabled = true;
+        }
+        if (btnExcluirCliente) {
+            btnExcluirCliente.disabled = true;
+        }
+
+        try {
+            let quantidadeExcluida =
+                0;
+
+            for (
+                const clienteId of idsParaExcluir
+            ) {
+                try {
+                    const resposta =
+                        await fetch(
+                            `/clientes/excluir/${clienteId}/`,
+                            {
+                                method:
+                                    "POST",
+                                headers: {
+                                    "X-CSRFToken":
+                                        obterCSRFToken()
+                                }
+                            }
+                        );
+
+                    const resultado =
+                        await resposta.json();
+
+                    if (
+                        resultado.sucesso
+                    ) {
+                        quantidadeExcluida++;
+
+                        const linha =
+                            document.querySelector(
+                                `.linha-cliente[data-id="${clienteId}"]`
+                            );
+
+                        linha?.remove();
+
+                        clientesSelecionados.delete(
+                            clienteId
+                        );
+
+                        if (
+                            clienteSelecionadoTr &&
+                            clienteSelecionadoTr.dataset.id ===
+                                clienteId
+                        ) {
+                            clienteSelecionadoTr =
+                                null;
+                        }
+                    }
+                } catch (erro) {
+                    console.error(
+                        `Erro ao excluir cliente ${clienteId}:`,
+                        erro
+                    );
+                }
+            }
+
+            modalExclusao?.hide();
+
+            if (
+                quantidadeExcluida ===
+                idsParaExcluir.length
+            ) {
+                mostrarAlerta(
+                    quantidadeExcluida ===
+                        1
+                        ? "Cliente excluído com sucesso!"
+                        : `${quantidadeExcluida} clientes excluídos com sucesso!`,
+                    "sucesso"
+                );
+            } else if (
+                quantidadeExcluida >
+                0
+            ) {
+                mostrarAlerta(
+                    `${quantidadeExcluida} de ${idsParaExcluir.length} clientes foram excluídos.`,
+                    "sucesso"
+                );
+            } else {
+                mostrarAlerta(
+                    "Não foi possível excluir os clientes selecionados.",
+                    "erro"
+                );
+            }
+
+            clienteParaExcluirId =
+                null;
+
+            clientesSelecionados.clear();
+            clienteSelecionadoTr = null;
+
+            document
+                .querySelectorAll(
+                    ".checkbox-selecionar-todos-clientes"
+                )
+                .forEach(
+                    checkbox => {
+                        checkbox.checked =
+                            false;
+
+                        checkbox.indeterminate =
+                            false;
+                    }
+                );
+        } catch (erro) {
+            console.error(
+                "Erro ao excluir cliente:",
+                erro
+            );
+
+            mostrarAlerta(
+                "Ocorreu um erro ao tentar excluir o cliente.",
+                "erro"
+            );
+        } finally {
+            if (btnConfirmarExcluirCliente) {
+                btnConfirmarExcluirCliente.disabled = false;
+            }
+            if (btnExcluirCliente) {
+                btnExcluirCliente.disabled = false;
+            }
+        }
+    }
+
+    /* =====================================================
+        ABRIR MODAL OU EXCLUIR CLIENTE DIRETO
     ===================================================== */
     if (btnExcluirCliente) {
         btnExcluirCliente.addEventListener(
             "click",
-            e => {
+            async e => {
                 e.stopPropagation();
 
                 const clientesMarcados =
@@ -1891,6 +2077,12 @@ document.addEventListener("DOMContentLoaded", () => {
                         "erro"
                     );
 
+                    return;
+                }
+
+                // Se a preferência estiver desmarcada, exclui direto sem abrir o modal
+                if (!confirmarExclusaoAtiva) {
+                    await executarExclusaoClientes();
                     return;
                 }
 
@@ -1957,171 +2149,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* =====================================================
-        CONFIRMAR EXCLUSÃO DO CLIENTE
+        CONFIRMAR EXCLUSÃO DO CLIENTE (VIA MODAL)
     ===================================================== */
     if (btnConfirmarExcluirCliente) {
         btnConfirmarExcluirCliente.addEventListener(
             "click",
-            async () => {
-                let idsParaExcluir =
-                    Array.from(
-                        clientesSelecionados
-                    );
-
-                if (
-                    idsParaExcluir.length ===
-                    0 &&
-                    clienteParaExcluirId
-                ) {
-                    idsParaExcluir = [
-                        clienteParaExcluirId
-                    ];
-                }
-
-                if (
-                    idsParaExcluir.length ===
-                    0 &&
-                    clienteSelecionadoTr
-                ) {
-                    idsParaExcluir = [
-                        clienteSelecionadoTr.dataset.id
-                    ];
-                }
-
-                if (
-                    idsParaExcluir.length ===
-                    0
-                ) {
-                    mostrarAlerta(
-                        "Nenhum cliente selecionado para exclusão.",
-                        "erro"
-                    );
-
-                    return;
-                }
-
-                btnConfirmarExcluirCliente.disabled =
-                    true;
-
-                try {
-                    let quantidadeExcluida =
-                        0;
-
-                    for (
-                        const clienteId of idsParaExcluir
-                    ) {
-                        try {
-                            const resposta =
-                                await fetch(
-                                    `/clientes/excluir/${clienteId}/`,
-                                    {
-                                        method:
-                                            "POST",
-                                        headers: {
-                                            "X-CSRFToken":
-                                                obterCSRFToken()
-                                        }
-                                    }
-                                );
-
-                            const resultado =
-                                await resposta.json();
-
-                            if (
-                                resultado.sucesso
-                            ) {
-                                quantidadeExcluida++;
-
-                                const linha =
-                                    document.querySelector(
-                                        `.linha-cliente[data-id="${clienteId}"]`
-                                    );
-
-                                linha?.remove();
-
-                                clientesSelecionados.delete(
-                                    clienteId
-                                );
-
-                                if (
-                                    clienteSelecionadoTr &&
-                                    clienteSelecionadoTr.dataset.id ===
-                                        clienteId
-                                ) {
-                                    clienteSelecionadoTr =
-                                        null;
-                                }
-                            }
-                        } catch (erro) {
-                            console.error(
-                                `Erro ao excluir cliente ${clienteId}:`,
-                                erro
-                            );
-                        }
-                    }
-
-                    modalExclusao?.hide();
-
-                    if (
-                        quantidadeExcluida ===
-                        idsParaExcluir.length
-                    ) {
-                        mostrarAlerta(
-                            quantidadeExcluida ===
-                                1
-                                ? "Cliente excluído com sucesso!"
-                                : `${quantidadeExcluida} clientes excluídos com sucesso!`,
-                            "sucesso"
-                        );
-                    } else if (
-                        quantidadeExcluida >
-                        0
-                    ) {
-                        mostrarAlerta(
-                            `${quantidadeExcluida} de ${idsParaExcluir.length} clientes foram excluídos.`,
-                            "sucesso"
-                        );
-                    } else {
-                        mostrarAlerta(
-                            "Não foi possível excluir os clientes selecionados.",
-                            "erro"
-                        );
-                    }
-
-                    clienteParaExcluirId =
-                        null;
-
-                    clientesSelecionados.clear();
-                    clienteSelecionadoTr = null;
-
-                    document
-                        .querySelectorAll(
-                            ".checkbox-selecionar-todos-clientes"
-                        )
-                        .forEach(
-                            checkbox => {
-                                checkbox.checked =
-                                    false;
-
-                                checkbox.indeterminate =
-                                    false;
-                            }
-                        );
-                } catch (erro) {
-                    console.error(
-                        "Erro ao excluir cliente:",
-                        erro
-                    );
-
-                    mostrarAlerta(
-                        "Ocorreu um erro ao tentar excluir o cliente.",
-                        "erro"
-                    );
-                } finally {
-                    btnConfirmarExcluirCliente.disabled =
-                        false;
-                }
-            }
+            executarExclusaoClientes
         );
     }
 
@@ -2963,9 +2996,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ===================================================== */
     function getIdsHistoricoClientesSelecionados() {
         if (!tbodyHistoricoClientes) return [];
-        const  checkboxes = tbodyHistoricoClientes.querySelectorAll(
+        const checkboxes = tbodyHistoricoClientes.querySelectorAll(
             ".checkbox-item-historico-clientes:checked, .checkbox-item-historico-cliente:checked"
-        )
+        );
 
         return Array.from(checkboxes).map(cb => cb.dataset.id || cb.value);
     }
@@ -3089,9 +3122,12 @@ document.addEventListener("DOMContentLoaded", () => {
     /* =====================================================
         CARREGAR HISTÓRICO
     ===================================================== */
-    async function carregarHistoricoClientes(abrirModal = true,direcao = ordemHistoricoAtualClientes,filtroData = filtroDataAtualClientes
-    )  {
-        const tipoCliente =obterTipoClienteAtivo();
+    async function carregarHistoricoClientes(
+        abrirModal = true,
+        direcao = ordemHistoricoAtualClientes,
+        filtroData = filtroDataAtualClientes
+    ) {
+        const tipoCliente = obterTipoClienteAtivo();
 
         if (!tipoCliente) {
             mostrarAlerta(
@@ -3232,12 +3268,117 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     }
 
-    
     /* =====================================================
-    ABRIR CONFIRMAÇÃO DE EXCLUSÃO DO HISTÓRICO
+        FUNÇÃO DE EXCLUSÃO DOS HISTÓRICOS
+    ===================================================== */
+    async function executarExclusaoHistoricoClientes() {
+        const ids =
+            getIdsHistoricoClientesSelecionados();
+
+        if (
+            ids.length === 0
+        ) {
+            mostrarAlerta(
+                "Nenhum histórico foi selecionado para exclusão.",
+                "erro"
+            );
+
+            return;
+        }
+
+        if (btnConfirmarExclusaoHistoricoDefinitiva) {
+            btnConfirmarExclusaoHistoricoDefinitiva.disabled = true;
+        }
+        if (btnApagarHistorico) {
+            btnApagarHistorico.disabled = true;
+        }
+
+        try {
+            const resposta =
+                await fetch(
+                    "/clientes/historico/apagar/",
+                    {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken":
+                                obterCSRFToken(),
+                            "Content-Type":
+                                "application/json"
+                        },
+                        body:
+                            JSON.stringify({
+                                ids: ids
+                            })
+                    }
+                );
+
+            const dados =
+                await resposta.json();
+
+            if (
+                !resposta.ok ||
+                !dados.sucesso
+            ) {
+                throw new Error(
+                    dados.mensagem ||
+                    "Não foi possível apagar os históricos."
+                );
+            }
+
+            modalExclusaoHistorico?.hide();
+            document
+                .querySelector(".backdrop-exclusao-historico-clientes")
+                ?.remove();
+
+            historicosSelecionados.clear();
+
+            if (
+                checkboxMasterHistorico
+            ) {
+                checkboxMasterHistorico.checked =
+                    false;
+
+                checkboxMasterHistorico.indeterminate =
+                    false;
+            }
+
+            mostrarAlerta(
+                dados.mensagem ||
+                "Histórico apagado com sucesso!",
+                "sucesso"
+            );
+
+            await carregarHistoricoClientes(
+                false
+            );
+
+        } catch (erro) {
+            console.error(
+                "Erro ao apagar histórico de clientes:",
+                erro
+            );
+
+            mostrarAlerta(
+                erro.message ||
+                "Ocorreu um erro ao apagar o histórico.",
+                "erro"
+            );
+
+        } finally {
+            if (btnConfirmarExclusaoHistoricoDefinitiva) {
+                btnConfirmarExclusaoHistoricoDefinitiva.disabled = false;
+            }
+            if (btnApagarHistorico) {
+                btnApagarHistorico.disabled = false;
+            }
+        }
+    }
+
+    /* =====================================================
+        ABRIR CONFIRMAÇÃO OU EXCLUIR HISTÓRICO DIRETO
     ===================================================== */
     if (btnApagarHistorico) {
-        btnApagarHistorico.addEventListener("click", function (e) {
+        btnApagarHistorico.addEventListener("click", async function (e) {
             e.preventDefault();
             e.stopPropagation();
 
@@ -3248,6 +3389,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Selecione pelo menos um histórico para apagar.",
                     "alerta"
                 );
+                return;
+            }
+
+            // Se a preferência estiver desmarcada, exclui direto sem abrir o modal
+            if (!confirmarExclusaoAtiva) {
+                await executarExclusaoHistoricoClientes();
                 return;
             }
 
@@ -3291,106 +3438,15 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-
     /* =====================================================
-        CONFIRMAR EXCLUSÃO DOS HISTÓRICOS
+        CONFIRMAR EXCLUSÃO DOS HISTÓRICOS (VIA MODAL)
     ===================================================== */
     if (
         btnConfirmarExclusaoHistoricoDefinitiva
     ) {
         btnConfirmarExclusaoHistoricoDefinitiva.addEventListener(
             "click",
-            async function () {
-                const ids =
-                    getIdsHistoricoClientesSelecionados();
-
-                if (
-                    ids.length === 0
-                ) {
-                    mostrarAlerta(
-                        "Nenhum histórico foi selecionado para exclusão.",
-                        "erro"
-                    );
-
-                    return;
-                }
-
-                btnConfirmarExclusaoHistoricoDefinitiva.disabled =
-                    true;
-
-                try {
-                    const resposta =
-                        await fetch(
-                            "/clientes/historico/apagar/",
-                            {
-                                method: "POST",
-                                headers: {
-                                    "X-CSRFToken":
-                                        obterCSRFToken(),
-                                    "Content-Type":
-                                        "application/json"
-                                },
-                                body:
-                                    JSON.stringify({
-                                        ids: ids
-                                    })
-                            }
-                        );
-
-                    const dados =
-                        await resposta.json();
-
-                    if (
-                        !resposta.ok ||
-                        !dados.sucesso
-                    ) {
-                        throw new Error(
-                            dados.mensagem ||
-                            "Não foi possível apagar os históricos."
-                        );
-                    }
-
-                    modalExclusaoHistorico?.hide();
-
-                    historicosSelecionados.clear();
-
-                    if (
-                        checkboxMasterHistorico
-                    ) {
-                        checkboxMasterHistorico.checked =
-                            false;
-
-                        checkboxMasterHistorico.indeterminate =
-                            false;
-                    }
-
-                    mostrarAlerta(
-                        dados.mensagem ||
-                        "Histórico apagado com sucesso!",
-                        "sucesso"
-                    );
-
-                    await carregarHistoricoClientes(
-                        false
-                    );
-
-                } catch (erro) {
-                    console.error(
-                        "Erro ao apagar histórico de clientes:",
-                        erro
-                    );
-
-                    mostrarAlerta(
-                        erro.message ||
-                        "Ocorreu um erro ao apagar o histórico.",
-                        "erro"
-                    );
-
-                } finally {
-                    btnConfirmarExclusaoHistoricoDefinitiva.disabled =
-                        false;
-                }
-            }
+            executarExclusaoHistoricoClientes
         );
     }
 
@@ -3511,7 +3567,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const link = document.createElement("a");
         link.href = urlFinal;
-        link.setAttribute("download","");
+        link.setAttribute("download", "");
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -3526,7 +3582,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-     if (btnExportarHistoricoExcelClientes) {
+    if (btnExportarHistoricoExcelClientes) {
         btnExportarHistoricoExcelClientes.addEventListener("click", function () {
             executarDownloadHistoricoClientes("/clientes/historico/exportar-excel-clientes/");
             if (typeof mostrarAlerta === "function") {
@@ -3559,8 +3615,6 @@ document.addEventListener("DOMContentLoaded", () => {
             badgeStatusPausaAtualClientes.className = "modal-status-pausa-clientes-badge ativo";
             badgeStatusPausaAtualClientes.innerHTML = '<i class="fa-solid fa-circle-check"></i> Gravando normalmente';
         }
-
-        
     }
 
     async function verificarStatusPausaInicialClientes() {

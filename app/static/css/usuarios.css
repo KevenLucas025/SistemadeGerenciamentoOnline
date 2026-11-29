@@ -972,7 +972,7 @@ input.checkbox-custom-historico[type="checkbox"]:checked::after {
     border-top: 1px solid #374151;
     background: #111827;
 }
-
+.btn-cancelar-irreversivel,
 .btn-cancelar-apagar-historico {
     padding: 9px 16px;
     border-radius: 8px;
@@ -985,7 +985,8 @@ input.checkbox-custom-historico[type="checkbox"]:checked::after {
     transition: all 0.2s ease;
 }
 
-.btn-cancelar-apagar-historico:hover {
+.btn-cancelar-apagar-historico:hover,
+.btn-cancelar-irreversivel:hover {
     background: #4b5563;
     color: #cecfd2;
 }

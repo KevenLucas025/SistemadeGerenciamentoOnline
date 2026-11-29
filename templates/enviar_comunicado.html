@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main">
+    <form method="post">
+        {% csrf_token %}
+        <fieldset class="module aligned">
+            {% for field in form %}
+                <div class="form-row">
+                    <div>
+                        <label for="{{ field.id_for_label }}"><strong>{{ field.label }}:</strong></label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div style="color: #ba2121; margin-top: 4px;">{{ field.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </fieldset>
+
+        <div class="submit-row">
+            <input type="submit" value="Disparar Notificação Agora" class="default">
+            <a href=".." class="closelink">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

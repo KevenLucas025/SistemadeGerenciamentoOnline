@@ -1,4 +1,3 @@
-
 {% load static %}
 
 <!DOCTYPE html>
@@ -92,7 +91,7 @@
 
 <body>
 
-    {% if user.is_authenticated %}
+    {% if user.is_authenticated and not esconder_menu %}
 
         <!-- CONFIGURAÇÃO GLOBAL DE PRESENÇA -->
         <div id="configuracao-presenca"
@@ -100,14 +99,7 @@
              hidden>
         </div>
 
-    {% endif %}
-
-    <!-- =====================================================
-         MENU LATERAL
-    ====================================================== -->
-
-    {% if user.is_authenticated and not esconder_menu %}
-
+        <!-- MENU LATERAL -->
         {% include "menu_lateral.html" %}
 
     {% endif %}
@@ -264,6 +256,8 @@
 
     </div>
 
+    {% if user.is_authenticated and not esconder_menu %}
+
     <!-- =====================================================
          MODAL GLOBAL - PLANILHAS DE EXEMPLO
     ====================================================== -->
@@ -388,6 +382,168 @@
     </div>
 
     <!-- =====================================================
+         MODAL GLOBAL - ALERTA DE ESTOQUE BAIXO
+    ====================================================== -->
+    <div class="modal fade"
+         id="modalEstoqueBaixoGlobal"
+         tabindex="-1"
+         aria-labelledby="tituloModalEstoqueBaixo"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered modal-estoque-baixo-dialog">
+
+            <div class="modal-content modal-estoque-baixo-content">
+
+                <!-- CABEÇALHO -->
+                <div class="modal-header modal-estoque-baixo-header">
+
+                    <h5 id="tituloModalEstoqueBaixo">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        Alerta de Estoque Baixo
+                    </h5>
+
+                    <button type="button"
+                            class="btn-modal-fechar-estoque-baixo"
+                            data-bs-dismiss="modal"
+                            aria-label="Fechar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+
+                </div>
+
+                <!-- CORPO -->
+                <div class="modal-body modal-estoque-baixo-body" id="corpoModalEstoqueBaixo">
+                    <!-- Preenchido dinamicamente pelo JS -->
+                </div>
+
+                <!-- RODAPÉ -->
+                <div class="modal-footer modal-estoque-baixo-footer">
+
+                    <button type="button"
+                            class="btn-fechar-estoque-baixo"
+                            data-bs-dismiss="modal">
+                        Fechar
+                    </button>
+
+                    <a href="{% url 'estoque' %}"
+                       class="btn-ver-estoque-baixo">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                        Ver Estoque
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- =====================================================
+         MODAL GLOBAL - ATALHOS DO SISTEMA (CTRL + /)
+    ====================================================== -->
+
+    <div class="modal fade"
+         id="modalAtalhosSistema"
+         tabindex="-1"
+         aria-labelledby="tituloModalAtalhosSistema"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title"
+                        id="tituloModalAtalhosSistema">
+
+                        <i class="fa-solid fa-bolt"></i>
+
+                        Atalhos de Navegação Rápida
+
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Fechar">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="config-shortcuts">
+
+                        <div class="config-shortcut">
+                            <span>Acessar dashboard</span>
+                            <div><kbd>Alt</kbd><b>+</b><kbd>H</kbd></div>
+                        </div>
+
+                        <div class="config-shortcut">
+                            <span>Cadastrar produto</span>
+                            <div><kbd>Alt</kbd><b>+</b><kbd>N</kbd></div>
+                        </div>
+
+                        <div class="config-shortcut">
+                            <span>Acessar estoque</span>
+                            <div><kbd>Alt</kbd><b>+</b><kbd>E</kbd></div>
+                        </div>
+
+                        <div class="config-shortcut">
+                            <span>Acessar clientes</span>
+                            <div><kbd>Alt</kbd><b>+</b><kbd>C</kbd></div>
+                        </div>
+
+                        <div class="config-shortcut">
+                            <span>Acessar usuários</span>
+                            <div><kbd>Alt</kbd><b>+</b><kbd>U</kbd></div>
+                        </div>
+
+                        <div class="config-shortcut">
+                            <span>Acessar relatórios</span>
+                            <div><kbd>Alt</kbd><b>+</b><kbd>R</kbd></div>
+                        </div>
+
+                        <div class="config-shortcut">
+                            <span>Pesquisa global</span>
+                            <div><kbd>Ctrl</kbd><b>+</b><kbd>K</kbd></div>
+                        </div>
+
+                        <div class="config-shortcut">
+                            <span>Exibir atalhos</span>
+                            <div><kbd>Ctrl</kbd><b>+</b><kbd>/</kbd></div>
+                        </div>
+
+                        <div class="config-shortcut">
+                            <span>Fechar janela ou modal</span>
+                            <div><kbd>Esc</kbd></div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+
+                        Fechar
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- =====================================================
          ASSISTENTE IA
     ====================================================== -->
 
@@ -473,26 +629,113 @@
     </div>
 
     <!-- =====================================================
+         MODAL DE SESSÃO EXPIRADA
+    ====================================================== -->
+    <div class="modal fade"
+         id="modalSessaoExpirada"
+         data-bs-backdrop="static"
+         data-bs-keyboard="false"
+         tabindex="-1"
+         aria-hidden="true"
+         data-minutos-inatividade="{{ tempo_inatividade_minutos|default:15 }}"
+         data-url-manter="{% url 'manter_sessao_ativa' %}"
+         data-url-encerrar="{% url 'encerrar_sessao_inatividade' %}"
+         data-url-login="{% url 'login' %}">
+
+        <div class="modal-dialog modal-dialog-centered modal-sessao-dialog">
+            <div class="modal-content modal-sessao-content">
+
+                <div class="modal-header modal-sessao-header">
+                    <h5 class="modal-title">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        Sessão prestes a expirar
+                    </h5>
+                </div>
+
+                <div class="modal-body modal-sessao-body">
+                    <p>
+                        Você está inativo há <strong>{{ tempo_inatividade_minutos|default:15 }} minuto(s)</strong>.
+                        Por segurança, o sistema será encerrado automaticamente em:
+                    </p>
+
+                    <div class="modal-sessao-contador">
+                        <span id="contadorSegundosSessao">30</span>s
+                    </div>
+
+                    <small>Deseja continuar conectado ao sistema?</small>
+                </div>
+
+                <div class="modal-footer modal-sessao-footer">
+                    <button type="button" id="btnSairSessaoModal" class="btn-sessao-sair">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        Sair
+                    </button>
+
+                    <button type="button" id="btnManterSessaoAtiva" class="btn-sessao-manter">
+                        <i class="fa-solid fa-check"></i>
+                        Manter Ativo
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         ROTAS DE NAVEGAÇÃO RÁPIDA (ATALHOS GLOBAIS)
+    ====================================================== -->
+    {{ atalhos_usuario|json_script:"config-atalhos-usuario" }}
+    <script id="rotas-navegacao-rapida" type="application/json">
+    {
+        "dashboard": "{% url 'dashboard' %}",
+        "produto": "{% url 'produtos' %}",
+        "estoque": "{% url 'estoque' %}",
+        "clientes": "{% url 'clientes' %}",
+        "usuarios": "{% url 'cadastrar_usuarios' %}",
+        "relatorios": "{% url 'relatorios' %}",
+        "configuracoes": "{% url 'configuracoes' %}"
+    }
+    </script>
+
+    {% endif %}
+
+    <!-- =====================================================
          SCRIPTS GLOBAIS
     ====================================================== -->
-
     <!-- Bootstrap Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-    <!-- Scripts Globais do Sistema -->
-    <script src="{% static 'js/notificacoes.js' %}"></script>
-
+    <!-- Scripts Gerais (necessários também no login/cadastro) -->
     <script src="{% static 'js/funcoes.js' %}"></script>
 
-    <script src="{% static 'js/chat-ia.js' %}"></script>
+    {% if user.is_authenticated and not esconder_menu %}
 
-    <script src="{% static 'js/planilhas_exemplo.js' %}"></script>
+        <!-- Scripts Exclusivos do Sistema Logado -->
+        <script src="{% static 'js/notificacoes.js' %}"></script>
 
-    {% if user.is_authenticated %}
+        <script src="{% static 'js/chat-ia.js' %}"></script>
+
+        <script src="{% static 'js/planilhas_exemplo.js' %}"></script>
 
         <script src="{% static 'js/menu_lateral.js' %}"></script>
+
+        <script src="{% static 'js/atalhos_globais.js' %}"></script>
+
+        <div id="config-verificacao-estoque"
+             data-url="{% url 'verificar_estoque_baixo' %}"
+             hidden></div>
+        <script src="{% static 'js/alerta_estoque_baixo.js' %}"></script>
+
+        <script src="{% static 'js/controle_sessao.js' %}"></script>
+
+        <!-- CONFIGURAÇÃO E TOASTS DE NOTIFICAÇÕES INTERNAS -->
+        <div id="config-notificacoes-globais"
+             data-url-buscar="{% url 'listar_notificacoes' %}"
+             data-url-ler="/notificacoes/marcar-lida/"
+             hidden></div>
+        <script src="{% static 'js/notificacoes_globais.js' %}"></script>
 
     {% endif %}
 

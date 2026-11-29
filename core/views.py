@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from produtos.models import Produto
-from decimal import Decimal,InvalidOperation
+from decimal import Decimal,InvalidOperation,ROUND_HALF_UP
 from django.http import JsonResponse
 import random
 from django.shortcuts import get_object_or_404
@@ -45,9 +45,12 @@ from cadastrar_usuarios_massa.views import (
     somente_numeros,
     
 )
+
 from django.shortcuts import redirect
 from configuracoes.models import PreferenciasUsuario
 from django.urls import reverse, NoReverseMatch
+from produtos.models import HistoricoProduto
+from configuracoes.utils import registrar_notificacao
 
 
 logger = logging.getLogger(__name__)
@@ -143,9 +146,19 @@ def cadastrar_produtos(request):
             valor_unitario = moeda_para_decimal(request.POST.get("valor_unitario"))
             desconto = porcentagem_para_decimal(request.POST.get("desconto"))
 
-            total_sem_desconto = quantidade * valor_unitario
-            valor_desconto = total_sem_desconto * (desconto / Decimal("100"))
-            total_com_desconto = total_sem_desconto - valor_desconto
+            CENTAVOS = Decimal("0.01")
+
+            total_sem_desconto = (
+                Decimal(quantidade) * valor_unitario
+            ).quantize(CENTAVOS, rounding=ROUND_HALF_UP)
+
+            valor_desconto = (
+                total_sem_desconto * desconto / Decimal("100")
+            ).quantize(CENTAVOS, rounding=ROUND_HALF_UP)
+
+            total_com_desconto = (
+                total_sem_desconto - valor_desconto
+            ).quantize(CENTAVOS, rounding=ROUND_HALF_UP)
 
             produto = Produto.objects.create(
                 nome=request.POST.get("nome"),
@@ -162,53 +175,6 @@ def cadastrar_produtos(request):
                 imagem=request.FILES.get("imagem"),
                 criado_por=request.user,
                 status_saida=0
-            )
-            # =========================================================
-            # NOTIFICAÇÃO
-            # =========================================================
-
-            mensagem_notificacao = (
-                f"{request.user.get_full_name() or request.user.username} "
-                f"cadastrou o produto '{produto.nome}'."
-            )
-
-
-            # =========================================================
-            # SALVA NOTIFICAÇÃO PARA OS OUTROS USUÁRIOS
-            # =========================================================
-
-            usuarios_destinatarios = User.objects.filter(
-                is_active=True
-            ).exclude(
-                id=request.user.id
-            )
-
-
-            notificacoes_criadas = []
-
-            for usuario in usuarios_destinatarios:
-
-                notificacao = Notificacao.objects.create(
-                    destinatario=usuario,
-                    mensagem=mensagem_notificacao
-                )
-
-                notificacoes_criadas.append(notificacao)
-
-
-            # =========================================================
-            # ENVIA PELO WEBSOCKET
-            # =========================================================
-
-            channel_layer = get_channel_layer()
-
-            async_to_sync(channel_layer.group_send)(
-                "notificacoes_sistema",
-                {
-                    "type": "notificacao",
-                    "usuario_id": request.user.id,
-                    "mensagem": mensagem_notificacao,
-                }
             )
 
             # Resposta JSON tratada
@@ -272,35 +238,41 @@ def clientes(request):
 
 
 
+
 @login_required
-def apagar_produto(request,id):
+def apagar_produto(request, id):
 
     if request.method != "POST":
         return JsonResponse({
-            "status":"erro",
-            "mensagem":"Método inválido."
+            "status": "erro",
+            "mensagem": "Método inválido."
         })
-
 
     try:
+        with transaction.atomic():
 
-        produto = Produto.objects.get(id=id)
+            produto = Produto.objects.select_for_update().get(id=id)
 
-        produto.delete()
+            # Remove todos os históricos vinculados ao produto
+            HistoricoProduto.objects.filter(
+                produto=produto
+            ).delete()
 
+            # Exclui o produto
+            produto.delete()
 
         return JsonResponse({
-            "status":"ok"
+            "status": "ok",
+            "mensagem": "Produto e histórico excluídos com sucesso."
         })
-
 
     except Produto.DoesNotExist:
 
-
         return JsonResponse({
-            "status":"erro",
-            "mensagem":"Produto não encontrado."
+            "status": "erro",
+            "mensagem": "Produto não encontrado."
         })
+
         
 @login_required
 def atualizar_produto(request, id):

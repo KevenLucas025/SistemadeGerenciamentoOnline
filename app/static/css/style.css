@@ -57,6 +57,206 @@ html{
     transform: rotateY(180deg);
 }
 
+.btn-fechar-estoque-baixo{
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    background: #374151 !important;
+    border: 1px solid #4b5563;
+    color: #cecfd2;
+    cursor: pointer;
+    transition: 0.2s ease; 
+}
+.btn-fechar-estoque-baixo:hover{
+    background: #4b5563 !important;
+    color: #cecfd2;
+}
+
+.btn-cancelar-frequencia{
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    background: #374151 !important;
+    border: 1px solid #4b5563;
+    color: #cecfd2;
+    cursor: pointer;
+    transition: 0.2s ease; 
+}
+
+.btn-cancelar-frequencia:hover{
+    background: #4b5563 !important;
+    color: #cecfd2;
+}
+
+.btn-modal-fechar-estoque-baixo{
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: none;
+    border-radius: 50%;
+    color: #cecfd2;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.btn-modal-fechar-estoque-baixo:hover{
+    background-color: #dc2626 !important;
+    color: #cecfd2;
+}
+
+.btn-ver-estoque-baixo{
+    padding: 0.6rem 1.25rem;
+    background-color: #3b82f6;
+    border: none;
+    border-radius: 8px;
+    color: #cecfd2;
+    font-weight: 600;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+
+
+.btn-ver-estoque-baixo:hover{
+    background: #2563eb;
+
+}
+
+
+.modal-estoque-baixo-dialog{
+    max-width: 500px !important;
+    width: 90% !important;
+    margin: 1.75rem auto !important;
+}
+
+
+.modal-estoque-baixo-content{
+    background: #0f172a !important;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    color: #cecfd2;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+}
+
+.modal-estoque-baixo-header {
+    background: #0f172a;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-estoque-baixo-header h5 {
+    color: #cecfd2;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modal-exportar-produtos-header h5 i {
+    color: #cecfd2;
+}
+
+.modal-estoque-baixo-body {
+    padding: 20px;
+    background: #0f172a;
+    color: #cecfd2;
+}
+
+
+.modal-estoque-baixo-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid #374151;
+    background: #0f172a !important;
+}
+
+
+.btn-sessao-sair {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: #374151;
+    border: 1px solid #4b5563;
+    color: #e5e7eb;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.btn-sessao-sair:hover {
+    background: #dc2626;
+    border-color: #ef4444;
+    color: #ffffff;
+}
+
+.btn-sessao-manter {
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: #7c3aed;
+    border: 1px solid #8b5cf6;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.30);
+    transition: 0.2s ease;
+}
+
+.btn-sessao-manter:hover {
+    background: #6d28d9;
+}
+
+/* =====================================================
+   TÍTULO DO ITEM DE NOTIFICAÇÃO
+===================================================== */
+.item-notificacao-titulo {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #cecfd2 !important;
+    letter-spacing: 0.01em;
+    display: block;
+    margin-bottom: 3px;
+}
+
+/* Destaque sutil quando a notificação ainda não foi lida */
+.item-notificacao.nao-lida .item-notificacao-titulo {
+    color: #4dd0e1;
+}
+
+.config-destino-controle {
+    width: 240px;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
 /* Configurações aplicadas igualmente a ambas as faces */
 .face {
     position: absolute;
@@ -72,6 +272,83 @@ html{
     background: #0f1117;
     border: 1px solid rgba(255, 255, 255, .08);
     box-shadow: 0 25px 80px rgba(0, 0, 0, .45);
+}
+
+.toast-notificacoes-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1080;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 340px;
+    width: calc(100vw - 32px);
+}
+
+.toast-notificacao-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #0f172a;
+    border: 1px solid #30343b;
+    color: #e8eaf0;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.toast-notificacao-item.saindo {
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.toast-notificacao-icone {
+    font-size: 16px;
+    margin-top: 2px;
+}
+
+.toast-notificacao-conteudo {
+    flex: 1;
+}
+
+.toast-notificacao-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 3px;
+}
+
+.toast-notificacao-topo strong {
+    font-size: 12px;
+    color: #f3f4f6;
+}
+
+.toast-notificacao-topo span {
+    font-size: 10px;
+    color: #9ca3af;
+}
+
+.toast-notificacao-conteudo p {
+    margin: 0;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    line-height: 1.4;
+}
+
+.toast-notificacao-fechar {
+    background: transparent;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    padding: 2px 4px;
+    font-size: 13px;
+}
+
+.toast-notificacao-fechar:hover {
+    color: #ffffff;
 }
 
 /* Posições iniciais das faces */
@@ -2051,6 +2328,90 @@ LINK VOLTAR
     color: #cecfd2;
 }
 
+.modal-sessao-dialog {
+    max-width: 380px !important;
+    width: 90% !important;
+    margin: 1.75rem auto !important;
+}
+
+.modal-sessao-content {
+    background: #0f172a  !important;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    color: #cecfd2;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+}
+
+.modal-sessao-header {
+    background: #0f172a ;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-sessao-header .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #f8fafc;
+}
+
+.modal-sessao-header .modal-title i {
+    color: #f59e0b;
+}
+
+.modal-sessao-body {
+    padding: 20px;
+    background: #0f172a ;
+}
+
+.modal-sessao-body p {
+    font-size: 13px;
+    color: #cbd5e1;
+    margin-bottom: 14px;
+    line-height: 1.5;
+}
+
+.modal-sessao-contador {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-width: 76px;
+    height: 48px;
+    padding: 0 16px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fbbf24;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.modal-sessao-body small {
+    display: block;
+    font-size: 11.5px;
+    color: #94a3b8;
+    text-align: center;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-sessao-footer {
+    border-top: 1px solid #161e2b;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    background: #0f172a !important;
+}
+
 /* =========================================================
    ESTADO: SEM NOTIFICAÇÕES
 ========================================================= */
@@ -2901,7 +3262,9 @@ textarea::placeholder {
 :root[data-theme="claro"] .lado-login p,
 :root[data-theme="claro"] .lado-dashboard p,
 :root[data-theme="claro"] .preview-content p,
-:root[data-theme="claro"] .password-success-description {
+:root[data-theme="claro"] .password-success-description,
+:root[data-theme="claro"] .modal-aviso-irreversivel-body p,
+:root[data-theme="claro"] .modal-sessao-body p {
     color: #535861 !important;
 }
 
@@ -2981,7 +3344,12 @@ textarea::placeholder {
 :root[data-theme="claro"] .preview-top i,
 :root[data-theme="claro"] .reset-form h1,
 :root[data-theme="claro"] .password-reset-description,
-:root[data-theme="claro"] .password-label   {
+:root[data-theme="claro"] .password-label,
+:root[data-theme="claro"] .modal-saida-estoque-header h5,
+:root[data-theme="claro"] .label-info-saida,
+:root[data-theme="claro"] .modal-saida-estoque-header h5 i,
+:root[data-theme="claro"] .modal-aviso-irreversivel-body h4,
+:root[data-theme="claro"] .modal-estoque-baixo-header h5   {
     color: #181d27 !important;
 }
 
@@ -3104,7 +3472,8 @@ textarea::placeholder {
 :root[data-theme="claro"] .campo-editar-usuario label,
 :root[data-theme="claro"] .campo-login label,
 :root[data-theme="claro"] .preview-statistics small,
-:root[data-theme="claro"] .password-reset-card h1{
+:root[data-theme="claro"] .password-reset-card h1,
+:root[data-theme="claro"] .modal-sessao-body small{
     color: #101827 !important;
 }
 
@@ -3313,8 +3682,9 @@ textarea::placeholder {
 :root[data-theme="claro"] .modal-apagar-usuario-quantidade,
 :root[data-theme="claro"] .modal-confirmar-apagar-historico-alerta-clientes,
 :root[data-theme="claro"] #modalCredenciaisUsuarios .modal-credenciais-usuarios-resumo,
-:root[data-theme="claro"] .sem-notificacoes{
-    background: #ffffff;
+:root[data-theme="claro"] .sem-notificacoes,
+:root[data-theme="claro"] .textarea-configuracao{
+    background: #ffffff !important;
 }
 
 
@@ -3574,7 +3944,11 @@ textarea::placeholder {
 :root[data-theme="claro"] .btn-modal-fechar-exclusao-historico,
 :root[data-theme="claro"] .btn-fechar-menu,
 :root[data-theme="claro"] .modal-usuario-fechar,
-:root[data-theme="claro"] .btn-fechar-filtros   {
+:root[data-theme="claro"] .btn-fechar-filtros,
+:root[data-theme="claro"] .btn-modal-fechar-saida-estoque,
+:root[data-theme="claro"] .btn-modal-fechar-aviso-irreversivel,
+:root[data-theme="claro"] .btn-fechar-modal-frequencia,
+:root[data-theme="claro"] .btn-modal-fechar-estoque-baixo    {
     background: #b8c7d9 !important;
     color: #475569 !important;
 }
@@ -3609,7 +3983,11 @@ textarea::placeholder {
 :root[data-theme="claro"] .btn-modal-fechar-exclusao-historico:hover,
 :root[data-theme="claro"] .btn-fechar-menu:hover,
 :root[data-theme="claro"] .modal-usuario-fechar:hover,
-:root[data-theme="claro"] .btn-fechar-filtros:hover  {
+:root[data-theme="claro"] .btn-fechar-filtros:hover,
+:root[data-theme="claro"] .btn-modal-fechar-saida-estoque:hover,
+:root[data-theme="claro"] .btn-modal-fechar-aviso-irreversivel:hover,
+:root[data-theme="claro"] .btn-fechar-modal-frequencia:hover,
+:root[data-theme="claro"] .btn-modal-fechar-estoque-baixo:hover  {
     background-color: #fca5a5  !important;
     color: #cecfd2;
     transform: scale(1.05);
@@ -3836,7 +4214,9 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalHistoricoClientes,
 :root[data-theme="claro"] #modalCadastrarCliente,
 :root[data-theme="claro"] #modalCredenciaisUsuarios,
-:root[data-theme="claro"] #modalEditarUsuario{
+:root[data-theme="claro"] #modalEditarUsuario,
+:root[data-theme="claro"] .lista-notificacoes,
+:root[data-theme="claro"] .modal-historico-notif-content{
     scrollbar-color: #b8c7d9 #e8edf3 !important;
     scrollbar-width: thin !important;
 }
@@ -3858,7 +4238,9 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalHistoricoClientes::-webkit-scrollbar,
 :root[data-theme="claro"] #modalCadastrarCliente::-webkit-scrollbar,
 :root[data-theme="claro"] #modalCredenciaisUsuarios::-webkit-scrollbar,
-:root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar {
+:root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar,
+:root[data-theme="claro"] .lista-notificacoes::-webkit-scrollbar,
+:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar {
     width: 8px;
     height: 8px;
 }
@@ -3879,7 +4261,9 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalCadastrarCliente::-webkit-scrollbar-thumb,
 :root[data-theme="claro"] .lista-estados::-webkit-scrollbar-thumb,
 :root[data-theme="claro"] #modalCredenciaisUsuarios::-webkit-scrollbar-thumb,
-:root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar-thumb {
+:root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar-thumb,
+:root[data-theme="claro"] .lista-notificacoes::-webkit-scrollbar-thumb,
+:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar-thumb {
     background: #94a3b8 !important;
     border-radius: 20px !important;
     border: 2px solid #e2e8f0 !important;
@@ -3901,7 +4285,9 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalCadastrarCliente::-webkit-scrollbar-thumb:hover,
 :root[data-theme="claro"] .lista-estados::-webkit-scrollbar-thumb:hover,
 :root[data-theme="claro"] #modalCredenciaisUsuarios::-webkit-scrollbar-thumb:hover,
-:root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar-thumb:hover{
+:root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar-thumb:hover,
+:root[data-theme="claro"] .lista-notificacoes::-webkit-scrollbar-thumb:hover,
+:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar-thumb:hover{
     background: #64748b !important;
 }
 
@@ -3921,7 +4307,9 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalCadastrarCliente::-webkit-scrollbar-track,
 :root[data-theme="claro"] .lista-estados::-webkit-scrollbar-track,
 :root[data-theme="claro"] #modalCredenciaisUsuarios::-webkit-scrollbar-track,
-:root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar-track{
+:root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar-track,
+:root[data-theme="claro"] .lista-notificacoes::-webkit-scrollbar-track,
+:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar-track{
     background: #e2e8f0 !important;
     border-radius: 20px !important;
 }
@@ -5035,6 +5423,57 @@ html[data-theme="claro"] .select-custom-options::-webkit-scrollbar-thumb:hover {
     font-size: 32px;
     box-shadow:
         0 0 0 8px rgba(16, 185, 129, 0.05);
+}
+
+:root[data-theme="claro"] .card-info-saida-produto {
+    background: #f1f5f9;
+    border: 1px solid #dbe3ed;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #475569;
+}
+
+/* =====================================================
+   DICA DE LIMITE NO MODAL DE INTERVALO — MODO CLARO
+===================================================== */
+:root[data-theme="claro"] #modalIntervaloAlertaEstoque .modal-intervalo-dica{
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #535861 !important;
+}
+
+:root[data-theme="claro"] #modalIntervaloAlertaEstoque .modal-intervalo-dica i{
+    color: #0284c7 !important;
+}
+
+/* =====================================================
+   MODO CLARO
+===================================================== */
+:root[data-theme="claro"] .item-notificacao-titulo {
+    color: #0f172a !important;
+}
+
+:root[data-theme="claro"] .item-notificacao.nao-lida .item-notificacao-titulo {
+    color: #0284c7 !important;
+}
+
+/* =====================================================
+   MODO CLARO — COMUNICADO GLOBAL
+===================================================== */
+:root[data-theme="claro"] .input-configuracao,
+:root[data-theme="claro"] .textarea-configuracao,
+:root[data-theme="claro"] .select-comunicado {
+    background-color: #f8fafc !important;
+    color: #0f172a;
+    border-color: #cbd5e1;
+}
+
+:root[data-theme="claro"] .select-comunicado option,
+:root[data-theme="claro"] .select-comunicado select {
+    background: #ffffff !important;
+    color: #0f172a;
 }
 
 /* ==========================================================

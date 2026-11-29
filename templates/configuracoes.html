@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 {% load static %}
 
@@ -169,7 +168,7 @@
                             <div class="select-custom-wrapper" id="selectTemaWrapper">
 
                                 <select id="selectTema"
-                                        name="tema"
+                                        name="preferencias-tema"
                                         class="select-configuracao select-original-oculto">
 
                                     <option value="escuro"
@@ -214,7 +213,7 @@
                             <div class="select-custom-wrapper" id="selectPaginaInicialWrapper">
 
                                 <select id="selectPaginaInicial"
-                                        name="pagina_inicial"
+                                        name="preferencias-pagina_inicial"
                                         class="select-configuracao select-original-oculto">
 
                                     <option value="dashboard"
@@ -261,9 +260,8 @@
 
                         </div>
 
-                    </div>                                     
+                    </div>
 
-                    
                     <!-- CONFIRMAÇÕES -->
                     <div class="config-card">
 
@@ -336,7 +334,6 @@
 
                     </div>
 
-
                 </section>
 
                 <!-- =====================================
@@ -358,93 +355,48 @@
 
                     </div>
 
-                    <div class="config-card">
+                    <div class="config-card" data-url-salvar-atalhos="{% url 'salvar_atalhos_usuario' %}">
 
                         <div class="config-card-header">
                             <div>
                                 <h3>Navegação rápida</h3>
                                 <p>
-                                    Utilize combinações de teclas para acessar funcionalidades.
+                                    Clique em um atalho para gravar uma nova combinação de teclas.
                                 </p>
                             </div>
 
-                            <i class="fa-solid fa-bolt"></i>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" id="btnRestaurarAtalhosPadrao" class="btn btn-sm btn-outline-secondary" title="Restaurar padrões">
+                                    <i class="fa-solid fa-rotate-left"></i> Restaurar
+                                </button>
+                                <i class="fa-solid fa-bolt"></i>
+                            </div>
                         </div>
 
-                        <div class="config-shortcuts">
-
+                        <div class="config-shortcuts" id="listaAtalhosConfig">
+                            {% for acao, cfg in atalhos_usuario.items %}
                             <div class="config-shortcut">
-                                <span>Acessar dashboard</span>
-                                <div>
-                                    <kbd>Alt</kbd><b>+</b><kbd>H</kbd>
-                                </div>
+                                <span>{{ cfg.label }}</span>
+                                <button type="button"
+                                        class="btn-editar-atalho"
+                                        data-acao="{{ acao }}"
+                                        title="Clique para alterar este atalho">
+                                    {% if cfg.ctrl %}<kbd>Ctrl</kbd><b>+</b>{% endif %}
+                                    {% if cfg.alt %}<kbd>Alt</kbd><b>+</b>{% endif %}
+                                    {% if cfg.shift %}<kbd>Shift</kbd><b>+</b>{% endif %}
+                                    <kbd>{{ cfg.key|upper }}</kbd>
+                                </button>
                             </div>
-
-                            <div class="config-shortcut">
-                                <span>Cadastrar produto</span>
-                                <div>
-                                    <kbd>Alt</kbd><b>+</b><kbd>N</kbd>
-                                </div>
-                            </div>
-
-                            <div class="config-shortcut">
-                                <span>Acessar estoque</span>
-                                <div>
-                                    <kbd>Alt</kbd><b>+</b><kbd>E</kbd>
-                                </div>
-                            </div>
-
-                            <div class="config-shortcut">
-                                <span>Acessar clientes</span>
-                                <div>
-                                    <kbd>Alt</kbd><b>+</b><kbd>C</kbd>
-                                </div>
-                            </div>
-
-                            <div class="config-shortcut">
-                                <span>Acessar usuários</span>
-                                <div>
-                                    <kbd>Alt</kbd><b>+</b><kbd>U</kbd>
-                                </div>
-                            </div>
-
-                            <div class="config-shortcut">
-                                <span>Acessar relatórios</span>
-                                <div>
-                                    <kbd>Alt</kbd><b>+</b><kbd>R</kbd>
-                                </div>
-                            </div>
-
-                            <div class="config-shortcut">
-                                <span>Pesquisa global</span>
-                                <div>
-                                    <kbd>Ctrl</kbd><b>+</b><kbd>K</kbd>
-                                </div>
-                            </div>
-
-                            <div class="config-shortcut">
-                                <span>Exibir atalhos</span>
-                                <div>
-                                    <kbd>Ctrl</kbd><b>+</b><kbd>/</kbd>
-                                </div>
-                            </div>
-
-                            <div class="config-shortcut">
-                                <span>Fechar janela ou modal</span>
-                                <div>
-                                    <kbd>Esc</kbd>
-                                </div>
-                            </div>
-
+                            {% endfor %}
                         </div>
 
-                        <div class="config-info">
-                            <i class="fa-solid fa-circle-info"></i>
+                    </div>
 
-                            Os atalhos serão ativados globalmente quando estiverem
-                            implementados no JavaScript do sistema.
-                        </div>
+                    <div class="config-info">
+                        <i class="fa-solid fa-circle-info"></i>
 
+                        Os atalhos serão ativados globalmente quando estiverem
+                        implementados no JavaScript do sistema.
                     </div>
 
                 </section>
@@ -501,6 +453,33 @@
 
                                 </div>
 
+                                <div class="config-field" id="campoFrequenciaAlertaEstoque">
+                                    <label>Repetir alerta a cada</label>
+
+                                    <!-- Campos reais enviados no POST do formulário -->
+                                    <input type="hidden"
+                                        id="id_intervalo_alerta_estoque_valor"
+                                        name="{{ sistema_form.intervalo_alerta_estoque_valor.html_name }}"
+                                        value="{{ sistema_form.intervalo_alerta_estoque_valor.value|default:4 }}">
+
+                                    <input type="hidden"
+                                        id="id_intervalo_alerta_estoque_unidade"
+                                        name="{{ sistema_form.intervalo_alerta_estoque_unidade.html_name }}"
+                                        value="{{ sistema_form.intervalo_alerta_estoque_unidade.value|default:'horas' }}">
+
+                                    <button type="button"
+                                            id="btnAbrirModalIntervaloEstoque"
+                                            class="select-custom-trigger">
+                                        <span id="textoResumoIntervaloEstoque">
+                                            {{ sistema_form.intervalo_alerta_estoque_valor.value|default:4 }}
+                                            {{ sistema_form.instance.get_intervalo_alerta_estoque_unidade_display|default:"Hora(s)" }}
+                                        </span>
+                                        <i class="fa-solid fa-clock"></i>
+                                    </button>
+
+                                    <small>Clique para escolher a unidade e definir o tempo de repetição.</small>
+                                </div>
+
                             </div>
 
                             <div class="config-options">
@@ -522,40 +501,11 @@
 
                                 </div>
 
-                                <div class="config-option">
+                            </div>
 
-                                    <div>
-                                        <strong>Exigir cliente na saída</strong>
-                                        <small>
-                                            Obrigar a seleção de um cliente ao registrar uma saída.
-                                        </small>
-                                    </div>
-
-                                    <label class="config-switch"
-                                           for="id_exigir_cliente_saida">
-                                        {{ sistema_form.exigir_cliente_saida }}
-                                        <span></span>
-                                    </label>
-
-                                </div>
-
-                                <div class="config-option">
-
-                                    <div>
-                                        <strong>Confirmar saída de produtos</strong>
-                                        <small>
-                                            Solicitar confirmação antes de concluir uma saída.
-                                        </small>
-                                    </div>
-
-                                    <label class="config-switch"
-                                           for="id_confirmar_saida_produto_sistema">
-                                        {{ sistema_form.confirmar_saida_produto }}
-                                        <span></span>
-                                    </label>
-
-                                </div>
-
+                            <div class="config-info">
+                                <i class="fa-solid fa-circle-info"></i>
+                                A opção de repetição só funcionará se a opção <strong><u>Alertar estoque baixo</u></strong> estiver ativa.
                             </div>
 
                         {% else %}
@@ -611,51 +561,6 @@
 
                             <div class="config-option">
                                 <div>
-                                    <strong>Novos cadastros</strong>
-                                    <small>
-                                        Receber alertas sobre novos registros.
-                                    </small>
-                                </div>
-
-                                <label class="config-switch"
-                                       for="id_notificar_novos_cadastros">
-                                    {{ preferencias_form.notificar_novos_cadastros }}
-                                    <span></span>
-                                </label>
-                            </div>
-
-                            <div class="config-option">
-                                <div>
-                                    <strong>Saídas de produtos</strong>
-                                    <small>
-                                        Receber alertas sobre movimentações de saída.
-                                    </small>
-                                </div>
-
-                                <label class="config-switch"
-                                       for="id_notificar_saidas">
-                                    {{ preferencias_form.notificar_saidas }}
-                                    <span></span>
-                                </label>
-                            </div>
-
-                            <div class="config-option">
-                                <div>
-                                    <strong>Estoque baixo</strong>
-                                    <small>
-                                        Receber alertas sobre produtos abaixo do limite.
-                                    </small>
-                                </div>
-
-                                <label class="config-switch"
-                                       for="id_notificar_estoque_baixo">
-                                    {{ preferencias_form.notificar_estoque_baixo }}
-                                    <span></span>
-                                </label>
-                            </div>
-
-                            <div class="config-option">
-                                <div>
                                     <strong>Alterações importantes</strong>
                                     <small>
                                         Receber alertas sobre modificações no sistema.
@@ -688,6 +593,104 @@
 
                     </div>
 
+                    {% if request.user.is_superuser or request.user.is_staff %}
+                    <div class="config-card config-card-comunicado">
+
+                        <div class="config-card-header">
+                            <div>
+                                <h3>Disparar comunicado global</h3>
+                                <p>Envie um aviso imediato para os usuários do sistema.</p>
+                            </div>
+
+                            <i class="fa-solid fa-bullhorn"></i>
+                        </div>
+
+                        <div class="config-options">
+
+                            <div class="config-option config-option-vertical">
+                                <div>
+                                    <strong>Título</strong>
+                                    <small>Assunto principal exibido na notificação.</small>
+                                </div>
+                                <input type="text"
+                                    id="comunicadoTitulo"
+                                    class="input-configuracao"
+                                    placeholder="Ex: Novas atualizações no Dashboard">
+                            </div>
+
+                            <div class="config-option config-option-vertical">
+                                <div>
+                                    <strong>Mensagem</strong>
+                                    <small>Texto detalhado do aviso.</small>
+                                </div>
+                                <textarea id="comunicadoMensagem"
+                                        rows="3"
+                                        class="textarea-configuracao"
+                                        placeholder="Ex: Veja as novas atualizações na página de dashboard. Clique aqui para ir até lá."></textarea>
+                            </div>
+
+                            <div class="config-option">
+                                <div>
+                                    <strong>Página de destino (opcional)</strong>
+                                    <small>Escolha a página para onde o usuário será levado ao clicar.</small>
+                                </div>
+
+                                <div class="config-destino-controle">
+                                    <div class="select-custom-wrapper" id="selectComunicadoUrlWrapper">
+                                        <select id="comunicadoUrlSelect"
+                                                class="select-configuracao select-original-oculto">
+                                            <option value="" selected>Nenhuma (apenas aviso)</option>
+                                            <option value="{% url 'dashboard' %}">Dashboard</option>
+                                            <option value="{% url 'estoque' %}">Estoque</option>
+                                            <option value="{% url 'produtos' %}">Produtos</option>
+                                            <option value="{% url 'clientes' %}">Clientes</option>
+                                            <option value="{% url 'relatorios' %}">Relatórios / BI - Relatórios</option>
+                                            <option value="{% url 'configuracoes' %}">Configurações</option>
+                                            <option value="__personalizada__">Outra rota personalizada...</option>
+                                        </select>
+
+                                        <button type="button" class="select-custom-trigger" aria-expanded="false">
+                                            <span>Nenhuma (apenas aviso)</span>
+                                            <i class="fa-solid fa-chevron-down"></i>
+                                        </button>
+
+                                        <div class="select-custom-options"></div>
+                                    </div>
+
+                                    <input type="text"
+                                        id="comunicadoUrlCustom"
+                                        class="input-configuracao d-none"
+                                        placeholder="Digite a rota (ex: /bi/)">
+                                </div>
+                            </div>
+
+                            <div class="config-option">
+                                <div>
+                                    <strong>Categoria do envio</strong>
+                                    <small>Define se respeita o filtro "Alterações importantes".</small>
+                                </div>
+
+                                <select id="comunicadoTipo" class="select-comunicado">
+                                    <option value="alteracao">Alteração importante</option>
+                                    <option value="info">Comunicado geral (todos)</option>
+                                </select>
+                            </div>
+
+                            <div class="config-comunicado-acoes">
+                                <button type="button"
+                                        id="btnDispararComunicado"
+                                        class="btn-disparar-comunicado"
+                                        data-url="{% url 'enviar_comunicado_sistema' %}">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                    Enviar Notificação Agora
+                                </button>
+                            </div>
+
+                        </div>
+
+                    </div>
+                    {% endif %}
+
                 </section>
 
                 <!-- =====================================
@@ -699,7 +702,7 @@
                     <div class="config-section-header">
 
                         <div class="config-section-icone">
-                            <i class="fa-solid fa-shield-halved"></i>
+                            <i class="fa-solid fa-shield"></i>
                         </div>
 
                         <div>
@@ -738,29 +741,8 @@
 
                                     <small>
                                         Tempo em minutos até a expiração da sessão.
-                                        Mínimo: 5 minutos. Máximo: 1440 minutos.
+                                        Mínimo: 5 minutos. Máximo: 30 minutos.
                                     </small>
-
-                                </div>
-
-                            </div>
-
-                            <div class="config-options">
-
-                                <div class="config-option">
-
-                                    <div>
-                                        <strong>Registrar histórico de alterações</strong>
-                                        <small>
-                                            Manter o registro de modificações realizadas no sistema.
-                                        </small>
-                                    </div>
-
-                                    <label class="config-switch"
-                                           for="id_registrar_historico_alteracoes">
-                                        {{ sistema_form.registrar_historico_alteracoes }}
-                                        <span></span>
-                                    </label>
 
                                 </div>
 
@@ -784,8 +766,7 @@
                         <div class="config-info">
                             <i class="fa-solid fa-triangle-exclamation"></i>
 
-                            A configuração do tempo de inatividade somente terá efeito
-                            quando integrada ao controle de sessões do Django.
+                            Após o tempo configurado de inatividade, será exibido um aviso de 30 segundos antes do encerramento automático da sessão.
                         </div>
 
                     </div>
@@ -827,7 +808,7 @@
 
                             <div class="config-info-item">
                                 <small>Aplicação</small>
-                                <strong>Sistema de Gerenciamento</strong>
+                                <strong>Sistema de Gerenciamento Online</strong>
                             </div>
 
                             <div class="config-info-item">
@@ -863,26 +844,92 @@
                     </div>
 
                     <!-- MANUTENÇÃO -->
-                    <div class="config-card">
+<div class="config-card">
 
-                        <div class="config-card-header">
-                            <div>
-                                <h3>Manutenção e dados</h3>
-                                <p>Ferramentas para administração da aplicação.</p>
-                            </div>
+    <div class="config-card-header">
+        <div>
+            <h3>Manutenção e dados</h3>
+            <p>Backup portável, restauração e registros de auditoria.</p>
+        </div>
 
-                            <i class="fa-solid fa-screwdriver-wrench"></i>
-                        </div>
+        <i class="fa-solid fa-screwdriver-wrench"></i>
+    </div>
 
-                        <div class="config-info">
-                            <i class="fa-solid fa-circle-info"></i>
+    {% if request.user.is_superuser %}
 
-                            O gerenciamento de backup, restauração e logs será
-                            implementado em uma etapa específica, com validações
-                            e permissões próprias.
-                        </div>
+        <div class="config-options">
 
-                    </div>
+            <!-- BACKUP -->
+            <div class="config-option">
+                <div>
+                    <strong>Backup completo dos dados</strong>
+                    <small>
+                        Exporta todos os cadastros, produtos, clientes e configurações em arquivo JSON compactado.
+                    </small>
+                </div>
+
+                <a href="{% url 'baixar_backup_sistema' %}"
+                   class="btn-manutencao btn-manutencao-primario"
+                   id="btnBaixarBackup">
+                    <i class="fa-solid fa-download"></i>
+                    Gerar Backup
+                </a>
+            </div>
+
+            <!-- RESTAURAÇÃO -->
+            <div class="config-option">
+                <div>
+                    <strong>Restaurar backup</strong>
+                    <small>
+                        Importa dados a partir de um arquivo de backup gerado pelo sistema.
+                    </small>
+                </div>
+
+                <button type="button"
+                        class="btn-manutencao btn-manutencao-alerta"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalRestaurarBackup">
+                    <i class="fa-solid fa-upload"></i>
+                    Restaurar
+                </button>
+            </div>
+
+            <!-- LOGS -->
+            <div class="config-option">
+                <div>
+                    <strong>Logs e histórico do sistema</strong>
+                    <small>
+                        Consulte os eventos recentes registrados pela aplicação.
+                    </small>
+                </div>
+
+                <button type="button"
+                        class="btn-manutencao btn-manutencao-secundario"
+                        id="btnAbrirLogsSistema"
+                        data-url="{% url 'listar_logs_sistema' %}">
+                    <i class="fa-solid fa-list-check"></i>
+                    Ver Logs
+                </button>
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div class="config-restricao">
+            <i class="fa-solid fa-lock"></i>
+
+            <div>
+                <strong>Acesso restrito ao superusuário</strong>
+                <p>
+                    As operações de backup, restauração e logs são exclusivas do superusuário da aplicação.
+                </p>
+            </div>
+        </div>
+
+    {% endif %}
+
+</div>
 
                 </section>
 
@@ -922,5 +969,154 @@
     </form>
 
 </div>
+
+
+<!-- =====================================================
+     MODAL — CONFIGURAR INTERVALO DE ALERTA DO ESTOQUE
+====================================================== -->
+<div class="modal fade" id="modalIntervaloAlertaEstoque" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content" style="background: #0f172a; border: 1px solid #30343b; color: #e8eaf0;">
+            <div class="modal-header" style="border-bottom: 1px solid #30343b;">
+                <h5 class="modal-title fs-6">
+                    <i class="fa-solid fa-clock text-info me-2"></i>
+                    Frequência do Alerta
+                </h5>
+                <button type="button" class="btn-fechar-modal-frequencia" data-bs-dismiss="modal" aria-label="Fechar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="config-field mb-3">
+                    <label for="selectModalUnidadeAlerta">Unidade de tempo</label>
+
+                    <div class="select-custom-wrapper" id="selectModalUnidadeAlertaWrapper">
+                        <select id="selectModalUnidadeAlerta"
+                                class="select-configuracao select-original-oculto">
+                            <option value="minutos">Minuto(s)</option>
+                            <option value="horas" selected>Hora(s)</option>
+                            <option value="dias">Dia(s)</option>
+                            <option value="meses">Mês(es)</option>
+                            <option value="anos">Ano(s)</option>
+                        </select>
+
+                        <button type="button" class="select-custom-trigger" aria-expanded="false">
+                            <span>Hora(s)</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+
+                        <div class="select-custom-options"></div>
+                    </div>
+                </div>
+
+                <div class="config-field mb-2">
+                    <label for="inputModalValorAlerta">
+                        Quantidade (<span id="labelLimiteUnidade">Mínimo: 1 | Máximo: 8</span>)
+                    </label>
+                    <input type="number"
+                           id="inputModalValorAlerta"
+                           min="1"
+                           max="8"
+                           value="4">
+                    <small id="erroModalIntervaloAlerta" class="text-danger d-none mt-1"></small>
+                </div>
+
+                <div class="modal-intervalo-dica">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span id="dicaLimiteIntervalo">Para horas, informe um valor entre 1 e 8.</span>
+                </div>
+            </div>
+
+            <div class="modal-footer" style="border-top: 1px solid #30343b;">
+                <button type="button" class="btn-cancelar-frequencia" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" id="btnConfirmarIntervaloAlerta" class="btn-aplicar-frequencia">
+                    Aplicar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if request.user.is_superuser %}
+<!-- MODAL — RESTAURAR BACKUP -->
+<div class="modal fade" id="modalRestaurarBackup" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-manutencao-content">
+            <div class="modal-header modal-manutencao-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>
+                    Restaurar Backup do Sistema
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body modal-manutencao-body">
+                <div class="alerta-restauracao-aviso">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>
+                        Esta operação atualiza e restaura registros no banco de dados atual.
+                        Utilize apenas arquivos <strong>.json</strong> ou <strong>.json.gz</strong> gerados por este sistema.
+                    </span>
+                </div>
+
+                <div class="config-field mt-3">
+                    <label for="inputArquivoBackup">Arquivo de backup</label>
+                    <input type="file"
+                           id="inputArquivoBackup"
+                           accept=".json,.gz"
+                           class="input-configuracao">
+                </div>
+
+                <div class="config-field mt-3">
+                    <label for="inputSenhaConfirmacaoBackup">Confirme sua senha de superusuário</label>
+                    <input type="password"
+                           id="inputSenhaConfirmacaoBackup"
+                           class="input-configuracao"
+                           placeholder="Digite sua senha atual">
+                </div>
+            </div>
+
+            <div class="modal-footer modal-manutencao-footer">
+                <button type="button" class="btn-manutencao btn-manutencao-secundario" data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+                <button type="button"
+                        id="btnConfirmarRestauracaoBackup"
+                        class="btn-manutencao btn-manutencao-alerta"
+                        data-url="{% url 'restaurar_backup_sistema' %}">
+                    <i class="fa-solid fa-rotate"></i>
+                    Confirmar Restauração
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL — LOGS DO SISTEMA -->
+<div class="modal fade" id="modalLogsSistema" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content modal-manutencao-content">
+            <div class="modal-header modal-manutencao-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-list-check text-info me-2"></i>
+                    Logs Recentes do Sistema
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body p-0" id="corpoLogsSistema">
+                <!-- Preenchido via JS -->
+            </div>
+
+            <div class="modal-footer modal-manutencao-footer">
+                <button type="button" class="btn-manutencao btn-manutencao-secundario" data-bs-dismiss="modal">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 {% endblock %}

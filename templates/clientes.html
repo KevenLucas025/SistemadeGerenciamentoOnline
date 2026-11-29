@@ -9,6 +9,9 @@
 {% endblock %}
 
 {% block content %}
+{{ preferencias.confirmar_exclusao|json_script:"preferencia-confirmar-exclusao" }}
+
+
 <!-- BARRA VERTICAL MOBILE -->
 <div class="dashboard-sidebar-bar">
     <button class="btn-menu-mobile" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral">

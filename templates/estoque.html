@@ -12,6 +12,7 @@
 
 {% block content %}
 {{ preferencias.confirmar_exclusao|json_script:"preferencia-confirmar-exclusao" }}
+{{ preferencias.confirmar_saida_produto|json_script:"preferencia-confirmar-saida-produto" }}
 
 <!-- BARRA VERTICAL MOBILE -->
 <div class="dashboard-sidebar-bar">
@@ -182,7 +183,7 @@
             <div class="modal-body modal-saida-estoque-body">
                 <div class="card-info-saida-produto mb-3">
                     <span class="label-info-saida">Produto:</span> <strong id="nomeProdutoSaidaModal">—</strong><br>
-                    <span class="label-info-saida">Qtd Atual no Estoque:</span> <strong id="qtdDisponivelSaidaModal" class="text-info">0</strong>
+                    <span class="label-info-saida">Quantidade Atual no Estoque:</span> <strong id="qtdDisponivelSaidaModal" class="text-info">0</strong>
                 </div>
                 <div class="mb-3 text-start">
                     <label class="form-label text-light small">Quantidade para dar saída:</label>

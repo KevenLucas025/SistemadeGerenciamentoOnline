@@ -1817,7 +1817,7 @@ input.col-checkbox-produtos[type="checkbox"]:checked::after {
     justify-content: flex-end;
     gap: 10px;
     padding: 14px 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid #374151;
     background: #161e2b !important;
 }
 

@@ -32,6 +32,8 @@ urlpatterns = [
     # USUÁRIOS (OBRIGATÓRIO PARA ENCONTRAR O GERAR SAIDA)
     path('usuarios/', include('usuarios.urls')),
     
+    path('produtos/',include('produtos.urls')),
+    
     # ADM USUÁRIOS
     path('adm_usuarios/', include('adm_usuarios.urls')),
     

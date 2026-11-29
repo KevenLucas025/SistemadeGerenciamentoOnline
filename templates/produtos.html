@@ -9,6 +9,8 @@
 {% endblock %}
 
 {% block content %}
+{{ preferencias.confirmar_exclusao|json_script:"preferencia-confirmar-exclusao" }}
+
 <div class="dashboard-sidebar-bar">
     <button class="btn-menu-mobile" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral"><i class="fa-solid fa-bars"></i></button>
 </div>

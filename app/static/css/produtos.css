@@ -813,7 +813,8 @@ BOTÕES DO RESUMO
     min-width: 0;
     min-height: 0;
     margin: 0 !important;
-    overflow: auto;
+    overflow-x: scroll !important;
+    overflow-y: auto !important;
     border: 1px solid #374151 !important;
     border-radius: 12px !important;
     background: #111827 !important;

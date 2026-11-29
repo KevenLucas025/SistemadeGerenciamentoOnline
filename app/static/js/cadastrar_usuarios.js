@@ -1,5 +1,19 @@
 document.addEventListener("DOMContentLoaded", function () {
 
+    // Preferências do usuário
+    const elementoPreferenciaExclusao = document.getElementById(
+        "preferencia-confirmar-exclusao"
+    );
+    const valorExclusao = elementoPreferenciaExclusao
+        ? JSON.parse(elementoPreferenciaExclusao.textContent)
+        : true;
+    const confirmarExclusaoAtiva = valorExclusao !== false;
+
+    console.log(
+        "Preferências Confirmar Exclusão:",
+        confirmarExclusaoAtiva
+    )
+
     /* =========================================
        ELEMENTOS E INSTÂNCIA DO BOOTSTRAP
     ========================================= */
@@ -365,6 +379,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 );
 
                 atualizarCheckboxMasterUsuarios();
+                atualizarQuantidadeUsuariosApagar();
             });
         });
 
@@ -375,7 +390,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     /* =======================================================
-       1. CARREGAR DADOS DO MODAL PARA O FORMULÁRIO (VIA API)
+1. CARREGAR DADOS DO MODAL PARA O FORMULÁRIO (VIA API)
     ======================================================= */
     if (btnAtualizarUsuarioModal) {
         btnAtualizarUsuarioModal.addEventListener("click", async function () {
@@ -460,7 +475,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       2. REQUISIÇÃO DE ATUALIZAÇÃO NO BANCO
+2. REQUISIÇÃO DE ATUALIZAÇÃO NO BANCO
     ========================================= */
     if (btnAtualizar) {
         btnAtualizar.addEventListener("click", async function () {
@@ -785,53 +800,53 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function sairModoEdicaoUsuario(silencioso = false) {
-    usuarioEmEdicao = null;
-    dadosOriginais = {};
-    imagemOriginal = "";
+        usuarioEmEdicao = null;
+        dadosOriginais = {};
+        imagemOriginal = "";
 
-    // Remove o parâmetro ?id= da URL sem recarregar a tela
-    window.history.replaceState({}, document.title, window.location.pathname);
+        // Remove o parâmetro ?id= da URL sem recarregar a tela
+        window.history.replaceState({}, document.title, window.location.pathname);
 
-    if (document.body) {
-        document.body.removeAttribute("data-usuario-editando");
+        if (document.body) {
+            document.body.removeAttribute("data-usuario-editando");
+        }
+
+        if (btnEditar) {
+            delete btnEditar.dataset.usuarioId;
+        }
+
+        limparCamposUsuario();
+        alternarVisibilidadeSenha(false);
+
+        if (btnSairEdicao) {
+            btnSairEdicao.disabled = true;
+        }
+
+        if (btnAtualizar) {
+            btnAtualizar.disabled = true;
+        }
+
+        if (inputImagem) {
+            inputImagem.value = "";
+        }
+
+        if (imgPreview) {
+            imgPreview.src = "";
+            imgPreview.style.display = "none";
+        }
+
+        if (previewEmpty) {
+            previewEmpty.style.display = "flex";
+        }
+
+        // Só exibe o alerta se NÃO for chamado após uma atualização com sucesso
+        if (!silencioso) {
+            mostrarAlerta(
+                "Modo edição encerrado. Você pode cadastrar um novo usuário.",
+                "sucesso"
+            );
+        }
     }
-
-    if (btnEditar) {
-        delete btnEditar.dataset.usuarioId;
-    }
-
-    limparCamposUsuario();
-    alternarVisibilidadeSenha(false);
-
-    if (btnSairEdicao) {
-        btnSairEdicao.disabled = true;
-    }
-
-    if (btnAtualizar) {
-        btnAtualizar.disabled = true;
-    }
-
-    if (inputImagem) {
-        inputImagem.value = "";
-    }
-
-    if (imgPreview) {
-        imgPreview.src = "";
-        imgPreview.style.display = "none";
-    }
-
-    if (previewEmpty) {
-        previewEmpty.style.display = "flex";
-    }
-
-    // Só exibe o alerta se NÃO for chamado após uma atualização com sucesso
-    if (!silencioso) {
-        mostrarAlerta(
-            "Modo edição encerrado. Você pode cadastrar um novo usuário.",
-            "sucesso"
-        );
-    }
-}
 
     if (campoUsername) {
         campoUsername.addEventListener("input", function () {
@@ -914,15 +929,176 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-    APAGAR USUÁRIOS SELECIONADOS
-    LÓGICA CUSTOM BACKDROP
+    QUANTIDADE DE USUÁRIOS PARA EXCLUSÃO
+    ========================================= */
+
+    const qtdUsuariosApagarModal = document.getElementById(
+        "qtdUsuariosApagarModal"
+    );
+
+    function atualizarQuantidadeUsuariosApagar() {
+
+        if (!qtdUsuariosApagarModal || !tabelaUsuarios) return;
+
+        const quantidade = tabelaUsuarios.querySelectorAll(
+            'input[name="usuario_selecionado"]:checked'
+        ).length;
+
+        qtdUsuariosApagarModal.textContent =
+            `${quantidade} ${quantidade === 1 ? "usuário" : "usuários"}`;
+    }
+
+    /* =========================================
+    FUNÇÃO DE EXCLUSÃO DOS USUÁRIOS
     ========================================= */
 
     const btnApagarUsuarioModal = document.getElementById("btnApagarUsuarioModal");
 
-    if (btnApagarUsuarioModal) {
-        btnApagarUsuarioModal.addEventListener("click", function () {
+    async function executarExclusaoUsuarios() {
+        const selecionados = tabelaUsuarios
+            ? Array.from(
+                tabelaUsuarios.querySelectorAll(
+                    'input[name="usuario_selecionado"]:checked'
+                )
+            )
+            : [];
 
+        if (selecionados.length === 0) {
+            mostrarAlerta("Nenhum usuário selecionado para apagar.", "erro");
+            return;
+        }
+
+        const csrfInput = document.querySelector(
+            "[name=csrfmiddlewaretoken]"
+        );
+
+        const csrfToken = csrfInput ? csrfInput.value : "";
+
+        // Guarda os dados de todos os usuários selecionados.
+        const usuariosParaApagar = selecionados.map(checkbox => ({
+            id: checkbox.closest("tr")?.dataset.usuarioId || checkbox.value,
+            linha: checkbox.closest("tr")
+        }));
+
+        // Impede cliques duplicados durante o processamento.
+        if (btnConfirmarApagar) btnConfirmarApagar.disabled = true;
+        if (btnApagarUsuarioModal) btnApagarUsuarioModal.disabled = true;
+
+        try {
+            const resultados = await Promise.all(
+                usuariosParaApagar.map(async usuario => {
+                    try {
+                        const response = await fetch(
+                            `/usuarios/apagar/${usuario.id}/`,
+                            {
+                                method: "POST",
+                                headers: {
+                                    "X-CSRFToken": csrfToken,
+                                    "Content-Type": "application/json"
+                                }
+                            }
+                        );
+
+                        const data = await response.json();
+
+                        if (!response.ok || !data.sucesso) {
+                            return {
+                                sucesso: false,
+                                id: usuario.id,
+                                mensagem: data.mensagem || "Erro ao apagar usuário."
+                            };
+                        }
+
+                        return {
+                            sucesso: true,
+                            id: usuario.id,
+                            linha: usuario.linha
+                        };
+
+                    } catch (error) {
+                        console.error(
+                            `Erro ao apagar usuário ${usuario.id}:`,
+                            error
+                        );
+
+                        return {
+                            sucesso: false,
+                            id: usuario.id,
+                            mensagem: "Falha na comunicação com o servidor."
+                        };
+                    }
+                })
+            );
+
+            // Separa os usuários excluídos dos que apresentaram erro.
+            const excluidos = resultados.filter(item => item.sucesso);
+            const erros = resultados.filter(item => !item.sucesso);
+
+            // Remove somente as linhas dos usuários excluídos.
+            excluidos.forEach(usuario => {
+                usuario.linha?.remove();
+            });
+
+            atualizarCheckboxMasterUsuarios();
+            atualizarQuantidadeUsuariosApagar();
+
+            // Fecha o modal caso esteja aberto.
+            const modalElemento = document.getElementById(
+                "modalApagarUsuario"
+            );
+
+            if (modalElemento) {
+                const modal = bootstrap.Modal.getInstance(modalElemento);
+
+                if (modal) {
+                    modal.hide();
+                }
+            }
+
+            document.querySelector(".backdrop-confirmacao")?.remove();
+
+            // Apresenta o resultado da operação.
+            if (excluidos.length > 0 && erros.length === 0) {
+                mostrarAlerta(
+                    `${excluidos.length} ${excluidos.length === 1 ? "usuário apagado" : "usuários apagados"} com sucesso.`,
+                    "sucesso"
+                );
+            } else if (excluidos.length > 0 && erros.length > 0) {
+                console.table(erros);
+
+                mostrarAlerta(
+                    `${excluidos.length} usuário(s) apagado(s) e ${erros.length} não puderam ser excluídos.`,
+                    "erro"
+                );
+            } else {
+                console.table(erros);
+
+                mostrarAlerta(
+                    erros[0]?.mensagem || "Não foi possível apagar os usuários selecionados.",
+                    "erro"
+                );
+            }
+
+        } catch (error) {
+            console.error("Erro durante a exclusão:", error);
+
+            mostrarAlerta(
+                "Ocorreu um erro ao processar a exclusão dos usuários.",
+                "erro"
+            );
+        } finally {
+            if (btnConfirmarApagar) btnConfirmarApagar.disabled = false;
+            if (btnApagarUsuarioModal) btnApagarUsuarioModal.disabled = false;
+        }
+    }
+
+    /* =========================================
+    APAGAR USUÁRIOS SELECIONADOS
+    LÓGICA CUSTOM BACKDROP E PREFERÊNCIA
+    ========================================= */
+
+    if (btnApagarUsuarioModal) {
+        btnApagarUsuarioModal.addEventListener("click", async function () {
             const selecionados = tabelaUsuarios
                 ? tabelaUsuarios.querySelectorAll(
                     'input[name="usuario_selecionado"]:checked'
@@ -934,12 +1110,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            // Se a preferência estiver desmarcada, apaga direto sem abrir o modal
+            if (!confirmarExclusaoAtiva) {
+                await executarExclusaoUsuarios();
+                return;
+            }
+
             atualizarQuantidadeUsuariosApagar();
 
             const modalElemento = document.getElementById("modalApagarUsuario");
 
             if (modalElemento) {
-
                 const backdropExistente = document.querySelector(
                     ".backdrop-confirmacao"
                 );
@@ -960,182 +1141,13 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-
     /* =========================================
-    QUANTIDADE DE USUÁRIOS PARA EXCLUSÃO
-    ========================================= */
-
-    const qtdUsuariosApagarModal = document.getElementById(
-        "qtdUsuariosApagarModal"
-    );
-
-    function atualizarQuantidadeUsuariosApagar() {
-
-        if (!qtdUsuariosApagarModal || !tabelaUsuarios) return;
-
-        const quantidade = tabelaUsuarios.querySelectorAll(
-            'input[name="usuario_selecionado"]:checked'
-        ).length;
-
-        qtdUsuariosApagarModal.textContent =
-            `${quantidade} ${quantidade === 1 ? "usuário" : "usuários"}`;
-    }
-
-
-    /* =========================================
-    CONFIRMAR EXCLUSÃO DOS USUÁRIOS
+    CONFIRMAR EXCLUSÃO DOS USUÁRIOS (VIA MODAL)
     ========================================= */
 
     if (btnConfirmarApagar) {
-
-        btnConfirmarApagar.addEventListener("click", async function () {
-
-            const selecionados = tabelaUsuarios
-                ? Array.from(
-                    tabelaUsuarios.querySelectorAll(
-                        'input[name="usuario_selecionado"]:checked'
-                    )
-                )
-                : [];
-
-            if (selecionados.length === 0) {
-                mostrarAlerta("Nenhum usuário selecionado para apagar.", "erro");
-                return;
-            }
-
-            const csrfInput = document.querySelector(
-                "[name=csrfmiddlewaretoken]"
-            );
-
-            const csrfToken = csrfInput ? csrfInput.value : "";
-
-            // Guarda os dados de todos os usuários selecionados.
-            const usuariosParaApagar = selecionados.map(checkbox => ({
-                id: checkbox.closest("tr")?.dataset.usuarioId || checkbox.value,
-                linha: checkbox.closest("tr")
-            }));
-
-            // Impede cliques duplicados durante o processamento.
-            btnConfirmarApagar.disabled = true;
-
-            try {
-
-                const resultados = await Promise.all(
-                    usuariosParaApagar.map(async usuario => {
-
-                        try {
-
-                            const response = await fetch(
-                                `/usuarios/apagar/${usuario.id}/`,
-                                {
-                                    method: "POST",
-                                    headers: {
-                                        "X-CSRFToken": csrfToken,
-                                        "Content-Type": "application/json"
-                                    }
-                                }
-                            );
-
-                            const data = await response.json();
-
-                            if (!response.ok || !data.sucesso) {
-                                return {
-                                    sucesso: false,
-                                    id: usuario.id,
-                                    mensagem: data.mensagem || "Erro ao apagar usuário."
-                                };
-                            }
-
-                            return {
-                                sucesso: true,
-                                id: usuario.id,
-                                linha: usuario.linha
-                            };
-
-                        } catch (error) {
-
-                            console.error(
-                                `Erro ao apagar usuário ${usuario.id}:`,
-                                error
-                            );
-
-                            return {
-                                sucesso: false,
-                                id: usuario.id,
-                                mensagem: "Falha na comunicação com o servidor."
-                            };
-                        }
-                    })
-                );
-
-                // Separa os usuários excluídos dos que apresentaram erro.
-                const excluidos = resultados.filter(item => item.sucesso);
-                const erros = resultados.filter(item => !item.sucesso);
-
-                // Remove somente as linhas dos usuários excluídos.
-                excluidos.forEach(usuario => {
-                    usuario.linha?.remove();
-                });
-
-                // Fecha o modal.
-                const modalElemento = document.getElementById(
-                    "modalApagarUsuario"
-                );
-
-                if (modalElemento) {
-                    const modal = bootstrap.Modal.getInstance(modalElemento);
-
-                    if (modal) {
-                        modal.hide();
-                    }
-                }
-
-                document.querySelector(".backdrop-confirmacao")?.remove();
-
-                // Apresenta o resultado da operação.
-                if (excluidos.length > 0 && erros.length === 0) {
-
-                    mostrarAlerta(
-                        `${excluidos.length} ${excluidos.length === 1 ? "usuário apagado" : "usuários apagados"} com sucesso.`,
-                        "sucesso"
-                    );
-
-                } else if (excluidos.length > 0 && erros.length > 0) {
-
-                    console.table(erros);
-
-                    mostrarAlerta(
-                        `${excluidos.length} usuário(s) apagado(s) e ${erros.length} não puderam ser excluídos.`,
-                        "erro"
-                    );
-
-                } else {
-
-                    console.table(erros);
-
-                    mostrarAlerta(
-                        erros[0]?.mensagem || "Não foi possível apagar os usuários selecionados.",
-                        "erro"
-                    );
-                }
-
-            } catch (error) {
-
-                console.error("Erro durante a exclusão:", error);
-
-                mostrarAlerta(
-                    "Ocorreu um erro ao processar a exclusão dos usuários.",
-                    "erro"
-                );
-
-            } finally {
-
-                btnConfirmarApagar.disabled = false;
-
-            }
-        });
+        btnConfirmarApagar.addEventListener("click", executarExclusaoUsuarios);
     }
-
 
     /* =========================================
     REMOVER BACKDROP AO FECHAR O MODAL
@@ -1146,7 +1158,6 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
     if (modalApagarUsuarioElemento) {
-
         modalApagarUsuarioElemento.addEventListener(
             "hidden.bs.modal",
             function () {
@@ -1201,37 +1212,37 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const btnAbrirFiltroUsuarios = document.getElementById("btnAbrirFiltroUsuariosModal");
 
-        if (btnAbrirFiltroUsuarios) {
-            btnAbrirFiltroUsuarios.addEventListener("click", () => {
-                const modalElemento = document.getElementById("modalFiltrarUsuarios");
-                if (!modalElemento) return;
+    if (btnAbrirFiltroUsuarios) {
+        btnAbrirFiltroUsuarios.addEventListener("click", () => {
+            const modalElemento = document.getElementById("modalFiltrarUsuarios");
+            if (!modalElemento) return;
 
-                // Cria o backdrop personalizado
-                const backdropExistente = document.querySelector(".backdrop-filtro-usuarios");
+            // Cria o backdrop personalizado
+            const backdropExistente = document.querySelector(".backdrop-filtro-usuarios");
 
-                if (!backdropExistente) {
-                    const backdrop = document.createElement("div");
-                    backdrop.className = "backdrop-filtro-usuarios";
-                    document.body.appendChild(backdrop);
-                }
+            if (!backdropExistente) {
+                const backdrop = document.createElement("div");
+                backdrop.className = "backdrop-filtro-usuarios";
+                document.body.appendChild(backdrop);
+            }
 
-                // Abre o modal sem o backdrop padrão do Bootstrap
-                bootstrap.Modal
-                    .getOrCreateInstance(modalElemento, { backdrop: false })
-                    .show();
+            // Abre o modal sem o backdrop padrão do Bootstrap
+            bootstrap.Modal
+                .getOrCreateInstance(modalElemento, { backdrop: false })
+                .show();
 
-                inicializarEventosTabelaUsuarios();
-            });
-        }
+            inicializarEventosTabelaUsuarios();
+        });
+    }
 
-        // Remove o backdrop ao fechar o modal
-        const modalFiltroUsuarios = document.getElementById("modalFiltrarUsuarios");
+    // Remove o backdrop ao fechar o modal
+    const modalFiltroUsuarios = document.getElementById("modalFiltrarUsuarios");
 
-        if (modalFiltroUsuarios) {
-            modalFiltroUsuarios.addEventListener("hidden.bs.modal", () => {
-                document.querySelector(".backdrop-filtro-usuarios")?.remove();
-            });
-        }
+    if (modalFiltroUsuarios) {
+        modalFiltroUsuarios.addEventListener("hidden.bs.modal", () => {
+            document.querySelector(".backdrop-filtro-usuarios")?.remove();
+        });
+    }
 
     const btnExecutarFiltroUsuarios = document.getElementById("btnExecutarFiltroUsuarios");
 
@@ -1405,40 +1416,40 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const btnAbrirOrdenacaoUsuarios = document.getElementById("btnAbrirOrdenacaoUsuariosModal");
 
-        if (btnAbrirOrdenacaoUsuarios) {
-            btnAbrirOrdenacaoUsuarios.addEventListener("click", () => {
-                const modalElemento = document.getElementById("modalOrdenarUsuarios");
-                if (!modalElemento) return;
+    if (btnAbrirOrdenacaoUsuarios) {
+        btnAbrirOrdenacaoUsuarios.addEventListener("click", () => {
+            const modalElemento = document.getElementById("modalOrdenarUsuarios");
+            if (!modalElemento) return;
 
-                // Cria o backdrop personalizado
-                const backdropExistente = document.querySelector(".backdrop-ordenacao-usuarios");
+            // Cria o backdrop personalizado
+            const backdropExistente = document.querySelector(".backdrop-ordenacao-usuarios");
 
-                if (!backdropExistente) {
-                    const backdrop = document.createElement("div");
-                    backdrop.className = "backdrop-ordenacao-usuarios";
-                    document.body.appendChild(backdrop);
-                }
+            if (!backdropExistente) {
+                const backdrop = document.createElement("div");
+                backdrop.className = "backdrop-ordenacao-usuarios";
+                document.body.appendChild(backdrop);
+            }
 
-                // Abre o modal sem o backdrop padrão do Bootstrap
-                bootstrap.Modal
-                    .getOrCreateInstance(modalElemento, { backdrop: false })
-                    .show();
-            });
-        }
+            // Abre o modal sem o backdrop padrão do Bootstrap
+            bootstrap.Modal
+                .getOrCreateInstance(modalElemento, { backdrop: false })
+                .show();
+        });
+    }
 
-        // Remove o backdrop ao fechar o modal
-        const modalOrdenarUsuarios = document.getElementById("modalOrdenarUsuarios");
+    // Remove o backdrop ao fechar o modal
+    const modalOrdenarUsuarios = document.getElementById("modalOrdenarUsuarios");
 
-        if (modalOrdenarUsuarios) {
-            modalOrdenarUsuarios.addEventListener("hidden.bs.modal", () => {
-                document.querySelector(".backdrop-ordenacao-usuarios")?.remove();
-            });
-        }
+    if (modalOrdenarUsuarios) {
+        modalOrdenarUsuarios.addEventListener("hidden.bs.modal", () => {
+            document.querySelector(".backdrop-ordenacao-usuarios")?.remove();
+        });
+    }
 
     const btnExecutarOrdenacao = document.getElementById("btnExecutarOrdenacao");
-        if (btnExecutarOrdenacao) {
-            btnExecutarOrdenacao.addEventListener("click", ordenarUsuarios);
-        }
+    if (btnExecutarOrdenacao) {
+        btnExecutarOrdenacao.addEventListener("click", ordenarUsuarios);
+    }
 
     async function ordenarUsuarios() {
         const direcao = document.getElementById("tipoOrdenacaoUsuario").value;

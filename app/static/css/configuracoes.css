@@ -833,6 +833,50 @@
     color: #fff;
 }
 
+.btn-fechar-modal-frequencia{
+    width: 25px !important;
+    height: 25px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: none !important;
+    background-image: none !important;
+    opacity: 1 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    color: #cecfd2 !important;
+    font-size: 18px !important;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-fechar-modal-frequencia:hover{
+    background-color: #dc2626 !important;
+    color: #cecfd2;
+    transform: scale(1.1);
+}
+
+
+
+.btn-aplicar-frequencia{
+    padding: 0.6rem 1.25rem;
+    background-color: #3b82f6;
+    border: none;
+    border-radius: 8px;
+    color: #cecfd2;
+    font-weight: 600;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+.btn-aplicar-frequencia:hover{
+    background: #2563eb;
+}
 
 .config-card-titulo {
     display: flex;
@@ -994,3 +1038,475 @@
 .select-original-oculto {
     display: none !important;
 }
+
+.btn-editar-atalho {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.2s ease;
+}
+
+.btn-editar-atalho:hover {
+    border-color: var(--bs-primary, #0d6efd);
+    background-color: rgba(13, 110, 253, 0.08);
+}
+
+.btn-editar-atalho.gravando {
+    border-color: var(--bs-warning, #ffc107);
+    background-color: rgba(255, 193, 7, 0.15);
+    color: var(--bs-warning, #ffc107);
+    font-size: 0.85rem;
+}
+
+/* =====================================================
+   DICA DE LIMITE NO MODAL DE INTERVALO
+===================================================== */
+.modal-intervalo-dica {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(77, 208, 225, 0.08);
+    border: 1px solid rgba(77, 208, 225, 0.2);
+    font-size: 11px;
+    line-height: 1.45;
+    color: #aab7c2;
+}
+
+.modal-intervalo-dica i {
+    color: #4dd0e1;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+/* =====================================================
+   MODAL ESTOQUE BAIXO
+===================================================== */
+
+.modal-estoque-baixo-dialog{
+    max-width: 500px !important;
+    width: 90% !important;
+    margin: 1.75rem auto !important;
+}
+
+.modal-estoque-baixo-content{
+    background: #0f172a !important;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    color: #cecfd2;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+}
+
+.modal-estoque-baixo-header {
+    background: #0f172a;
+    border-bottom: 1px solid #374151 !important;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-estoque-baixo-header h5 {
+    color: #cecfd2;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modal-exportar-produtos-header h5 i {
+    color: red;
+}
+
+.modal-estoque-baixo-body {
+    padding: 20px;
+    background: #0f172a;
+    color: #cecfd2;
+}
+
+.modal-estoque-baixo-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid #374151 !important;
+    background: #0f172a !important;
+}
+
+.btn-modal-fechar-estoque-baixo{
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    border-radius: 50%;
+    color: #cecfd2;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.btn-modal-fechar-estoque-baixo:hover {
+    background-color: #dc2626;
+    color: #cecfd2;
+}
+
+/* =====================================================
+   CARD — DISPARAR COMUNICADO GLOBAL
+===================================================== */
+.pagina-configuracoes textarea {
+    font-family: inherit;
+}
+
+.config-card-comunicado {
+    margin-top: 16px;
+}
+
+.config-option-vertical {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 2px;
+}
+
+.input-configuracao,
+.textarea-configuracao {
+    width: 100%;
+    background: #0f172a !important;
+    color: #e6e8ed;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    font-size: 11.5px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.input-configuracao {
+    height: 38px;
+    padding: 0 12px;
+}
+
+.textarea-configuracao {
+    padding: 10px 12px;
+    min-height: 74px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.input-configuracao::placeholder,
+.textarea-configuracao::placeholder {
+    color: #64748b;
+}
+
+.input-configuracao:hover,
+.input-configuracao:focus,
+.textarea-configuracao:hover,
+.textarea-configuracao:focus {
+    border-color: #7c3aed;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35);
+}
+
+.select-comunicado {
+    min-width: 220px;
+    height: 38px;
+    padding: 0 34px 0 11px;
+    background-color: #0f172a !important;
+    color: #e6e8ed;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    font-size: 11px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 15px;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.select-comunicado:hover,
+.select-comunicado:focus {
+    border-color: #7c3aed;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35);
+}
+
+.select-comunicado option {
+    background: #202329;
+    color: #ffffff;
+}
+
+.config-comunicado-acoes {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 14px;
+}
+
+.btn-disparar-comunicado {
+    background: #7c3aed;
+    color: #ffffff;
+    border: 1px solid #8b5cf6;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 11.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-disparar-comunicado:hover:not(:disabled) {
+    background: #6d28d9;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(139, 92, 246, 0.42);
+}
+
+.btn-disparar-comunicado:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.input-url-comunicado {
+    width: 220px;
+    max-width: 100%;
+    flex-shrink: 0;
+}
+
+.input-url-comunicado {
+    max-width: 240px;
+}
+
+
+/* =====================================================
+   MANUTENÇÃO E DADOS — BOTÕES E MODAIS
+===================================================== */
+
+.btn-manutencao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    white-space: nowrap;
+}
+
+.btn-manutencao:active {
+    transform: scale(0.98);
+}
+
+/* Botão Gerar Backup */
+.btn-manutencao-primario {
+    background-color: #2563eb;
+    border-color: #3b82f6;
+    color: #ffffff;
+}
+
+.btn-manutencao-primario:hover {
+    background-color: #1d4ed8;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+/* Botão Restaurar */
+.btn-manutencao-alerta {
+    background-color: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+}
+
+.btn-manutencao-alerta:hover {
+    background-color: #d97706;
+    border-color: #f59e0b;
+    color: #ffffff;
+}
+
+/* Botão Ver Logs / Cancelar */
+.btn-manutencao-secundario {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+.btn-manutencao-secundario:hover {
+    background-color: #334155;
+    border-color: #475569;
+    color: #ffffff;
+}
+
+/* Modais de Restauração e Logs */
+.modal-manutencao-content {
+    background-color: #0f172a;
+    border: 1px solid #30343b;
+    border-radius: 14px;
+    color: #e8eaf0;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+}
+
+.modal-manutencao-header {
+    background-color: #111827;
+    border-bottom: 1px solid #30343b;
+    padding: 16px 20px;
+}
+
+.modal-manutencao-header .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+}
+
+.modal-manutencao-body {
+    padding: 20px;
+}
+
+.modal-manutencao-footer {
+    background-color: #111827;
+    border-top: 1px solid #30343b;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+/* Caixa de aviso dentro do modal de restauração */
+.alerta-restauracao-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background-color: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fcd34d;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.alerta-restauracao-aviso i {
+    margin-top: 3px;
+    font-size: 15px;
+    color: #fbbf24;
+}
+
+/* Input file no modal */
+.modal-manutencao-body input[type="file"] {
+    padding: 8px 10px;
+    background-color: #111827;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #e2e8f0;
+    font-size: 13px;
+    width: 100%;
+}
+
+/* Lista / Tabela de Logs no modal */
+.lista-logs-sistema {
+    display: flex;
+    flex-direction: column;
+}
+
+.item-log-sistema {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #1e293b;
+    transition: background-color 0.15s ease;
+}
+
+.item-log-sistema:last-child {
+    border-bottom: none;
+}
+
+.item-log-sistema:hover {
+    background-color: rgba(30, 41, 59, 0.55);
+}
+
+.item-log-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.item-log-topo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.badge-log-acao {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.badge-log-acao.adicao {
+    background-color: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.badge-log-acao.alteracao {
+    background-color: rgba(59, 130, 246, 0.16);
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.badge-log-acao.exclusao {
+    background-color: rgba(239, 68, 68, 0.16);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.item-log-objeto {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f1f5f9;
+}
+
+.item-log-detalhe {
+    font-size: 12.5px;
+    color: #94a3b8;
+}
+
+.item-log-meta {
+    text-align: right;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #94a3b8;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+

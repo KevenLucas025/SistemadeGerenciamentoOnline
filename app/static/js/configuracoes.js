@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
     // =====================================================
@@ -11,7 +10,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const sections = document.querySelectorAll(".config-section");
 
     const statusSalvamento = document.getElementById("statusSalvamento");
-    
 
     const btnSalvar = document.getElementById("btnSalvarConfiguracoes");
     const btnDescartar = document.getElementById("btnDescartarConfiguracoes");
@@ -86,12 +84,12 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    
+
     // =====================================================
     // GERENCIAMENTO DE TEMA
     // =====================================================
 
-    const campoTema = form.querySelector('[name="tema"]');
+    const campoTema = form.querySelector('[name="preferencias-tema"]');
 
     const CHAVE_TEMA = "tema_usuario";
 
@@ -135,7 +133,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
     }
-
 
 
     // =====================================================
@@ -185,23 +182,38 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // =====================================================
-    // DETECTAR ALTERAÇÕES
+    // DETECTAR ALTERAÇÕES (IGNORANDO O CARD DE COMUNICADO)
     // =====================================================
 
+    const IDS_COMUNICADO = [
+        "comunicadoTitulo",
+        "comunicadoMensagem",
+        "comunicadoUrlSelect",
+        "comunicadoUrlCustom",
+        "comunicadoTipo"
+    ];
+
+    function pertenceAoComunicado(elemento) {
+        return (
+            IDS_COMUNICADO.includes(elemento.id) ||
+            Boolean(elemento.closest(".config-card-comunicado"))
+        );
+    }
+
     form.addEventListener("input", function (event) {
+        if (pertenceAoComunicado(event.target)) return;
 
         if (event.target.matches("input, select, textarea")) {
             atualizarStatus(true);
         }
-
     });
 
     form.addEventListener("change", function (event) {
+        if (pertenceAoComunicado(event.target)) return;
 
         if (event.target.matches("input, select, textarea")) {
             atualizarStatus(true);
         }
-
     });
 
 
@@ -323,6 +335,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     configurarMensagens();
 
+
     // =====================================================
     // AVISO AO SAIR COM ALTERAÇÕES PENDENTES
     // =====================================================
@@ -338,6 +351,181 @@ document.addEventListener("DOMContentLoaded", function () {
 
         }
 
+    });
+
+
+    // =====================================================
+    // MODAL DE INTERVALO DE ALERTA DE ESTOQUE
+    // =====================================================
+    const REGRAS_INTERVALO = {
+        minutos: { min: 5, max: 30, rotulo: "Minuto(s)", dica: "Para minutos, informe um valor entre 5 e 30." },
+        horas:   { min: 1, max: 8,  rotulo: "Hora(s)",   dica: "Para horas, informe um valor entre 1 e 8." },
+        dias:    { min: 1, max: 30, rotulo: "Dia(s)",    dica: "Para dias, informe um valor entre 1 e 30." },
+        meses:   { min: 1, max: 12, rotulo: "Mês(es)",   dica: "Para meses, informe um valor entre 1 e 12." },
+        anos:    { min: 1, max: 5,  rotulo: "Ano(s)",    dica: "Para anos, informe um valor entre 1 e 5." }
+    };
+
+    const btnAbrirModalIntervalo = document.getElementById("btnAbrirModalIntervaloEstoque");
+    const modalIntervaloEl = document.getElementById("modalIntervaloAlertaEstoque");
+    const inputHiddenValor = document.getElementById("id_intervalo_alerta_estoque_valor");
+    const inputHiddenUnidade = document.getElementById("id_intervalo_alerta_estoque_unidade");
+    const textoResumo = document.getElementById("textoResumoIntervaloEstoque");
+
+    const selectModalUnidade = document.getElementById("selectModalUnidadeAlerta");
+    const inputModalValor = document.getElementById("inputModalValorAlerta");
+    const labelLimiteUnidade = document.getElementById("labelLimiteUnidade");
+    const dicaLimiteIntervalo = document.getElementById("dicaLimiteIntervalo");
+    const erroModalIntervalo = document.getElementById("erroModalIntervaloAlerta");
+    const btnConfirmarIntervalo = document.getElementById("btnConfirmarIntervaloAlerta");
+
+    function atualizarRegrasModalIntervalo(unidade, ajustarValor = true) {
+        const regra = REGRAS_INTERVALO[unidade] || REGRAS_INTERVALO.horas;
+        inputModalValor.min = regra.min;
+        inputModalValor.max = regra.max;
+        labelLimiteUnidade.textContent = `Mínimo: ${regra.min} | Máximo: ${regra.max}`;
+        dicaLimiteIntervalo.textContent = regra.dica;
+        erroModalIntervalo.classList.add("d-none");
+
+        if (ajustarValor) {
+            const atual = Number(inputModalValor.value) || regra.min;
+            if (atual < regra.min) inputModalValor.value = regra.min;
+            if (atual > regra.max) inputModalValor.value = regra.max;
+        }
+    }
+
+    if (btnAbrirModalIntervalo && modalIntervaloEl) {
+        const modalIntervalo = bootstrap.Modal.getOrCreateInstance(modalIntervaloEl);
+
+        btnAbrirModalIntervalo.addEventListener("click", () => {
+            const unidadeAtual = inputHiddenUnidade.value || "horas";
+            const valorAtual = inputHiddenValor.value || "4";
+
+            selectModalUnidade.value = unidadeAtual;
+            inputModalValor.value = valorAtual;
+            atualizarRegrasModalIntervalo(unidadeAtual, false);
+            modalIntervalo.show();
+        });
+
+        selectModalUnidade.addEventListener("change", () => {
+            atualizarRegrasModalIntervalo(selectModalUnidade.value, true);
+        });
+
+        btnConfirmarIntervalo.addEventListener("click", () => {
+            const unidade = selectModalUnidade.value;
+            const regra = REGRAS_INTERVALO[unidade];
+            const valor = Number(inputModalValor.value);
+
+            if (!Number.isInteger(valor) || valor < regra.min || valor > regra.max) {
+                erroModalIntervalo.textContent = `Digite um número inteiro entre ${regra.min} e ${regra.max}.`;
+                erroModalIntervalo.classList.remove("d-none");
+                return;
+            }
+
+            inputHiddenUnidade.value = unidade;
+            inputHiddenValor.value = valor;
+            textoResumo.textContent = `${valor} ${regra.rotulo}`;
+
+            // Dispara evento 'change' para marcar que há alterações pendentes de salvamento
+            inputHiddenValor.dispatchEvent(new Event("change", { bubbles: true }));
+            modalIntervalo.hide();
+        });
+    }
+
+
+    // =====================================================
+    // DISPARAR COMUNICADO GLOBAL (SUPERUSUÁRIO)
+    // =====================================================
+    const selectComunicadoUrl = document.getElementById("comunicadoUrlSelect");
+    const wrapperComunicadoUrl = document.getElementById("selectComunicadoUrlWrapper");
+    const inputComunicadoUrlCustom = document.getElementById("comunicadoUrlCustom");
+
+    function alternarCampoRotaPersonalizada() {
+        if (!selectComunicadoUrl || !inputComunicadoUrlCustom) return;
+
+        if (selectComunicadoUrl.value === "__personalizada__") {
+            inputComunicadoUrlCustom.classList.remove("d-none");
+            inputComunicadoUrlCustom.focus();
+        } else {
+            inputComunicadoUrlCustom.classList.add("d-none");
+            inputComunicadoUrlCustom.value = "";
+        }
+    }
+
+    selectComunicadoUrl?.addEventListener("change", alternarCampoRotaPersonalizada);
+
+    wrapperComunicadoUrl?.addEventListener("click", (event) => {
+        if (event.target.closest(".select-custom-option")) {
+            setTimeout(alternarCampoRotaPersonalizada, 0);
+        }
+    });
+
+    document.getElementById("btnDispararComunicado")?.addEventListener("click", async function () {
+        const btn = this;
+        const url = btn.dataset.url;
+        const titulo = document.getElementById("comunicadoTitulo").value.trim();
+        const mensagem = document.getElementById("comunicadoMensagem").value.trim();
+        const tipo = document.getElementById("comunicadoTipo").value;
+
+        const isPersonalizada = selectComunicadoUrl?.value === "__personalizada__";
+        const url_destino = isPersonalizada
+            ? inputComunicadoUrlCustom.value.trim()
+            : (selectComunicadoUrl?.value || "");
+
+        if (!titulo || !mensagem) {
+            if (typeof mostrarAlerta === "function") {
+                mostrarAlerta("Preencha o título e a mensagem antes de enviar.", "Atenção");
+            } else {
+                alert("Preencha o título e a mensagem antes de enviar.");
+            }
+            return;
+        }
+
+        if (isPersonalizada && !url_destino) {
+            if (typeof mostrarAlerta === "function") {
+                mostrarAlerta("Digite a rota personalizada (ex: /bi/) antes de enviar.", "Atenção");
+            } else {
+                alert("Digite a rota personalizada (ex: /bi/) antes de enviar.");
+            }
+            inputComunicadoUrlCustom.focus();
+            return;
+        }
+
+        const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+        btn.disabled = true;
+
+        try {
+            const resp = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken
+                },
+                body: JSON.stringify({ tipo, titulo, mensagem, url_destino })
+            });
+
+            const data = await resp.json();
+
+            if (data.sucesso) {
+                document.getElementById("comunicadoTitulo").value = "";
+                document.getElementById("comunicadoMensagem").value = "";
+                if (inputComunicadoUrlCustom) {
+                    inputComunicadoUrlCustom.value = "";
+                }
+                if (typeof mostrarAlerta === "function") {
+                    mostrarAlerta(data.mensagem, "Sucesso");
+                }
+            } else {
+                if (typeof mostrarAlerta === "function") {
+                    mostrarAlerta(data.mensagem || "Erro ao enviar comunicado.", "Erro");
+                } else {
+                    alert(data.mensagem || "Erro ao enviar comunicado.");
+                }
+            }
+        } catch (erro) {
+            console.error("Erro ao disparar comunicado:", erro);
+        } finally {
+            btn.disabled = false;
+        }
     });
 
 

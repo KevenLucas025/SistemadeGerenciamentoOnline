@@ -35,39 +35,32 @@ class NotificacaoConsumer(AsyncWebsocketConsumer):
 
     async def notificacao(self, event):
 
-        usuario_que_realizou_acao = event["usuario_id"]
-
         usuario_conectado = self.scope["user"]
+        destinatarios_ids = event.get("destinatarios_ids")
 
-
-        print(
-            f"[WS] EVENTO RECEBIDO | "
-            f"Usuário conectado: {usuario_conectado.username} | "
-            f"ID conectado: {usuario_conectado.id} | "
-            f"ID quem realizou ação: {usuario_que_realizou_acao}"
-        )
-
-
-        # Não envia para quem realizou a ação
-        if usuario_conectado.id == usuario_que_realizou_acao:
-
-            print(
-                f"[WS] IGNORADO | "
-                f"Usuário {usuario_conectado.username} realizou a ação."
-            )
-
+        if not usuario_conectado.is_authenticated:
             return
 
+        # Se a lista de destinatários foi enviada, entrega apenas a quem está nela
+        # (isso já inclui o próprio autor e respeita quem desativou 'notificar_alteracoes')
+        if destinatarios_ids is not None and usuario_conectado.id not in destinatarios_ids:
+            print(
+                f"[WS] IGNORADO | "
+                f"Usuário {usuario_conectado.username} não está na lista de destinatários."
+            )
+            return
 
         print(
             f"[WS] ENVIANDO NOTIFICAÇÃO PARA: "
             f"{usuario_conectado.username}"
         )
 
-
         await self.send(
             text_data=json.dumps({
                 "tipo": "notificacao",
+                "categoria": event.get("tipo", "info"),
+                "titulo": event.get("titulo", "Notificação do sistema"),
                 "mensagem": event["mensagem"],
+                "url_destino": event.get("url_destino", ""),
             })
         )

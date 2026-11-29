@@ -1,14 +1,18 @@
 from datetime import timedelta
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import JsonResponse,HttpResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 from .models import Notificacao
+from configuracoes.models import PreferenciasUsuario
+
+
 
 
 @login_required
 @require_GET
 def listar_notificacoes(request):
+    pref, _ = PreferenciasUsuario.objects.get_or_create(usuario=request.user)
     limite = timezone.now() - timedelta(days=30)
 
     notificacoes = Notificacao.objects.filter(
@@ -18,12 +22,25 @@ def listar_notificacoes(request):
 
     quantidade_nao_lidas = notificacoes.filter(lida=False).count()
 
-    dados = []
+    dados = [
+        {
+            "id": n.id,
+            "tipo": n.tipo,
+            "titulo": n.titulo,
+            "mensagem": n.mensagem,
+            "url_destino": n.url_destino or "",
+            "lida": n.lida,
+            "criado_em": timezone.localtime(n.criado_em).strftime("%d/%m/%Y %H:%M"),
+        }
+        for n in notificacoes
+    ]
     for notificacao in notificacoes:
         dados.append({
             "id": notificacao.id,
+            "titulo": notificacao.titulo or "Notificação do sistema",
             "mensagem": notificacao.mensagem,
-            "tipo": getattr(notificacao, "tipo", "info"),
+            "tipo": notificacao.tipo,
+            "url_destino": notificacao.url_destino,
             "lida": notificacao.lida,
             "criado_em": (
                 timezone.localtime(notificacao.criado_em).strftime("%d/%m/%Y %H:%M")
@@ -34,6 +51,7 @@ def listar_notificacoes(request):
 
     return JsonResponse({
         "sucesso": True,
+        "som_ativo": pref.notificacoes_sonoras,
         "quantidade_nao_lidas": quantidade_nao_lidas,
         "notificacoes": dados,
     })
@@ -83,7 +101,18 @@ def historico_notificacoes(request):
         destinatario=request.user
     ).order_by("-criado_em")[:100]
 
-    dados = []
+    dados = [
+        {
+            "id": n.id,
+            "tipo": n.tipo,
+            "titulo": n.titulo,
+            "mensagem": n.mensagem,
+            "url_destino": n.url_destino or "",
+            "lida": n.lida,
+            "criado_em": timezone.localtime(n.criado_em).strftime("%d/%m/%Y %H:%M"),
+        }
+        for n in notificacoes
+    ]
     for notificacao in notificacoes:
         dados.append({
             "id": notificacao.id,
@@ -101,3 +130,5 @@ def historico_notificacoes(request):
         "sucesso": True,
         "notificacoes": dados,
     })
+    
+    
