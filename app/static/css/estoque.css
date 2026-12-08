@@ -1716,7 +1716,7 @@ input.col-checkbox-produtos[type="checkbox"]:checked::after {
 }
 
 .modal-exportar-produtos-content {
-    background: #161e2b !important;
+    background: #0f172a !important;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
     color: #cecfd2;
@@ -1725,7 +1725,7 @@ input.col-checkbox-produtos[type="checkbox"]:checked::after {
 }
 
 .modal-exportar-produtos-header {
-    background: #161e2b;
+    background: #0f172a;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     padding: 16px 20px;
     display: flex;
@@ -1769,7 +1769,7 @@ input.col-checkbox-produtos[type="checkbox"]:checked::after {
 
 .modal-exportar-produtos-body {
     padding: 20px;
-    background: #161e2b;
+    background: #0f172a;
 }
 
 .campo-exportar-produtos label {

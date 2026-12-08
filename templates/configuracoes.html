@@ -593,7 +593,7 @@
 
                     </div>
 
-                    {% if request.user.is_superuser or request.user.is_staff %}
+                    {% if request.user.is_superuser or request.user.perfil.acesso == "Administrador" %}
                     <div class="config-card config-card-comunicado">
 
                         <div class="config-card-header">
@@ -822,10 +822,10 @@
                                 <strong>
                                     {% if request.user.is_superuser %}
                                         Superusuário
-                                    {% elif request.user.is_staff %}
+                                    {% elif request.user.perfil.acesso == "Administrador" %}
                                         Administrador
                                     {% else %}
-                                        Usuário
+                                        {{ request.user.perfil.acesso }}
                                     {% endif %}
                                 </strong>
                             </div>
@@ -833,12 +833,14 @@
                             <div class="config-info-item">
                                 <small>Status</small>
 
-                                <strong class="config-status-ativo">
+                                <strong id="statusAplicacao"
+                                        class="config-status-ativo"
+                                        data-url="{% url 'status_sistema_saude' %}"
+                                        title="Verificando disponibilidade...">
                                     <i class="fa-solid fa-circle"></i>
-                                    Operacional
+                                    <span>Operacional</span>
                                 </strong>
                             </div>
-
                         </div>
 
                     </div>
@@ -904,8 +906,10 @@
                 </div>
 
                 <button type="button"
-                        class="btn-manutencao btn-manutencao-secundario"
                         id="btnAbrirLogsSistema"
+                        class="btn-manutencao btn-manutencao-secundario"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalLogsSistema"
                         data-url="{% url 'listar_logs_sistema' %}">
                     <i class="fa-solid fa-list-check"></i>
                     Ver Logs
@@ -1041,14 +1045,16 @@
 {% if request.user.is_superuser %}
 <!-- MODAL — RESTAURAR BACKUP -->
 <div class="modal fade" id="modalRestaurarBackup" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-manutencao-dialog">
         <div class="modal-content modal-manutencao-content">
             <div class="modal-header modal-manutencao-header">
                 <h5 class="modal-title">
                     <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>
                     Restaurar Backup do Sistema
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                <button type="button" class="btn-fechar-modal-restaurar" data-bs-dismiss="modal" aria-label="Fechar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
 
             <div class="modal-body modal-manutencao-body">
@@ -1102,7 +1108,9 @@
                     <i class="fa-solid fa-list-check text-info me-2"></i>
                     Logs Recentes do Sistema
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                <button type="button" class="btn-fechar-logs" data-bs-dismiss="modal" aria-label="Fechar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
 
             <div class="modal-body p-0" id="corpoLogsSistema">

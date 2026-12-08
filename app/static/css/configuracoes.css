@@ -745,14 +745,6 @@
     overflow-wrap: anywhere;
 }
 
-.config-status-ativo {
-    color: #79dba1 !important;
-}
-
-.config-status-ativo i {
-    font-size: 8px;
-    margin-right: 5px;
-}
 
 /* =====================================================
    RESTRIÇÃO DE ACESSO
@@ -1358,41 +1350,7 @@
     color: #ffffff;
 }
 
-/* Modais de Restauração e Logs */
-.modal-manutencao-content {
-    background-color: #0f172a;
-    border: 1px solid #30343b;
-    border-radius: 14px;
-    color: #e8eaf0;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
-}
 
-.modal-manutencao-header {
-    background-color: #111827;
-    border-bottom: 1px solid #30343b;
-    padding: 16px 20px;
-}
-
-.modal-manutencao-header .modal-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: #f8fafc;
-    display: flex;
-    align-items: center;
-}
-
-.modal-manutencao-body {
-    padding: 20px;
-}
-
-.modal-manutencao-footer {
-    background-color: #111827;
-    border-top: 1px solid #30343b;
-    padding: 14px 20px;
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-}
 
 /* Caixa de aviso dentro do modal de restauração */
 .alerta-restauracao-aviso {
@@ -1416,13 +1374,48 @@
 
 /* Input file no modal */
 .modal-manutencao-body input[type="file"] {
-    padding: 8px 10px;
+    height: auto;
+    min-height: 42px;
+    padding: 5px 10px;
     background-color: #111827;
     border: 1px solid #334155;
     border-radius: 8px;
-    color: #e2e8f0;
+    color: #94a3b8;
     font-size: 13px;
+    line-height: 1.4;
     width: 100%;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.modal-manutencao-body input[type="file"]:hover {
+    border-color: #475569;
+}
+
+.modal-manutencao-body input[type="file"]:focus {
+    outline: none;
+    border-color: #3b82f6;
+}
+
+/* Botão interno "Escolher arquivo" */
+.modal-manutencao-body input[type="file"]::file-selector-button {
+    padding: 5px 12px;
+    margin: 0 12px 0 0;
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.modal-manutencao-body input[type="file"]::file-selector-button:hover {
+    background-color: #2563eb;
+    border-color: #3b82f6;
+    color: #ffffff;
 }
 
 /* Lista / Tabela de Logs no modal */
@@ -1508,5 +1501,115 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+}
+
+.modal-manutencao-dialog{
+    max-width: 500px !important;
+    width: 90% !important;
+    margin: 1.75rem auto !important;
+}
+
+.modal-manutencao-content {
+    background: #0f172a !important;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    color: #cecfd2;
+    overflow: hidden;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+}
+
+.modal-manutencao-header{
+    background: #0f172a;
+    border-bottom: 1px solid #374151 !important;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-manutencao-header h5 {
+    color: #cecfd2;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modal-manutencao-body {
+    padding: 20px;
+    background: #0f172a;
+}
+
+.modal-manutencao-footer {
+    background-color: #111827;
+    border-top: 1px solid #374151 !important;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.btn-fechar-modal-restaurar,
+.btn-fechar-logs{
+    width: 32px !important;
+    height: 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: none !important;
+    border-radius: 50% !important;
+    color: #CECFD2 !important;
+    font-size: 14px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+}
+
+.btn-fechar-modal-restaurar:hover,
+.btn-fechar-logs:hover {
+    background-color: #dc2626 !important;
+    color: #CECFD2 !important;
+    transform: scale(1.05) !important;
+}
+
+.config-status-ativo {
+    color: #79dba1 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.config-status-ativo i {
+    font-size: 8px;
+    animation: pulsoStatusAtivo 2.2s infinite;
+}
+
+.config-status-inoperante {
+    color: #f87171 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.config-status-inoperante i {
+    font-size: 8px;
+}
+
+.config-status-instavel {
+    color: #fbbf24 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.config-status-instavel i {
+    font-size: 8px;
+}
+
+@keyframes pulsoStatusAtivo {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
 }
 

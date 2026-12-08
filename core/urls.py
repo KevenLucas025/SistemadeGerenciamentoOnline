@@ -53,4 +53,9 @@ urlpatterns = [
     
     
     path("configuracoes/",include("configuracoes.urls")),
+    
+    path("api/suporte/enviar/", views.suporte_enviar, name="suporte_enviar"),
+    path("api/suporte/mensagens/", views.suporte_mensagens, name="suporte_mensagens"),
+    path("api/suporte/encerrar/", views.suporte_encerrar, name="suporte_encerrar"),
+    path("api/telegram/webhook/", views.telegram_webhook, name="telegram_webhook"),
 ]

@@ -57,6 +57,41 @@ html{
     transform: rotateY(180deg);
 }
 
+/* =====================================================
+   BOTÃO LIMPAR CONVERSA — CABEÇALHO DO CHAT IA
+===================================================== */
+#btnLimparChatIA {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #94a3b8;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+#btnLimparChatIA:hover {
+    background-color: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #f87171;
+}
+
+#btnLimparChatIA:active {
+    transform: scale(0.94);
+}
+
+#btnLimparChatIA:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+}
+
+
+
 .btn-fechar-estoque-baixo{
     padding: 8px 14px;
     border-radius: 8px;
@@ -3435,7 +3470,8 @@ textarea::placeholder {
 :root[data-theme="claro"] .mini-card span,
 :root[data-theme="claro"] .register-form .subtitulo,
 :root[data-theme="claro"] .reset-form .subtitulo,
-:root[data-theme="claro"] .password-requirements span  {
+:root[data-theme="claro"] .password-requirements span,
+:root[data-theme="claro"] .item-log-objeto  {
     color: #535861 !important;
 }
 
@@ -3948,7 +3984,9 @@ textarea::placeholder {
 :root[data-theme="claro"] .btn-modal-fechar-saida-estoque,
 :root[data-theme="claro"] .btn-modal-fechar-aviso-irreversivel,
 :root[data-theme="claro"] .btn-fechar-modal-frequencia,
-:root[data-theme="claro"] .btn-modal-fechar-estoque-baixo    {
+:root[data-theme="claro"] .btn-modal-fechar-estoque-baixo,
+:root[data-theme="claro"] .btn-fechar-modal-restaurar,
+:root[data-theme="claro"] .btn-fechar-logs {
     background: #b8c7d9 !important;
     color: #475569 !important;
 }
@@ -3987,7 +4025,9 @@ textarea::placeholder {
 :root[data-theme="claro"] .btn-modal-fechar-saida-estoque:hover,
 :root[data-theme="claro"] .btn-modal-fechar-aviso-irreversivel:hover,
 :root[data-theme="claro"] .btn-fechar-modal-frequencia:hover,
-:root[data-theme="claro"] .btn-modal-fechar-estoque-baixo:hover  {
+:root[data-theme="claro"] .btn-modal-fechar-estoque-baixo:hover,
+:root[data-theme="claro"] .btn-fechar-modal-restaurar:hover,
+:root[data-theme="claro"] .btn-fechar-logs:hover  {
     background-color: #fca5a5  !important;
     color: #cecfd2;
     transform: scale(1.05);
@@ -4216,7 +4256,8 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalCredenciaisUsuarios,
 :root[data-theme="claro"] #modalEditarUsuario,
 :root[data-theme="claro"] .lista-notificacoes,
-:root[data-theme="claro"] .modal-historico-notif-content{
+:root[data-theme="claro"] .modal-historico-notif-content,
+:root[data-theme="claro"] #modalLogsSistema{
     scrollbar-color: #b8c7d9 #e8edf3 !important;
     scrollbar-width: thin !important;
 }
@@ -4240,7 +4281,8 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalCredenciaisUsuarios::-webkit-scrollbar,
 :root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar,
 :root[data-theme="claro"] .lista-notificacoes::-webkit-scrollbar,
-:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar {
+:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar,
+:root[data-theme="claro"] #modalLogsSistema::-webkit-scrollbar {
     width: 8px;
     height: 8px;
 }
@@ -4263,7 +4305,8 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalCredenciaisUsuarios::-webkit-scrollbar-thumb,
 :root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar-thumb,
 :root[data-theme="claro"] .lista-notificacoes::-webkit-scrollbar-thumb,
-:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar-thumb {
+:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar-thumb,
+:root[data-theme="claro"] #modalLogsSistema::-webkit-scrollbar-thumb {
     background: #94a3b8 !important;
     border-radius: 20px !important;
     border: 2px solid #e2e8f0 !important;
@@ -4287,7 +4330,8 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalCredenciaisUsuarios::-webkit-scrollbar-thumb:hover,
 :root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar-thumb:hover,
 :root[data-theme="claro"] .lista-notificacoes::-webkit-scrollbar-thumb:hover,
-:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar-thumb:hover{
+:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar-thumb:hover,
+:root[data-theme="claro"] #modalLogsSistema::-webkit-scrollbar-thumb:hover{
     background: #64748b !important;
 }
 
@@ -4309,7 +4353,8 @@ textarea::placeholder {
 :root[data-theme="claro"] #modalCredenciaisUsuarios::-webkit-scrollbar-track,
 :root[data-theme="claro"] #modalEditarUsuario::-webkit-scrollbar-track,
 :root[data-theme="claro"] .lista-notificacoes::-webkit-scrollbar-track,
-:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar-track{
+:root[data-theme="claro"] .modal-historico-notif-content::-webkit-scrollbar-track,
+:root[data-theme="claro"] #modalLogsSistema::-webkit-scrollbar-track{
     background: #e2e8f0 !important;
     border-radius: 20px !important;
 }
@@ -4495,6 +4540,23 @@ textarea::placeholder {
     background-color: #1f2937 !important;
     color: #cecfd2 !important;
     
+}
+
+
+/* =====================================================
+   MODAL LOGS DO SISTEMA — HOVER (MODO CLARO)
+===================================================== */
+:root[data-theme="claro"] #modalLogsSistema .item-log-sistema:hover {
+    background-color: #b8c7d9 !important;
+    color: #1e293b !important;
+    box-shadow: none !important;
+}
+
+:root[data-theme="claro"] #modalLogsSistema .item-log-sistema:hover .item-log-objeto,
+:root[data-theme="claro"] #modalLogsSistema .item-log-sistema:hover .item-log-detalhe,
+:root[data-theme="claro"] #modalLogsSistema .item-log-sistema:hover .item-log-meta,
+:root[data-theme="claro"] #modalLogsSistema .item-log-sistema:hover .item-log-meta strong {
+    color: #1e293b !important;
 }
 
 :root[data-theme="claro"] .estoque-table td,
@@ -5474,6 +5536,52 @@ html[data-theme="claro"] .select-custom-options::-webkit-scrollbar-thumb:hover {
 :root[data-theme="claro"] .select-comunicado select {
     background: #ffffff !important;
     color: #0f172a;
+}
+
+/* =====================================================
+   TEMA CLARO — INPUT FILE NO MODAL
+===================================================== */
+[data-theme="claro"] .modal-manutencao-body input[type="file"] {
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1;
+    color: #475569;
+}
+
+[data-theme="claro"] .modal-manutencao-body input[type="file"]:hover {
+    background-color: #f1f5f9 !important;
+    border-color: #94a3b8;
+}
+
+[data-theme="claro"] .modal-manutencao-body input[type="file"]:focus {
+    background-color: #ffffff !important;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+/* Botão interno "Escolher arquivo" no modo claro */
+[data-theme="claro"] .modal-manutencao-body input[type="file"]::file-selector-button {
+    background-color: #e2e8f0;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+[data-theme="claro"] .modal-manutencao-body input[type="file"]::file-selector-button:hover {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+/* =====================================================
+   TEMA CLARO
+===================================================== */
+:root[data-theme="claro"] #btnLimparChatIA {
+    color: #64748b;
+}
+
+:root[data-theme="claro"] #btnLimparChatIA:hover {
+    background-color: rgba(220, 38, 38, 0.1);
+    border-color: rgba(220, 38, 38, 0.3);
+    color: #dc2626;
 }
 
 /* ==========================================================

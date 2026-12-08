@@ -180,165 +180,192 @@ Evite repetir informações e não apresente textos
 excessivamente longos para perguntas simples.
 
 
-# 4. MÓDULO DE PRODUTOS
+# 4. MÓDULOS DO SISTEMA
 
-## 4.1. Cadastro de produto
+## 4.1. Dashboard
 
-### Objetivo
+### O que é
 
-Permitir o cadastro de um novo produto no sistema.
+É a tela onde ficam reunidas as últimas e mais recentes informações do sistema.
 
-### Como cadastrar um produto
+### Regras e funcionamento
 
-1. Acesse o módulo **"Cadastrar Produto"** no Menu Lateral.
-
-2. Preencha os campos correspondentes ao produto.
-
-3. Clique no botão **"Adicionar Para Realizar o Cálculo"**.
-
-4. Após realizar o cálculo, clique em **"Salvar"** para
-   concluir o cadastro.
-
-### Resultado esperado
-
-Após salvar, o produto será cadastrado no sistema.
-
-### Observações
-
-- A inclusão de uma imagem não é obrigatória.
-- Adicionar uma imagem facilita a identificação visual
-  do produto.
-
-### Limites das informações disponíveis
-
-Esta base não especifica quais são todos os campos
-do formulário, quais cálculos são realizados nem quais
-regras são aplicadas ao produto.
-
-Não invente essas informações quando forem solicitadas.
+- O sistema abre por padrão nessa tela sempre que o usuário acessa o sistema.
+- É possível alterar qual página inicial será aberta ao entrar através da aba **Configurações**.
 
 
-## 4.2. Edição de produto
+## 4.2. Verificar Estoque
 
-### Objetivo
+### O que é
 
-Alterar os dados de um produto existente.
+É a tela onde ficam listados os produtos em estoque e os produtos que já tiveram saída registrada, além do histórico de movimentações e ferramentas de controle.
 
-### Como editar um produto
+### Funcionalidades e botões disponíveis
 
-1. Acesse o módulo **"Produtos"**.
+- **Novo Produto:** direciona para o cadastro de um novo produto.
+- **Atualizar Estoque:** atualiza os dados da tabela de estoque.
+- **Atualizar Saída:** atualiza os dados da tabela de saídas.
+- **Histórico:** exibe os registros das movimentações realizadas dentro da página **Verificar Estoque**, permitindo verificar quem realizou a ação, quando ocorreu e qual foi o produto. Dentro do histórico é possível apagar registros, pausar o histórico, filtrar, ordenar e atualizar a tabela de histórico.
+- **Limpar Tabelas:** limpa toda a tabela.
+- **Gerar Saída:** registra a saída de um produto que está em estoque.
+- **Gerar Estorno:** gera o estorno parcial ou completo de um produto que já foi dado saída.
+- **Exportação:** permite exportar tanto a tabela de estoque quanto a tabela de saída em **Excel** ou **PDF**, juntas (ambas as tabelas) ou de forma individual.
 
-2. Localize o produto desejado.
+### Como gerar saída ou estorno
 
-3. Clique no botão **"Editar"**.
-
-4. Altere os dados necessários.
-
-5. Salve a alteração.
-
-### Resultado esperado
-
-O procedimento tem como finalidade atualizar os dados
-do produto selecionado.
-
-### Limites das informações disponíveis
-
-Esta base não especifica quais campos podem ser editados,
-como funciona a localização dos produtos nem quais regras
-são aplicadas ao salvar as alterações.
-
-Não presuma que todos os dados de um produto podem
-ser modificados.
+1. Acesse o módulo **"Verificar Estoque"**.
+2. Clique primeiro sobre o produto desejado na tabela correspondente.
+3. Em seguida, clique no botão **"Gerar Saída"** (para produtos em estoque) ou **"Gerar Estorno"** (para produtos que já tiveram saída).
 
 
-# 5. MÓDULO DE CLIENTES
+## 4.3. Verificar Usuário
 
-## 5.1. Cadastro de cliente
+### O que é
 
-### Objetivo
+É a tela que reúne as mesmas informações e estrutura visual da página **Verificar Estoque**, porém voltada para o controle de usuários do sistema em vez de produtos.
 
-Cadastrar um novo cliente no sistema.
+### Regras e diferenças
 
-O sistema permite escolher entre dois tipos de cliente:
+- Não gera saída de produtos, mas sim a **saída do usuário**.
+- **Atenção:** a saída de usuário é uma ação **irreversível**. Usuários que tiveram saída gerada **não podem ser estornados**.
 
-- Pessoa física.
-- Pessoa jurídica.
 
-### Como cadastrar um cliente
+## 4.4. Cadastrar Produtos
 
-1. Acesse o módulo **"Clientes"** no Menu Lateral.
+### O que é
 
-2. Escolha o tipo de cliente que deseja cadastrar:
-   **Pessoa física** ou **Pessoa jurídica**.
+É a tela utilizada para cadastrar novos produtos individualmente, realizar cálculos de valores e gerenciar produtos existentes através do modo de edição.
 
-3. Clique no botão **"+ Criar Cliente"**.
+### Regras de cadastro e cálculo
 
-4. Preencha os campos correspondentes ao cliente.
+- O campo **Código do Item** é gerado automaticamente pelo sistema e não pode ser alterado.
+- Os cálculos exibidos no lado direito da tela são realizados com base na quantidade de produtos, descontos e valor.
+- Para que o cálculo do produto seja efetuado, é necessário clicar no botão **"+ Adicionar"**.
+- A inclusão de imagem é opcional, embora seja recomendada para facilitar a identificação visual do produto.
 
-5. Clique no botão **"Cadastrar Cliente"** para concluir
-   o cadastro.
+### Modo de Edição
 
-6. Após o cadastro, o cliente será exibido na tabela
-   correspondente ao tipo de cadastro.
+- O botão **"Editar"** ativa o modo de edição para alterar um produto existente.
+- Não é possível selecionar mais de 1 produto por vez para editar.
+- O **Código do Item** também não pode ser alterado durante a atualização.
+- Dentro da opção/modal de edição, é possível:
+  - Apagar produto.
+  - Atualizar tabela.
+  - Filtrar produtos.
+  - Ordenar produtos.
+  - Visualizar a imagem do produto.
+  - Gerar Excel.
+  - **Duplicar produto:** cria uma cópia do produto e do ID, adicionando automaticamente a observação **(Cópia)** no registro duplicado.
+- **Sair do modo edição:** botão exibido fora da janela de edição que encerra o modo de edição e limpa todos os campos do formulário.
 
-### Resultado esperado
 
-Após a conclusão do procedimento, o cliente será
-cadastrado e exibido na tabela correspondente.
+## 4.5. Cadastrar Produtos em Massa
 
-# 6. SEGREDO
+### O que é
 
-## 6.1. Segredo
+É a tela destinada ao cadastro simultâneo de vários produtos por meio da importação de uma planilha.
+
+### Regras e orientações
+
+- O limite máximo é de **até 500 produtos por planilha**.
+- Todas as informações obrigatórias precisam estar devidamente preenchidas dentro da planilha para evitar erros na importação.
+- A própria página disponibiliza uma documentação completa através do **botão de ajuda** sobre a planilha, contendo todas as instruções necessárias para preencher e realizar o cadastro corretamente.
+
+
+## 4.6. Cadastrar Usuários
+
+### O que é
+
+É a tela onde é realizado o cadastro individual de novos usuários no sistema.
+
+### Regras e permissões
+
+- **Permissão restrita:** somente usuários com perfil de **Administrador** podem realizar o cadastro de outras pessoas.
+- Campos como **usuário** e **e-mail** são exclusivos e não podem ser iguais aos de outros usuários já cadastrados no sistema.
+- **Botão Editar:** funciona seguindo a mesma lógica da página **Cadastrar Produtos** (seleção individual para edição).
+- **Sair da edição:** possui o mesmo comportamento do botão **Sair do modo edição** de **Cadastrar Produtos**, encerrando a edição e limpando os campos.
+
+
+## 4.7. Cadastrar Usuários em Massa
+
+### O que é
+
+É a tela destinada ao cadastro simultâneo de vários usuários por meio da importação de planilha, seguindo a mesma estrutura e regras de funcionamento do cadastro em massa.
+
+### Regras e orientações
+
+- Respeita o limite de **até 500 registros por planilha**.
+- Todas as informações precisam estar devidamente preenchidas dentro da planilha.
+- A página possui **botão de ajuda / documentação** detalhando como preencher a planilha corretamente para concluir a importação.
+
+
+## 4.8. Clientes
+
+### O que é
+
+É a aba dedicada ao cadastro, consulta e gerenciamento de clientes **Pessoa Física** e **Pessoa Jurídica**.
+
+### Regras e funcionalidades
+
+- **Exclusividade de dados:** informações como **CNPJ**, **CPF**, **RG**, **e-mail** e **telefone** são exclusivas de cada cliente/usuário e não podem ser duplicadas.
+- **Editar:** permite alterar os dados de um cliente já cadastrado.
+- **Histórico:** exibe as movimentações que foram realizadas nos cadastros de clientes.
+
+
+## 4.9. Relatórios
+
+### O que é
+
+É o módulo que apresenta **3 relatórios** individuais além do painel **BI - Relatórios**, onde todas as informações do sistema são exibidas em tempo real.
+
+### Funcionalidades
+
+- Cada relatório apresenta suas próprias informações de forma individual.
+- Os dados dos relatórios podem ser baixados nos formatos **Excel**, **CSV** ou **JSON**.
+
+
+## 4.10. Usuários
+
+### O que é
+
+É a aba destinada à gestão e acompanhamento dos usuários cadastrados no sistema.
+
+### Funcionalidades disponíveis
+
+- Verificar o **perfil de acesso** de cada usuário.
+- Alterar o status do usuário de **Online** para **Ausente**.
+- Verificar se o usuário está **Ativo** ou **Inativo** no sistema.
+
+
+## 4.11. Configurações
+
+### O que é
+
+É a aba onde o usuário pode personalizar as preferências da sua conta e ajustar regras gerais de funcionamento do sistema, conforme o seu nível de permissão.
+
+### Seções disponíveis
+
+- **Geral:** permite definir o tema do sistema (**Claro**, **Escuro** ou **Automático**, que acompanha o tema do Windows), escolher a **página inicial** aberta logo após o login e configurar confirmações de ações (**Confirmar exclusão**, **Confirmar saída de produtos** e **Confirmar saída de usuários**).
+  - *Recomendação do sistema:* recomenda-se manter as confirmações ativadas. Caso sejam desativadas, os modais de confirmação deixam de aparecer e as ações passam a ocorrer de forma instantânea, o que aumenta o risco de operações acidentais.
+- **Atalhos de Teclado:** permite visualizar e alterar os comandos de atalho do teclado.
+- **Estoque:** permite configurar os alertas de estoque para que o sistema envie avisos quando um produto estiver com estoque baixo.
+- **Notificações:** permite definir as preferências de notificações e sons do sistema.
+- **Segurança:** permite definir o tempo de inatividade da sessão. Esta função só pode ser desbloqueada por um **Superusuário**.
+- **Sistema:** permite realizar o **backup do banco de dados** e a **restauração de backup**.
+
+### Restrições de acesso
+
+- Funções que exigem perfil de **Superusuário** só podem ser desbloqueadas por desenvolvedores. Caso precise de acesso ou suporte nessas opções, entre em contato com o **time de T.I.**
+
+
+# 5. SEGREDO
+
+## 5.1. Segredo
 
 ### Em desenvolvimento
 
-Essa informação ainda está sendo desenvolvimento, pelo time de Desenvolvimento.
-Mas será um implementação com token usando autenticadores para uma segurança maior.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-### Limites das informações disponíveis
-
-Esta base não especifica todos os campos do cadastro,
-os documentos obrigatórios, as validações aplicadas
-nem as regras de duplicidade.
-
-Não invente campos, documentos exigidos ou regras
-de validação para pessoas físicas ou jurídicas.
+Essa informação ainda está sendo desenvolvida pelo time de Desenvolvimento.
+Mas será uma implementação com token usando autenticadores para uma segurança maior.
 
 
 # 6. FUNCIONALIDADES NÃO DOCUMENTADAS
@@ -348,19 +375,9 @@ não esteja descrita nesta base, não confirme sua existência.
 
 Exemplos de assuntos que exigem documentação específica:
 
-- Exclusão de produtos ou clientes.
-- Pesquisa avançada e filtros.
-- Recuperação de registros.
-- Importação ou exportação de dados.
-- Geração de relatórios.
-- Controle de permissões.
 - Recuperação de senha.
-- Alteração de dados de acesso.
 - Integrações com outros sistemas.
-- Backup e restauração.
-- Histórico de alterações.
-- Regras de cálculo.
-- Tratamento de erros.
+- Tratamento detalhado de erros específicos.
 - Recuperação de cadastros não salvos.
 
 Esses exemplos não significam que as funcionalidades
@@ -408,8 +425,4 @@ Priorize sempre:
 É melhor informar que uma informação não está disponível
 do que fornecer uma orientação incorreta.
 
-
-
-
 """
-

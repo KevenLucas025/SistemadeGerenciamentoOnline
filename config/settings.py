@@ -12,6 +12,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
+# ==================================================
+# TELEGRAM CLOUD API (SUPORTE HUMANO)
+# ==================================================
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+
+
 EMAIL_BACKEND = "anymail.backends.sendgrid.EmailBackend"
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
@@ -202,3 +209,5 @@ DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
     EMAIL_HOST_USER
 )
+
+

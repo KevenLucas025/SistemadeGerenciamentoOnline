@@ -1,30 +1,90 @@
-import json
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.db import transaction
-from django.http import JsonResponse,HttpResponse
-from django.shortcuts import render, redirect
-from django.urls import reverse, resolve
-from django.urls.exceptions import Resolver404
-from django.views.decorators.http import require_http_methods, require_POST
-from django.contrib.auth import logout
-import time
-import os
-import tempfile
 import gzip
 import io
+import re
+import hashlib
+import json
+from django.apps import apps
+from django.contrib import messages
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.contenttypes.models import ContentType
+from django.core import serializers
 from django.core.management import call_command
+from django.db import connection, models, transaction
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect, render
+from django.urls import resolve, reverse
+from django.urls.exceptions import Resolver404
 from django.utils import timezone
-from django.views.decorators.http import require_GET
-from django.contrib.admin.models import LogEntry
+from datetime import time
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .context_processors import ATALHOS_PADRAO
 from .forms import (
-    PreferenciasUsuarioForm,
     ConfiguracoesSistemaForm,
+    PreferenciasUsuarioForm,
 )
-from .models import PreferenciasUsuario, ConfiguracoesSistema
+from .models import ConfiguracoesSistema, PreferenciasUsuario
 from .utils import registrar_notificacao
+
+
+MODELOS_IGNORAR_BACKUP = {
+    "sessions.session",
+    "contenttypes.contenttype",
+    "auth.permission",
+    "admin.logentry",
+}
+
+
+def _resolver_conflitos_instancia(instancia):
+    """
+    Remove registros existentes no banco que possuam o mesmo valor em campos
+    unique=True / OneToOneField / unique_together, mas com PK diferente do backup.
+    """
+    Model = instancia.__class__
+    pk_atual = instancia.pk
+
+    # 1. Campos individuais com unique=True (inclui OneToOneField)
+    for campo in Model._meta.get_fields():
+        if (
+            getattr(campo, "concrete", False)
+            and getattr(campo, "unique", False)
+            and not getattr(campo, "primary_key", False)
+        ):
+            valor = getattr(instancia, campo.attname, None)
+            if valor is not None:
+                qs = Model.objects.filter(**{campo.attname: valor})
+                if pk_atual is not None:
+                    qs = qs.exclude(pk=pk_atual)
+                qs.delete()
+
+    # 2. Combinações unique_together
+    for conjunto in Model._meta.unique_together:
+        filtros = {}
+        for nome_campo in conjunto:
+            campo = Model._meta.get_field(nome_campo)
+            filtros[campo.attname] = getattr(instancia, campo.attname, None)
+
+        if all(v is not None for v in filtros.values()):
+            qs = Model.objects.filter(**filtros)
+            if pk_atual is not None:
+                qs = qs.exclude(pk=pk_atual)
+            qs.delete()
+
+    # 3. UniqueConstraints modernos sem condição
+    for constraint in Model._meta.constraints:
+        if isinstance(constraint, models.UniqueConstraint) and constraint.condition is None:
+            filtros = {}
+            for nome_campo in constraint.fields:
+                campo = Model._meta.get_field(nome_campo)
+                filtros[campo.attname] = getattr(instancia, campo.attname, None)
+
+            if all(v is not None for v in filtros.values()):
+                qs = Model.objects.filter(**filtros)
+                if pk_atual is not None:
+                    qs = qs.exclude(pk=pk_atual)
+                qs.delete()
 
 
 @login_required
@@ -148,11 +208,21 @@ def configuracoes(request):
             prefix="sistema"
         )
 
+    perfil = getattr(request.user, "perfil", None)
+
+    pode_editar_sistema = (
+        request.user.is_superuser
+        or (
+            perfil is not None
+            and perfil.acesso.strip().lower() == "administrador"
+        )
+    )
+
     context = {
         "preferencias_form": preferencias_form,
         "sistema_form": sistema_form,
         "configuracoes_sistema": configuracoes_sistema,
-        "pode_editar_sistema": request.user.is_staff,
+        "pode_editar_sistema": pode_editar_sistema,
     }
 
     return render(
@@ -212,8 +282,8 @@ def salvar_atalhos_usuario(request):
         return JsonResponse({"sucesso": True, "mensagem": "Atalho atualizado!"})
     except Exception as e:
         return JsonResponse({"sucesso": False, "mensagem": str(e)}, status=500)
-    
-    
+
+
 @login_required
 @require_POST
 def enviar_comunicado_sistema(request):
@@ -254,8 +324,8 @@ def enviar_comunicado_sistema(request):
         return JsonResponse({"sucesso": True, "mensagem": "Comunicado enviado para os usuários!"})
     except Exception as e:
         return JsonResponse({"sucesso": False, "mensagem": str(e)}, status=500)
-    
-    
+
+
 @login_required
 @require_POST
 def manter_sessao_ativa(request):
@@ -280,17 +350,25 @@ def listar_logs_sistema(request):
     logs_qs = LogEntry.objects.select_related("user", "content_type").order_by("-action_time")[:50]
 
     acoes = {1: "Adição", 2: "Alteração", 3: "Exclusão"}
-    logs = [
-        {
+    logs = []
+
+    for log in logs_qs:
+        msg_bruta = (log.change_message or "").strip()
+
+        # Ignora JSON interno do Django (ex: [{"added": {}}]) e mensagens vazias
+        if not msg_bruta or msg_bruta.startswith("["):
+            detalhe_limpo = ""
+        else:
+            detalhe_limpo = re.sub(r"\s*\[SHA256:[a-f0-9]+\]", "", msg_bruta).strip()
+
+        logs.append({
             "id": log.id,
             "usuario": log.user.username if log.user else "Sistema",
             "acao": acoes.get(log.action_flag, "Ação"),
             "objeto": f"{log.content_type} — {log.object_repr}",
-            "detalhe": log.change_message or "-",
+            "detalhe": detalhe_limpo,
             "data": timezone.localtime(log.action_time).strftime("%d/%m/%Y %H:%M:%S"),
-        }
-        for log in logs_qs
-    ]
+        })
 
     return JsonResponse({"sucesso": True, "logs": logs})
 
@@ -327,41 +405,159 @@ def baixar_backup_sistema(request):
 @require_POST
 def restaurar_backup_sistema(request):
     if not request.user.is_superuser:
-        return JsonResponse({"sucesso": False, "mensagem": "Acesso negado."}, status=403)
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Apenas superusuários podem restaurar backups do sistema."
+        }, status=403)
 
-    senha = request.POST.get("senha", "")
+    senha = request.POST.get("senha", "").strip()
+    arquivo = request.FILES.get("arquivo_backup")
+
+    if not senha:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Informe sua senha de superusuário para confirmar."
+        }, status=400)
+
     if not request.user.check_password(senha):
-        return JsonResponse({"sucesso": False, "mensagem": "Senha incorreta."}, status=400)
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Senha incorreta. A restauração foi cancelada."
+        }, status=403)
 
-    arquivo = request.FILES.get("arquivo")
     if not arquivo:
-        return JsonResponse({"sucesso": False, "mensagem": "Selecione um arquivo de backup."}, status=400)
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Selecione um arquivo de backup (.json ou .json.gz)."
+        }, status=400)
+
+    nome_arquivo = arquivo.name.lower()
+    if not (nome_arquivo.endswith(".json") or nome_arquivo.endswith(".json.gz")):
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Formato inválido. Envie apenas arquivos .json ou .json.gz."
+        }, status=400)
 
     try:
-        conteudo_bytes = arquivo.read()
-        if arquivo.name.endswith(".gz"):
-            conteudo_texto = gzip.decompress(conteudo_bytes).decode("utf-8")
+        conteudo_bruto = arquivo.read()
+
+        # Gera assinatura única do arquivo para impedir reimportação duplicada
+        hash_arquivo = hashlib.sha256(conteudo_bruto).hexdigest()
+        marcador_hash = f"[SHA256:{hash_arquivo}]"
+
+        ja_restaurado = LogEntry.objects.filter(
+            change_message__contains=marcador_hash
+        ).exists()
+
+        if ja_restaurado:
+            return JsonResponse({
+                "sucesso": False,
+                "mensagem": (
+                    "Este arquivo de backup já foi importado e restaurado anteriormente. "
+                    "Gere um novo backup caso precise realizar uma nova restauração."
+                )
+            }, status=400)
+
+        if nome_arquivo.endswith(".json.gz"):
+            conteudo_json_bytes = gzip.decompress(conteudo_bruto)
         else:
-            conteudo_texto = conteudo_bytes.decode("utf-8")
+            conteudo_json_bytes = conteudo_bruto
 
-        dados = json.loads(conteudo_texto)
-        if not isinstance(dados, list) or (dados and "model" not in dados[0]):
-            return JsonResponse({"sucesso": False, "mensagem": "Formato de backup inválido."}, status=400)
+        dados_parsed = json.loads(conteudo_json_bytes.decode("utf-8"))
+        if not isinstance(dados_parsed, list) or len(dados_parsed) == 0:
+            return JsonResponse({
+                "sucesso": False,
+                "mensagem": "O arquivo de backup está vazio ou fora do padrão do sistema."
+            }, status=400)
 
-        # Usa arquivo temporário do sistema operacional (removido logo após o loaddata)
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", encoding="utf-8", delete=False) as tmp:
-            tmp.write(conteudo_texto)
-            caminho_tmp = tmp.name
+        registros_filtrados = [
+            item for item in dados_parsed
+            if item.get("model", "").lower() not in MODELOS_IGNORAR_BACKUP
+        ]
 
-        try:
-            call_command("loaddata", caminho_tmp, verbosity=0)
-        finally:
-            if os.path.exists(caminho_tmp):
-                os.remove(caminho_tmp)
+        if not registros_filtrados:
+            return JsonResponse({
+                "sucesso": False,
+                "mensagem": "Nenhum registro restaurável encontrado no arquivo."
+            }, status=400)
+
+        json_filtrado = json.dumps(registros_filtrados, ensure_ascii=False)
+
+        with transaction.atomic():
+            with connection.constraint_checks_disabled():
+                objetos = list(
+                    serializers.deserialize(
+                        "json",
+                        json_filtrado,
+                        ignorenonexistent=True
+                    )
+                )
+
+                for obj_deserializado in objetos:
+                    _resolver_conflitos_instancia(obj_deserializado.object)
+                    obj_deserializado.save()
+
+            connection.check_constraints()
+
+            # Sincroniza sequências de PK (necessário no PostgreSQL / Render)
+            apps_restaurados = sorted({
+                item["model"].split(".")[0]
+                for item in registros_filtrados
+                if "." in item.get("model", "")
+            })
+            if apps_restaurados:
+                sql_out = io.StringIO()
+                call_command("sqlsequencereset", *apps_restaurados, stdout=sql_out, verbosity=0)
+                sql_cmds = sql_out.getvalue().strip()
+                if sql_cmds:
+                    with connection.cursor() as cursor:
+                        cursor.execute(sql_cmds)
+
+            LogEntry.objects.log_action(
+                user_id=request.user.id,
+                content_type_id=ContentType.objects.get_for_model(request.user).pk,
+                object_id=request.user.pk,
+                object_repr=f"Backup: {arquivo.name}",
+                action_flag=CHANGE,
+                change_message=(
+                    f"Restauração de backup ({len(objetos)} registros) executada. "
+                    f"{marcador_hash}"
+                )
+            )
 
         return JsonResponse({
             "sucesso": True,
-            "mensagem": f"Backup restaurado com sucesso ({len(dados)} registros processados)."
+            "mensagem": f"Backup restaurado com sucesso! ({len(objetos)} registros processados)."
         })
-    except Exception as exc:
-        return JsonResponse({"sucesso": False, "mensagem": f"Falha ao restaurar backup: {exc}"}, status=400)
+
+    except (gzip.BadGzipFile, UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "O arquivo enviado está corrompido ou não é um backup JSON válido."
+        }, status=400)
+
+    except Exception as erro:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": f"Falha ao restaurar backup: {str(erro)}"
+        }, status=500)
+        
+        
+@require_GET
+def status_sistema_saude(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+
+        return JsonResponse({
+            "status": "operacional",
+            "texto": "Operacional",
+            "detalhe": "Servidor e banco de dados respondendo normalmente."
+        })
+    except Exception:
+        return JsonResponse({
+            "status": "degradado",
+            "texto": "Instável (Falha no banco)",
+            "detalhe": "O servidor está ativo, mas houve falha na conexão com o banco de dados."
+        }, status=503)

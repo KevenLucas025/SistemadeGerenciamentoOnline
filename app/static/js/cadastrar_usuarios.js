@@ -1752,4 +1752,51 @@ document.addEventListener("DOMContentLoaded", function () {
             mostrarAlerta("Erro de comunicação ao carregar dados do usuário.", "erro");
         }
     }
+
+    function atualizarSelectCustom(selectEl, valor) {
+        if (!selectEl) return;
+
+        let valorFinal = (valor || "").trim();
+
+        if (selectEl.id === "usuarioPerfil") {
+            const norm = valorFinal.toLowerCase();
+
+            if (norm === "usuário" || norm === "usuario") {
+                valorFinal = "Usuário Comum";
+            }
+        }
+
+        // Garante que o valor exista entre os <option> (case-insensitive)
+        const opcoes = Array.from(selectEl.options);
+        const opcaoEncontrada = opcoes.find(
+            opt => opt.value.trim().toLowerCase() === valorFinal.toLowerCase()
+        ) || opcoes[0];
+
+        selectEl.value = opcaoEncontrada ? opcaoEncontrada.value : "";
+
+        const wrapper = selectEl.closest(".select-custom-wrapper");
+        if (!wrapper) return;
+
+        const textoExibicao = opcaoEncontrada
+            ? opcaoEncontrada.textContent.trim()
+            : "";
+
+        // Atualiza o botão visível (.select-custom-trigger)
+        const triggerSpan = wrapper.querySelector(".select-custom-trigger span");
+        if (triggerSpan && textoExibicao) {
+            triggerSpan.textContent = textoExibicao;
+        }
+
+        // Marca o item correspondente dentro de .select-custom-options
+        wrapper.querySelectorAll(".select-custom-options > *").forEach(item => {
+            const valItem = (item.dataset.value ?? item.getAttribute("value") ?? item.textContent).trim();
+            const ativo = selectEl.value !== "" && (
+                valItem.toLowerCase() === selectEl.value.toLowerCase() ||
+                item.textContent.trim().toLowerCase() === textoExibicao.toLowerCase()
+            );
+            item.classList.toggle("selecionado", ativo);
+            item.classList.toggle("active", ativo);
+            item.classList.toggle("selected", ativo);
+        });
+    }
 });

@@ -332,12 +332,17 @@
 
                             <select id="usuarioPerfil" class="select-original-oculto">
                                 <option value="" selected>Selecione o perfil</option>
+
                                 <option value="Administrador">Administrador</option>
                                 <option value="Gerente">Gerente</option>
                                 <option value="Analista">Analista</option>
                                 <option value="Assistente">Assistente</option>
                                 <option value="Usuário Comum">Usuário Comum</option>
                                 <option value="Convidado">Convidado</option>
+
+                                {% if request.user.is_superuser %}
+                                    <option value="Superusuário">Superusuário</option>
+                                {% endif %}
                             </select>
 
                             <button type="button" class="select-custom-trigger" aria-expanded="false">

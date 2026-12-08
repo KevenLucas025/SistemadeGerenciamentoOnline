@@ -543,90 +543,123 @@
 
     </div>
 
-    <!-- =====================================================
-         ASSISTENTE IA
-    ====================================================== -->
+<!-- =====================================================
+     ASSISTENTE IA
+====================================================== -->
 
-    <!-- BOTÃO FLUTUANTE -->
-    <button
-        type="button"
-        id="btnAbrirChatIA"
-        class="btn-chat-ia"
-        title="SIGO - IA">
+<!-- BOTÃO FLUTUANTE -->
+<button
+    type="button"
+    id="btnAbrirChatIA"
+    class="btn-chat-ia"
+    title="SIGO - IA">
 
-        <i class="fa-solid fa-robot"></i>
+    <i class="fa-solid fa-robot"></i>
 
-    </button>
+</button>
 
-    <!-- JANELA DO CHAT -->
-    <div id="chatIA" class="chat-ia">
+<!-- JANELA DO CHAT -->
+<div id="chatIA" class="chat-ia">
 
-        <!-- CABEÇALHO -->
-        <div class="chat-ia-header">
+    <!-- CABEÇALHO -->
+    <div class="chat-ia-header">
 
-            <div class="chat-ia-titulo">
+        <div class="chat-ia-titulo">
 
-                <div class="chat-ia-icone">
-
-                    <i class="fa-solid fa-robot"></i>
-
-                </div>
-
-                <div>
-
-                    <strong>SIGO - IA</strong>
-
-                    <small>Como posso ajudar?</small>
-
-                </div>
-
+            <div class="chat-ia-icone">
+                <i class="fa-solid fa-robot"></i>
             </div>
+
+            <div>
+                <strong>SIGO - IA</strong>
+            </div>
+
+        </div>
+
+        <div class="chat-ia-acoes">
+
+            <button
+                type="button"
+                id="btnLimparChatIA"
+                title="Limpar conversa"
+                aria-label="Limpar conversa">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
 
             <button
                 type="button"
                 id="btnFecharChatIA"
                 class="btn-fechar-chat-ia"
-                title="Fechar">
-
+                title="Fechar"
+                aria-label="Fechar">
                 <i class="fa-solid fa-xmark"></i>
-
-            </button>
-
-        </div>
-
-        <!-- MENSAGENS -->
-        <div id="chatIAMensagens"
-             class="chat-ia-mensagens">
-
-            <div class="mensagem-ia">
-
-                Olá! Como posso ajudar?
-
-            </div>
-
-        </div>
-
-        <!-- CAMPO DE MENSAGEM -->
-        <div class="chat-ia-input">
-
-            <input
-                type="text"
-                id="inputChatIA"
-                placeholder="Digite sua pergunta..."
-                autocomplete="off">
-
-            <button
-                type="button"
-                id="btnEnviarChatIA"
-                title="Enviar">
-
-                <i class="fa-solid fa-paper-plane"></i>
-
             </button>
 
         </div>
 
     </div>
+
+    <!-- MENSAGENS -->
+    <div id="chatIAMensagens"
+         class="chat-ia-mensagens">
+
+        <div class="mensagem-ia">
+            Olá! Como posso ajudar?
+        </div>
+
+    </div>
+
+   <!-- PRÉVIA DA MÍDIA / ARQUIVO ANEXADO OU COLADO -->
+    <div id="previewImagemChatIA"
+         style="display:none;padding:6px 10px;font-size:12px;background:#0f172a;color:#f8fafc;border-top:1px solid #334155;">
+    </div>
+
+    <!-- CAMPO DE MENSAGEM -->
+    <div class="chat-ia-input" style="position:relative;">
+
+        <input type="file" id="inputImagemChatIA" style="display:none;" />
+
+        <button type="button" id="btnAnexarImagemIA" title="Anexar imagem, vídeo ou arquivo (ou colar print com Ctrl+V)">
+            <i class="fa-solid fa-paperclip"></i>
+        </button>
+
+        <div id="menuAnexoChatIA"
+             style="display:none;position:absolute;bottom:48px;left:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px;z-index:9999;min-width:210px;box-shadow:0 8px 20px rgba(0,0,0,0.45);font-size:12px;color:#f8fafc;">
+            <button type="button" data-tipo-anexo="imagem"
+                    style="display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:none;color:#f8fafc;padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;">
+                <i class="fa-solid fa-image" style="color:#3b82f6;"></i>
+                <span>Imagem (máx. 30 MB)</span>
+            </button>
+            <button type="button" data-tipo-anexo="video"
+                    style="display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:none;color:#f8fafc;padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;">
+                <i class="fa-solid fa-video" style="color:#7b61ff;"></i>
+                <span>Vídeo (máx. 50 MB)</span>
+            </button>
+            <button type="button" data-tipo-anexo="arquivo"
+                    style="display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:none;color:#f8fafc;padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;">
+                <i class="fa-solid fa-file-lines" style="color:#22c55e;"></i>
+                <span>Arquivo PDF, Word, Excel... (25 MB)</span>
+            </button>
+        </div>
+
+        <input
+            type="text"
+            id="inputChatIA"
+            placeholder="Digite sua pergunta..."
+            autocomplete="off">
+
+        <button
+            type="button"
+            id="btnEnviarChatIA"
+            title="Enviar">
+
+            <i class="fa-solid fa-paper-plane"></i>
+
+        </button>
+
+    </div>
+
+</div>
 
     <!-- =====================================================
          MODAL DE SESSÃO EXPIRADA

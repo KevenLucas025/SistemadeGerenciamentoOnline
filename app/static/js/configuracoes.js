@@ -530,6 +530,353 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // =====================================================
+    // RESTAURAR BACKUP DO SISTEMA (SUPERUSUÁRIO)
+    // =====================================================
+    function notificarBackup(mensagem, tipo = "Erro") {
+        // 1. Usa o alerta padrão do sistema se estiver disponível
+        if (typeof mostrarAlerta === "function") {
+            mostrarAlerta(mensagem, tipo);
+        }
+
+        // 2. Também exibe feedback visual dentro do próprio modal
+        const modalBody = document.querySelector("#modalRestaurarBackup .modal-manutencao-body");
+        if (!modalBody) {
+            if (typeof mostrarAlerta !== "function") alert(mensagem);
+            return;
+        }
+
+        let boxAviso = document.getElementById("feedbackRestauracaoBackup");
+        if (!boxAviso) {
+            boxAviso = document.createElement("div");
+            boxAviso.id = "feedbackRestauracaoBackup";
+            boxAviso.style.marginTop = "14px";
+            boxAviso.style.padding = "10px 12px";
+            boxAviso.style.borderRadius = "8px";
+            boxAviso.style.fontSize = "12.5px";
+            boxAviso.style.fontWeight = "500";
+            modalBody.appendChild(boxAviso);
+        }
+
+        if (tipo === "Sucesso") {
+            boxAviso.style.backgroundColor = "rgba(16, 185, 129, 0.14)";
+            boxAviso.style.border = "1px solid rgba(16, 185, 129, 0.4)";
+            boxAviso.style.color = "#34d399";
+        } else {
+            boxAviso.style.backgroundColor = "rgba(239, 68, 68, 0.14)";
+            boxAviso.style.border = "1px solid rgba(239, 68, 68, 0.4)";
+            boxAviso.style.color = "#f87171";
+        }
+
+        boxAviso.textContent = mensagem;
+    }
+
+    document.addEventListener("hidden.bs.modal", function (event) {
+        if (event.target && event.target.id === "modalRestaurarBackup") {
+            const inputArquivo = document.getElementById("inputArquivoBackup");
+            const inputSenha = document.getElementById("inputSenhaConfirmacaoBackup");
+            const boxAviso = document.getElementById("feedbackRestauracaoBackup");
+
+            if (inputArquivo) inputArquivo.value = "";
+            if (inputSenha) inputSenha.value = "";
+            if (boxAviso) boxAviso.remove();
+        }
+    });
+
+    document.addEventListener("click", async function (event) {
+        const btn = event.target.closest("#btnConfirmarRestauracaoBackup");
+        if (!btn) return;
+
+        event.preventDefault();
+
+        const url = btn.dataset.url;
+        const inputArquivo = document.getElementById("inputArquivoBackup");
+        const inputSenha = document.getElementById("inputSenhaConfirmacaoBackup");
+
+        const arquivo = inputArquivo?.files?.[0];
+        const senha = (inputSenha?.value || "").trim();
+
+        if (!arquivo) {
+            notificarBackup("Selecione um arquivo de backup (.json ou .json.gz).", "Atenção");
+            return;
+        }
+
+        if (!senha) {
+            notificarBackup("Digite sua senha de superusuário para confirmar.", "Atenção");
+            inputSenha?.focus();
+            return;
+        }
+
+        const csrfToken =
+            document.querySelector("[name=csrfmiddlewaretoken]")?.value ||
+            document.cookie
+                .split("; ")
+                .find(row => row.startsWith("csrftoken="))
+                ?.split("=")[1] ||
+            "";
+
+        if (!csrfToken) {
+            notificarBackup("Token de segurança não encontrado. Recarregue a página.", "Erro");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("arquivo_backup", arquivo);
+        formData.append("senha", senha);
+
+        const textoOriginal = btn.innerHTML;
+
+        try {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Restaurando...';
+
+            const resposta = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": csrfToken
+                },
+                body: formData
+            });
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok || !resultado.sucesso) {
+                notificarBackup(
+                    resultado.mensagem || "Não foi possível restaurar o backup.",
+                    "Erro"
+                );
+                return;
+            }
+
+            notificarBackup(resultado.mensagem, "Sucesso");
+
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+
+        } catch (erro) {
+            console.error("Erro ao restaurar backup:", erro);
+            notificarBackup("Erro de comunicação com o servidor ao restaurar backup.", "Erro");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = textoOriginal;
+        }
+    });
+
+    // =====================================================
+    // LOGS RECENTES DO SISTEMA (SUPERUSUÁRIO)
+    // =====================================================
+    function escaparHtml(texto) {
+        const div = document.createElement("div");
+        div.textContent = texto ?? "";
+        return div.innerHTML;
+    }
+
+    function obterClasseBadgeLog(acao) {
+        const norm = (acao || "").toLowerCase();
+        if (norm.includes("adi")) return "adicao";
+        if (norm.includes("excl")) return "exclusao";
+        return "alteracao";
+    }
+
+    async function carregarLogsSistema(url) {
+        const corpoLogs = document.getElementById("corpoLogsSistema");
+        if (!corpoLogs) return;
+
+        corpoLogs.innerHTML = `
+            <div style="padding: 32px 20px; text-align: center; color: #94a3b8; font-size: 13px;">
+                <i class="fa-solid fa-spinner fa-spin me-2"></i> Carregando logs recentes...
+            </div>
+        `;
+
+        try {
+            const resposta = await fetch(url, {
+                method: "GET",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            const dados = await resposta.json();
+
+            if (!resposta.ok || !dados.sucesso) {
+                corpoLogs.innerHTML = `
+                    <div style="padding: 28px 20px; text-align: center; color: #f87171; font-size: 13px;">
+                        <i class="fa-solid fa-circle-exclamation me-2"></i>
+                        ${escaparHtml(dados.mensagem || "Não foi possível carregar os logs.")}
+                    </div>
+                `;
+                return;
+            }
+
+            if (!dados.logs || dados.logs.length === 0) {
+                corpoLogs.innerHTML = `
+                    <div style="padding: 32px 20px; text-align: center; color: #94a3b8; font-size: 13px;">
+                        <i class="fa-solid fa-inbox me-2"></i> Nenhum registro de log encontrado.
+                    </div>
+                `;
+                return;
+            }
+
+            const itensHtml = dados.logs.map(log => {
+                const classeBadge = obterClasseBadgeLog(log.acao);
+                return `
+                    <div class="item-log-sistema">
+                        <div class="item-log-info">
+                            <div class="item-log-topo">
+                                <span class="badge-log-acao ${classeBadge}">
+                                    ${escaparHtml(log.acao)}
+                                </span>
+                                <span class="item-log-objeto">
+                                    ${escaparHtml(log.objeto)}
+                                </span>
+                            </div>
+                            <span class="item-log-detalhe">
+                                ${escaparHtml(log.detalhe)}
+                            </span>
+                        </div>
+                        <div class="item-log-meta">
+                            <strong>${escaparHtml(log.usuario)}</strong>
+                            <span>${escaparHtml(log.data)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            corpoLogs.innerHTML = `<div class="lista-logs-sistema">${itensHtml}</div>`;
+
+        } catch (erro) {
+            console.error("Erro ao carregar logs do sistema:", erro);
+            corpoLogs.innerHTML = `
+                <div style="padding: 28px 20px; text-align: center; color: #f87171; font-size: 13px;">
+                    Erro de comunicação ao buscar os logs do sistema.
+                </div>
+            `;
+        }
+    }
+
+    document.addEventListener("show.bs.modal", function (event) {
+        if (event.target && event.target.id === "modalLogsSistema") {
+            const triggerBtn = event.relatedTarget || document.getElementById("btnAbrirLogsSistema");
+            const url = triggerBtn?.dataset?.url || "/configuracoes/manutencao/logs/";
+            carregarLogsSistema(url);
+        }
+    });
+
+    // =====================================================
+    // MONITORAMENTO DE STATUS DA APLICAÇÃO EM TEMPO REAL
+    // =====================================================
+    const elStatusAplicacao = document.getElementById("statusAplicacao");
+
+    function atualizarBadgeStatusAplicacao(estado, texto, detalhe = "") {
+        if (!elStatusAplicacao) return;
+
+        elStatusAplicacao.classList.remove(
+            "config-status-ativo",
+            "config-status-inoperante",
+            "config-status-instavel"
+        );
+
+        const icone = elStatusAplicacao.querySelector("i");
+        const spanTexto = elStatusAplicacao.querySelector("span");
+
+        if (estado === "operacional") {
+            elStatusAplicacao.classList.add("config-status-ativo");
+            if (icone) icone.className = "fa-solid fa-circle";
+        } else if (estado === "instavel") {
+            elStatusAplicacao.classList.add("config-status-instavel");
+            if (icone) icone.className = "fa-solid fa-triangle-exclamation";
+        } else {
+            elStatusAplicacao.classList.add("config-status-inoperante");
+            if (icone) icone.className = "fa-solid fa-circle-xmark";
+        }
+
+        if (spanTexto) {
+            spanTexto.textContent = texto;
+        }
+        elStatusAplicacao.title = detalhe || texto;
+    }
+
+    async function verificarSaudeAplicacao() {
+        if (!elStatusAplicacao) return;
+
+        if (!navigator.onLine) {
+            atualizarBadgeStatusAplicacao(
+                "inoperante",
+                "Inoperante (Sem conexão)",
+                "Sem conexão com a internet no navegador."
+            );
+            return;
+        }
+
+        const url = elStatusAplicacao.dataset.url;
+        if (!url) return;
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+        try {
+            const resposta = await fetch(`${url}?_=${Date.now()}`, {
+                method: "GET",
+                cache: "no-store",
+                signal: controller.signal,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            clearTimeout(timeoutId);
+
+            if (resposta.ok) {
+                const dados = await resposta.json();
+                atualizarBadgeStatusAplicacao(
+                    "operacional",
+                    dados.texto || "Operacional",
+                    dados.detalhe
+                );
+            } else if (resposta.status === 503) {
+                const dados = await resposta.json().catch(() => ({}));
+                atualizarBadgeStatusAplicacao(
+                    "instavel",
+                    dados.texto || "Instável",
+                    dados.detalhe || "Serviço temporariamente indisponível."
+                );
+            } else {
+                atualizarBadgeStatusAplicacao(
+                    "inoperante",
+                    `Inoperante (Erro ${resposta.status})`,
+                    "O servidor retornou um erro interno."
+                );
+            }
+        } catch (erro) {
+            clearTimeout(timeoutId);
+            const motivo = erro.name === "AbortError"
+                ? "Tempo limite excedido ao contatar o servidor."
+                : "Não foi possível conectar ao servidor.";
+
+            atualizarBadgeStatusAplicacao(
+                "inoperante",
+                "Inoperante",
+                motivo
+            );
+        }
+    }
+
+    if (elStatusAplicacao) {
+        verificarSaudeAplicacao();
+        setInterval(verificarSaudeAplicacao, 15000);
+
+        window.addEventListener("online", verificarSaudeAplicacao);
+        window.addEventListener("offline", () => {
+            atualizarBadgeStatusAplicacao(
+                "inoperante",
+                "Inoperante (Sem conexão)",
+                "A conexão com a internet foi perdida."
+            );
+        });
+    }
+
+
+    // =====================================================
     // INICIALIZAÇÃO
     // =====================================================
 

@@ -12,4 +12,6 @@ urlpatterns = [
     path("manutencao/backup/", views.baixar_backup_sistema, name="baixar_backup_sistema"),
     path("manutencao/restaurar/", views.restaurar_backup_sistema, name="restaurar_backup_sistema"),
     path("manutencao/logs/", views.listar_logs_sistema, name="listar_logs_sistema"),
+    path("manutencao/restaurar-backup/", views.restaurar_backup_sistema, name="restaurar_backup_sistema"),
+    path("status-saude/", views.status_sistema_saude, name="status_sistema_saude"),
 ]
