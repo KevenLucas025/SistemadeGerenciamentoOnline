@@ -57,41 +57,6 @@ html{
     transform: rotateY(180deg);
 }
 
-/* =====================================================
-   BOTÃO LIMPAR CONVERSA — CABEÇALHO DO CHAT IA
-===================================================== */
-#btnLimparChatIA {
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    color: #94a3b8;
-    width: 32px;
-    height: 32px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-}
-
-#btnLimparChatIA:hover {
-    background-color: rgba(239, 68, 68, 0.14);
-    border-color: rgba(239, 68, 68, 0.35);
-    color: #f87171;
-}
-
-#btnLimparChatIA:active {
-    transform: scale(0.94);
-}
-
-#btnLimparChatIA:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
-}
-
-
-
 .btn-fechar-estoque-baixo{
     padding: 8px 14px;
     border-radius: 8px;
@@ -450,9 +415,10 @@ html{
     outline: none;
 }
 
-.campo-login input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 4px rgba(59,130,246,.15);
+.campo-login input:focus,
+.campo-login input:hover{
+    border-color: #7c3aed !important;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15) !important;
 }
 
 .campo-login > .fa-user.login,
@@ -461,7 +427,7 @@ html{
     left: 15px;
     top: 62%;
     transform: translateY(-50%);
-    color: #0f1117;
+    color: #cecfd2;
     z-index: 5;
 }
 
@@ -1120,6 +1086,240 @@ html{
         transform .3s ease,
         box-shadow .3s ease,
         background .3s ease;
+}
+
+.btn-sidebar-upgrade {
+    width: 100%;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: none;
+}
+
+.modal-pro-plano-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.modal-pro-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 10500;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.modal-pro-overlay.ativo {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-pro {
+    width: 100%;
+    max-width: 480px;
+    background: #111827;
+    color: #e5e7eb;
+    border: 1px solid #1f2937;
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    transform: translateY(14px) scale(0.97);
+    transition: transform 0.25s ease;
+}
+
+.modal-pro-overlay.ativo .modal-pro {
+    transform: translateY(0) scale(1);
+}
+
+.modal-pro-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid #1f2937;
+}
+
+.modal-pro-selo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: #f472b6;
+    background: rgba(219, 39, 119, 0.14);
+    border: 1px solid rgba(244, 114, 182, 0.35);
+    margin-bottom: 10px;
+}
+
+.modal-pro-titulo-grupo h4 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    color: #f9fafb;
+}
+
+.modal-pro-titulo-grupo p {
+    margin: 0;
+    font-size: 13px;
+    color: #9ca3af;
+}
+
+.modal-pro-fechar {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    background: #1f2937;
+    color: #d1d5db;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.modal-pro-fechar:hover {
+    background: #374151;
+    color: #ffffff;
+}
+
+.modal-pro-body {
+    padding: 20px 22px 22px;
+}
+
+.modal-pro-card {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.modal-pro-card-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #1e293b;
+}
+
+.modal-pro-card-topo strong {
+    font-size: 15px;
+    color: #f8fafc;
+}
+
+.modal-pro-preco {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    color: #60a5fa;
+}
+
+.modal-pro-preco span,
+.modal-pro-preco small {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.modal-pro-preco strong {
+    font-size: 24px;
+    color: #f8fafc;
+}
+
+.modal-pro-vantagens {
+    list-style: none;
+    margin: 0 0 18px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.modal-pro-vantagens li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #cbd5e1;
+}
+
+.modal-pro-vantagens i {
+    color: #34d399;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.modal-pro-acoes {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-pro-confirmar {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    background: #2563eb;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.btn-pro-confirmar:hover {
+    background: #1d4ed8;
+}
+
+.btn-pro-confirmar:active {
+    transform: scale(0.98);
+}
+
+.btn-pro-cancelar {
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #cbd5e1;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.btn-pro-cancelar:hover {
+    background: #1e293b;
+}
+
+.modal-pro-aviso {
+    margin-top: 12px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: #94a3b8;
+}
+
+.status-aguardando-ativacao {
+    display: block;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #cecfd2;
 }
 
 .btn-criar-conta span {
@@ -3360,7 +3560,6 @@ textarea::placeholder {
 :root[data-theme="claro"] .bi-secao-titulo h3,
 :root[data-theme="claro"] .bi-grafico-header h4,
 :root[data-theme="claro"] .modal-exclusao-historico-header h5,
-:root[data-theme="claro"] .notificacoes-botao i,
 :root[data-theme="claro"] .modal-planilhas-exemplo .modal-title i,
 :root[data-theme="claro"] .modal-usuario-header h3,
 :root[data-theme="claro"] .modal-filtros-header h3,
@@ -3899,22 +4098,36 @@ textarea::placeholder {
     color: #ffffff;
 }
 
-:root[data-theme="claro"] .perfil-badge {
-    background-color: #e8eef5;
-    border-color: #d3deea;
-    color: #475569;
+[data-theme="claro"] .perfil-badge.superusuario {
+    color: #be185d;
+    border-color: #f472b6;
+    background: rgba(219, 39, 119, 0.10);
 }
 
-:root[data-theme="claro"] .perfil-badge.administrador {
+
+
+[data-theme="claro"] .perfil-badge.administrador {
     color: #1d4ed8;
-    border-color: #bfdbfe;
-    background: #eff6ff;
+    border-color: #60a5fa;
+    background: rgba(37, 99, 235, 0.08);
 }
 
-:root[data-theme="claro"] .perfil-badge.convidado {
-    color: #64748b;
-    border-color: #cbd5e1;
-    background: #f1f5f9;
+[data-theme="claro"] .perfil-badge.gerente {
+    color: #15803d;
+    border-color: #4ade80;
+    background: rgba(34, 197, 94, 0.08);
+}
+
+[data-theme="claro"] .perfil-badge.analista {
+    color: #b45309;
+    border-color: #fbbf24;
+    background: rgba(245, 158, 11, 0.10);
+}
+
+[data-theme="claro"] .perfil-badge.assistente {
+    color: #6d28d9;
+    border-color: #c084fc;
+    background: rgba(168, 85, 247, 0.08);
 }
 
 :root[data-theme="claro"] .btn-relatorio-pdf:hover,
@@ -5541,31 +5754,31 @@ html[data-theme="claro"] .select-custom-options::-webkit-scrollbar-thumb:hover {
 /* =====================================================
    TEMA CLARO — INPUT FILE NO MODAL
 ===================================================== */
-[data-theme="claro"] .modal-manutencao-body input[type="file"] {
+:root[data-theme="claro"] .modal-manutencao-body input[type="file"] {
     background-color: #f8fafc !important;
     border-color: #cbd5e1;
     color: #475569;
 }
 
-[data-theme="claro"] .modal-manutencao-body input[type="file"]:hover {
+:root[data-theme="claro"] .modal-manutencao-body input[type="file"]:hover {
     background-color: #f1f5f9 !important;
     border-color: #94a3b8;
 }
 
-[data-theme="claro"] .modal-manutencao-body input[type="file"]:focus {
+:root[data-theme="claro"] .modal-manutencao-body input[type="file"]:focus {
     background-color: #ffffff !important;
     border-color: #3b82f6;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
 /* Botão interno "Escolher arquivo" no modo claro */
-[data-theme="claro"] .modal-manutencao-body input[type="file"]::file-selector-button {
+:root[data-theme="claro"] .modal-manutencao-body input[type="file"]::file-selector-button {
     background-color: #e2e8f0;
     border-color: #cbd5e1;
     color: #0f172a;
 }
 
-[data-theme="claro"] .modal-manutencao-body input[type="file"]::file-selector-button:hover {
+:root[data-theme="claro"] .modal-manutencao-body input[type="file"]::file-selector-button:hover {
     background-color: #2563eb;
     border-color: #2563eb;
     color: #ffffff;
@@ -5579,10 +5792,136 @@ html[data-theme="claro"] .select-custom-options::-webkit-scrollbar-thumb:hover {
 }
 
 :root[data-theme="claro"] #btnLimparChatIA:hover {
-    background-color: rgba(220, 38, 38, 0.1);
-    border-color: rgba(220, 38, 38, 0.3);
     color: #dc2626;
 }
+
+:root[data-theme="claro"] .btn-fechar-chat-ia {
+    color: #64748b;
+    background: transparent;
+    border-radius: 8px;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+:root[data-theme="claro"] .btn-fechar-chat-ia:hover {
+    color: #dc2626;
+    opacity: 1;
+}
+
+:root[data-theme="claro"] .btn-chat-ia{
+    border: 1px solid #e2e8f0;
+    background: #ffffff !important;
+    box-shadow: 0 5px 20px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="claro"] .btn-chat-ia:hover{
+    background: #f1f5f9;
+    transform: scale(1.08);
+    box-shadow: 0 7px 24px rgba(15, 23, 42, 0.18);
+}
+
+:root[data-theme="claro"] .btn-chat-ia i {
+    color: #475569 !important;
+}
+
+:root[data-theme="claro"] .chat-ia-mensagens {
+    background: #ffffff;
+}
+
+:root[data-theme="claro"] .mensagem-ia {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+}
+
+:root[data-theme="claro"] .chat-ia-header {
+    background: #eff6ff;
+    color: #1e40af;
+    border-bottom: 1px solid #dbeafe;
+}
+
+:root[data-theme="claro"] .chat-ia-icone {
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+
+:root[data-theme="claro"] .chat-ia-input {
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+}
+
+:root[data-theme="claro"] .chat-ia-input > button {
+    background: #7c3aed;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+:root[data-theme="claro"] .chat-ia-input button:hover {
+    background: #6d28d9;
+    transform: scale(1.05);
+}
+
+:root[data-theme="claro"] .menu-anexo-chat-ia {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+}
+
+:root[data-theme="claro"] .menu-anexo-chat-ia button {
+    color: #334155;
+}
+
+:root[data-theme="claro"] .menu-anexo-chat-ia button:hover {
+    background: #f1f5f9;
+}
+
+/* AVATAR DO USUÁRIO — MODO CLARO */
+:root[data-theme="claro"] .sidebar-user-avatar {
+    background: #ede9fe;
+    border: 1px solid #ddd6fe;
+    color: #7c3aed;
+}
+
+:root[data-theme="claro"] .sidebar-user-avatar i,
+:root[data-theme="claro"] .notificacoes-botao i,
+:root[data-theme="claro"] .dropdown-user-avatar i {
+    color: #475569 ;
+}
+
+/* AVATAR DO DROPDOWN — MODO CLARO */
+:root[data-theme="claro"] .dropdown-user-avatar {
+    background: #ede9fe;
+    border: 2px solid #22c55e;
+    color: #7c3aed;
+}
+
+[data-theme="claro"] .aviso-senha-bloqueada {
+    background: rgba(224, 242, 254, 0.75);
+    border: 1px solid rgba(2, 132, 199, 0.25);
+    border-left: 4px solid #0284c7;
+    color: #0f172a;
+}
+
+[data-theme="claro"] .aviso-senha-bloqueada i {
+    color: #0284c7;
+}
+
+[data-theme="claro"] .aviso-senha-bloqueada strong {
+    color: #0f172a;
+}
+
+[data-theme="claro"] .aviso-senha-bloqueada p {
+    color: #334155;
+}
+
+[data-theme="claro"] .campo-login > .fa-user.login,
+[data-theme="claro"] .campo-login > .fa-lock.login {
+    color: #101827;
+}
+
 
 /* ==========================================================
    TRANSIÇÃO

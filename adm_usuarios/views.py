@@ -13,6 +13,12 @@ from django.views.decorators.http import require_http_methods
 from accounts.models import PerfilUsuario
 from datetime import timedelta, date, datetime, time
 
+
+
+
+
+
+
 @login_required
 def adm_usuarios(request):
 
@@ -49,8 +55,7 @@ def adm_usuarios(request):
         "gerente": "Gerente",
         "analista": "Analista",
         "assistente": "Assistente",
-        "comum": "Usuário Comum",
-        "visualizador": "Visualizador",
+        "usuario": "Usuário",
     }
 
     perfil = request.GET.get("perfil", "").strip().lower()
@@ -65,13 +70,22 @@ def adm_usuarios(request):
     # =========================================
     # FILTRO DE STATUS
     # =========================================
-
     status = request.GET.get("status", "").strip()
 
-    if status in ["ativo", "inativo", "bloqueado"]:
+    if status == "inativo":
         usuarios = usuarios.filter(
-            perfil__status_conta=status
-        )
+            Q(perfil__status_conta__iexact="inativo") |
+            (Q(is_active=False) & ~Q(perfil__status_conta__iexact="bloqueado"))
+        ).distinct()
+    elif status == "bloqueado":
+        usuarios = usuarios.filter(
+            perfil__status_conta__iexact="bloqueado"
+        ).distinct()
+    elif status == "ativo":
+        usuarios = usuarios.filter(
+            is_active=True,
+            perfil__status_conta__iexact="ativo"
+        ).distinct()
     else:
         status = ""
 
@@ -206,13 +220,22 @@ def adm_usuarios(request):
 
     total_usuarios = User.objects.count()
 
-    usuarios_ativos = User.objects.filter(
-        perfil__status_conta="ativo"
-    ).count()
+    usuarios_bloqueados = User.objects.filter(
+        perfil__status_conta__iexact="bloqueado"
+    ).distinct().count()
 
     usuarios_inativos = User.objects.filter(
-        perfil__status_conta="inativo"
-    ).count()
+        Q(perfil__status_conta__iexact="inativo") |
+        (Q(is_active=False) & ~Q(perfil__status_conta__iexact="bloqueado"))
+    ).distinct().count()
+
+    usuarios_ativos = User.objects.filter(
+        is_active=True,
+        perfil__status_conta__iexact="ativo",
+    ).exclude(
+        Q(perfil__status_conta__iexact="inativo") |
+        Q(perfil__status_conta__iexact="bloqueado")
+    ).distinct().count()
 
     usuarios_novos = User.objects.filter(
         date_joined__gte=trinta_dias_atras
@@ -228,6 +251,7 @@ def adm_usuarios(request):
         "total_resultados": total_resultados,
         "usuarios_ativos": usuarios_ativos,
         "usuarios_inativos": usuarios_inativos,
+        "usuarios_bloqueados": usuarios_bloqueados,
         "usuarios_novos": usuarios_novos,
 
         "busca": busca,
@@ -268,8 +292,24 @@ def visualizar_usuario(request, usuario_id):
             status=405
         )
 
+    perfil_obj = getattr(usuario, "perfil", None)
+
     # Identificação do perfil
-    perfil = usuario.perfil.acesso or "Não informado"
+    if usuario.is_superuser:
+        perfil = "Superusuário"
+    else:
+        perfil = (getattr(perfil_obj, "acesso", "") or "").strip() or "Não informado"
+
+    # Status real da conta
+    status_conta = (getattr(perfil_obj, "status_conta", "") or "").strip().casefold()
+    if status_conta == "bloqueado":
+        status_formatado = "Bloqueado"
+    elif status_conta == "inativo" or not usuario.is_active:
+        status_formatado = "Inativo"
+    elif status_conta == "ativo":
+        status_formatado = "Ativo"
+    else:
+        status_formatado = "Não informado"
 
     dados = {
         "id": usuario.id,
@@ -278,7 +318,7 @@ def visualizar_usuario(request, usuario_id):
         "usuario": usuario.username,
         "email": usuario.email or "Não informado",
         "perfil": perfil,
-        "status": usuario.perfil.status_conta,
+        "status": status_formatado,
         "is_active": usuario.is_active,
         "is_staff": usuario.is_staff,
         "is_superuser": usuario.is_superuser,
@@ -325,11 +365,10 @@ def editar_usuario(request, usuario_id):
     # MAPEAMENTO DOS PERFIS
     perfis = {
         "administrador": "Administrador",
-        "comum": "Usuário Comum",
+        "usuario": "Usuário",
         "analista": "Analista",
         "gerente": "Gerente",
         "assistente": "Assistente",
-        "visualizador": "Visualizador",
     }
 
     # CARREGAR DADOS ATUAIS
@@ -339,10 +378,19 @@ def editar_usuario(request, usuario_id):
         perfil_atual = next(
             (
                 chave for chave, valor in perfis.items()
-                if valor.casefold() == perfil_usuario.acesso.casefold()
+                if valor.casefold() == (perfil_usuario.acesso or "").casefold()
             ),
             "comum"
         )
+
+        status_banco = (perfil_usuario.status_conta or "").strip().casefold()
+
+        if status_banco in ["ativo", "inativo", "bloqueado"]:
+            status_atual = status_banco
+        elif not usuario.is_active:
+            status_atual = "inativo"
+        else:
+            status_atual = "ativo"
 
         dados = {
             "id": usuario.id,
@@ -350,7 +398,8 @@ def editar_usuario(request, usuario_id):
             "username": usuario.username,
             "email": usuario.email,
             "perfil": perfil_atual,
-            "status": perfil_usuario.status_conta,
+            "status": status_atual,
+            "is_active": usuario.is_active,
         }
 
         return JsonResponse({
@@ -360,6 +409,7 @@ def editar_usuario(request, usuario_id):
 
     # RECEBER ALTERAÇÕES
     nome = request.POST.get("nome", "").strip()
+    novo_username = request.POST.get("username", "").strip()
     email = request.POST.get("email", "").strip()
     perfil = request.POST.get("perfil", "").strip()
     status = request.POST.get("status", "").strip()
@@ -371,12 +421,19 @@ def editar_usuario(request, usuario_id):
             "mensagem": "O nome é obrigatório."
         }, status=400)
 
-    # VALIDAR E-MAIL
-    if not email:
-        return JsonResponse({
-            "sucesso": False,
-            "mensagem": "O e-mail é obrigatório."
-        }, status=400)
+    # VALIDAR USUÁRIO (QUANDO ENVIADO E ALTERADO)
+    if novo_username and novo_username != usuario.username:
+        username_existente = User.objects.filter(
+            username__iexact=novo_username
+        ).exclude(
+            id=usuario.id
+        ).exists()
+
+        if username_existente:
+            return JsonResponse({
+                "sucesso": False,
+                "mensagem": "Este nome de usuário já está em uso por outra conta."
+            }, status=400)
 
     try:
         validate_email(email)
@@ -445,6 +502,9 @@ def editar_usuario(request, usuario_id):
             # SALVAR PERFIL PERSONALIZADO
             perfil_usuario.acesso = perfis[perfil]
             perfil_usuario.status_conta = status
+            
+            if novo_username:
+                usuario.username = novo_username
 
             usuario.save()
 

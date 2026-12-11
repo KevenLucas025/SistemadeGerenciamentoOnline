@@ -548,7 +548,7 @@ def obter_usuario(request, usuario_id):
             acesso_atual = "Superusuário"
 
         elif acesso_atual.casefold() in ("", "usuário", "usuario"):
-            acesso_atual = "Usuário Comum"
+            acesso_atual = "Usuário"
 
         elif acesso_atual.casefold() == "superusuario":
             acesso_atual = "Superusuário"
@@ -637,7 +637,7 @@ def atualizar_usuario(request, usuario_id):
             acesso_atual = (
                 "Superusuário"
                 if usuario.is_superuser
-                else (perfil.acesso or "Usuário Comum").strip()
+                else (perfil.acesso or "Usuário").strip()
             )
 
             alterou_acesso = (
@@ -829,7 +829,7 @@ def cadastrar_usuario(request):
 
         acesso = request.POST.get(
             "acesso",
-            "Usuário Comum"
+            "Usuário"
         ).strip()
 
         eh_superusuario = request.user.is_superuser
@@ -857,8 +857,8 @@ def cadastrar_usuario(request):
 
         elif not eh_administrador:
             if acesso.casefold() not in (
-                "usuário comum",
-                "usuario comum",
+                "usuário",
+                "usuario",
                 "usuário",
                 "usuario"
             ):
@@ -2817,7 +2817,7 @@ def processar_cadastro_usuarios_massa(request):
                 perfil.cpf = cpf
                 perfil.cnpj = cnpj
 
-                # Todos começam com acesso de usuário comum.
+                # Todos começam com acesso de usuário.
                 perfil.acesso = "Usuário"
 
                 perfil.save()
@@ -2960,10 +2960,7 @@ def aplicar_nivel_acesso(
         "gerente": "Gerente",
         "analista": "Analista",
         "assistente": "Assistente",
-        "usuário comum": "Usuário Comum",
-        "usuario comum": "Usuário Comum",
-        "usuário": "Usuário Comum",
-        "usuario": "Usuário Comum",
+        "usuário": "Usuário",
         "convidado": "Convidado",
         "superusuário": "Superusuário",
         "superusuario": "Superusuário",

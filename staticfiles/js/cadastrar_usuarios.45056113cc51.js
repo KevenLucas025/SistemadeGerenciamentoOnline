@@ -613,11 +613,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 ) {
                     campoPerfil.value = "Administrador";
                 } else if (
-                    acessoNormalizado.includes("usuário comum") ||
-                    acessoNormalizado.includes("usuario comum") ||
+                    acessoNormalizado.includes("usuario") ||
                     acessoNormalizado.includes("gerente")
                 ) {
-                    campoPerfil.value = "Usuário Comum";
+                    campoPerfil.value = "Usuário";
                 } else if (
                     acessoNormalizado.includes("convidado") 
                 ) {

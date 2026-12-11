@@ -615,7 +615,7 @@
     </div>
 
     <!-- CAMPO DE MENSAGEM -->
-    <div class="chat-ia-input" style="position:relative;">
+    <footer class="chat-ia-input" style="position:relative;">
 
         <input type="file" id="inputImagemChatIA" style="display:none;" />
 
@@ -623,25 +623,23 @@
             <i class="fa-solid fa-paperclip"></i>
         </button>
 
-        <div id="menuAnexoChatIA"
-             style="display:none;position:absolute;bottom:48px;left:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px;z-index:9999;min-width:210px;box-shadow:0 8px 20px rgba(0,0,0,0.45);font-size:12px;color:#f8fafc;">
-            <button type="button" data-tipo-anexo="imagem"
-                    style="display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:none;color:#f8fafc;padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;">
-                <i class="fa-solid fa-image" style="color:#3b82f6;"></i>
-                <span>Imagem (máx. 30 MB)</span>
-            </button>
-            <button type="button" data-tipo-anexo="video"
-                    style="display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:none;color:#f8fafc;padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;">
-                <i class="fa-solid fa-video" style="color:#7b61ff;"></i>
-                <span>Vídeo (máx. 50 MB)</span>
-            </button>
-            <button type="button" data-tipo-anexo="arquivo"
-                    style="display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:none;color:#f8fafc;padding:7px 10px;border-radius:6px;cursor:pointer;text-align:left;">
-                <i class="fa-solid fa-file-lines" style="color:#22c55e;"></i>
-                <span>Arquivo PDF, Word, Excel... (25 MB)</span>
-            </button>
-        </div>
+        <div id="menuAnexoChatIA" class="menu-anexo-chat-ia">
+                <button type="button" data-tipo-anexo="imagem">
+                    <i class="fa-solid fa-image icone-imagem"></i>
+                    <span>Imagem (máx. 30 MB)</span>
+                </button>
 
+                <button type="button" data-tipo-anexo="video">
+                    <i class="fa-solid fa-video icone-video"></i>
+                    <span>Vídeo (máx. 50 MB)</span>
+                </button>
+
+                <button type="button" data-tipo-anexo="arquivo">
+                    <i class="fa-solid fa-file-lines icone-arquivo"></i>
+                    <span>Arquivo PDF, Word, Excel... (25 MB)</span>
+                </button>
+
+            </div>
         <input
             type="text"
             id="inputChatIA"
@@ -657,7 +655,7 @@
 
         </button>
 
-    </div>
+    </footer>
 
 </div>
 

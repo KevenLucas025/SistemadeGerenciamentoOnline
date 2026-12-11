@@ -1,4 +1,3 @@
-
 /* =====================================================
    PÁGINA CONFIGURAÇÕES
 ===================================================== */
@@ -457,27 +456,20 @@
 /* =====================================================
    CAMPOS
 ===================================================== */
-/* =====================================================
-   CAMPOS LADO A LADO
-===================================================== */
 .config-card:has(> .config-field) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
 }
 
-/* Cabeçalho ocupa toda a largura */
 .config-card:has(> .config-field) > .config-card-header {
     grid-column: 1 / -1;
     margin-bottom: 0;
 }
 
-/* Campos ocupam uma coluna cada */
 .config-card > .config-field {
     min-width: 0;
 }
-
-
 
 .config-grid {
     display: grid;
@@ -557,8 +549,6 @@
     -moz-appearance: none;
     appearance: none;
 }
-
-
 
 /* =====================================================
    OPÇÕES E SWITCHES
@@ -745,7 +735,6 @@
     overflow-wrap: anywhere;
 }
 
-
 /* =====================================================
    RESTRIÇÃO DE ACESSO
 ===================================================== */
@@ -849,8 +838,6 @@
     transform: scale(1.1);
 }
 
-
-
 .btn-aplicar-frequencia{
     padding: 0.6rem 1.25rem;
     background-color: #3b82f6;
@@ -906,6 +893,37 @@
     font-size: 10px;
 }
 
+/* =====================================================
+   ABA ASSINATURAS & ESTADO ATIVO DO PLANO PRO
+===================================================== */
+#badgeStatusAssinatura.assinatura-ativa {
+    background: rgba(52, 211, 153, 0.14);
+    border-color: rgba(52, 211, 153, 0.35);
+    color: #34d399;
+}
+
+#badgeStatusAssinatura.assinatura-inativa {
+    background: rgba(251, 191, 36, 0.12);
+    border-color: rgba(251, 191, 36, 0.32);
+    color: #fbbf24;
+}
+
+#textoSituacaoAssinatura.situacao-ativa {
+    color: #34d399;
+}
+
+#textoSituacaoAssinatura.situacao-inativa {
+    color: #fbbf24;
+}
+
+.config-assinatura-acoes {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+
 
 /* SELECT PERSONALIZADO — PADRÃO BOOTSTRAP 5 */
 .select-custom-wrapper {
@@ -913,7 +931,6 @@
     width: 100%;
 }
 
-/* BOTÃO PRINCIPAL */
 .select-custom-trigger {
     width: 100%;
     height: 42px;
@@ -942,7 +959,6 @@
     box-shadow:0 0 0 3px rgba(124,58,237,.20);
 }
 
-/* ÍCONE */
 .select-custom-trigger i {
     font-size: 12px;
     transition: transform .2s ease;
@@ -952,7 +968,6 @@
     transform: rotate(180deg);
 }
 
-/* MENU DE OPÇÕES */
 .select-custom-options {
     display: none;
     position: absolute;
@@ -968,14 +983,12 @@
     box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15);
     scrollbar-width: thin;
     scrollbar-color: #adb5bd #f8f9fa;
-  
 }
 
 .select-custom-wrapper.aberto .select-custom-options {
     display: block;
 }
 
-/* ITENS */
 .select-custom-option {
     display: block;
     width: 100%;
@@ -984,25 +997,18 @@
     font-size: 14px;
     font-weight: 400;
     line-height: 1.5;
-
     color: #cecfd2;
     background-color: transparent;
-
     cursor: pointer;
     transition: background-color .15s ease-in-out,
                 color .15s ease-in-out;
 }
 
-
-/* OPÇÃO DESTACADA */
 .select-custom-option.ativo {
     background-color: #A1C7FE !important;
     color: #3B3B3B !important;
 }
 
-
-
-/* SCROLLBAR */
 .select-custom-options {
     scrollbar-width: thin !important;
     scrollbar-color: #4b5563 #141b27 !important;
@@ -1026,7 +1032,6 @@
     background: #6c757d !important;
 }
 
-/* ESCONDE O SELECT ORIGINAL */
 .select-original-oculto {
     display: none !important;
 }
@@ -1080,7 +1085,6 @@
 /* =====================================================
    MODAL ESTOQUE BAIXO
 ===================================================== */
-
 .modal-estoque-baixo-dialog{
     max-width: 500px !important;
     width: 90% !important;
@@ -1282,15 +1286,9 @@
     flex-shrink: 0;
 }
 
-.input-url-comunicado {
-    max-width: 240px;
-}
-
-
 /* =====================================================
    MANUTENÇÃO E DADOS — BOTÕES E MODAIS
 ===================================================== */
-
 .btn-manutencao {
     display: inline-flex;
     align-items: center;
@@ -1311,7 +1309,6 @@
     transform: scale(0.98);
 }
 
-/* Botão Gerar Backup */
 .btn-manutencao-primario {
     background-color: #2563eb;
     border-color: #3b82f6;
@@ -1324,7 +1321,6 @@
     color: #ffffff;
 }
 
-/* Botão Restaurar */
 .btn-manutencao-alerta {
     background-color: rgba(245, 158, 11, 0.14);
     border-color: rgba(245, 158, 11, 0.45);
@@ -1337,7 +1333,6 @@
     color: #ffffff;
 }
 
-/* Botão Ver Logs / Cancelar */
 .btn-manutencao-secundario {
     background-color: #1e293b;
     border-color: #334155;
@@ -1350,9 +1345,6 @@
     color: #ffffff;
 }
 
-
-
-/* Caixa de aviso dentro do modal de restauração */
 .alerta-restauracao-aviso {
     display: flex;
     align-items: flex-start;
@@ -1372,7 +1364,6 @@
     color: #fbbf24;
 }
 
-/* Input file no modal */
 .modal-manutencao-body input[type="file"] {
     height: auto;
     min-height: 42px;
@@ -1397,7 +1388,6 @@
     border-color: #3b82f6;
 }
 
-/* Botão interno "Escolher arquivo" */
 .modal-manutencao-body input[type="file"]::file-selector-button {
     padding: 5px 12px;
     margin: 0 12px 0 0;
@@ -1418,7 +1408,6 @@
     color: #ffffff;
 }
 
-/* Lista / Tabela de Logs no modal */
 .lista-logs-sistema {
     display: flex;
     flex-direction: column;
@@ -1613,3 +1602,14 @@
     50% { opacity: 0.45; }
 }
 
+.btn-manutencao-cancelar {
+    background-color: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.42);
+    color: #f87171;
+}
+
+.btn-manutencao-cancelar:hover {
+    background-color: #dc2626;
+    border-color: #ef4444;
+    color: #ffffff;
+}

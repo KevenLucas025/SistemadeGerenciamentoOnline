@@ -206,35 +206,103 @@
         </div>
     </div>
 
-    <!-- UPGRADE PRO -->
-<div class="sidebar-upgrade-container">
+        <!-- UPGRADE PRO -->
+        <div class="sidebar-upgrade-container">
 
-    <div class="sidebar-upgrade">
+            <div class="sidebar-upgrade">
 
-        <div class="sidebar-upgrade-top">
-            <div class="sidebar-upgrade-icon">
-                <i class="fa-solid fa-crown"></i>
+                <div class="sidebar-upgrade-top">
+                    <div class="sidebar-upgrade-icon">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+
+                    <span class="sidebar-upgrade-badge">
+                        PRO
+                    </span>
+                </div>
+
+                <h6>Desbloqueie todo o potencial</h6>
+
+                <p>
+                    Tenha acesso a recursos avançados e aproveite ainda mais seu sistema.
+                </p>
+
+                <button type="button" class="btn-sidebar-upgrade" id="btnAbrirModalPro">
+                    Conhecer planos
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+
             </div>
 
-            <span class="sidebar-upgrade-badge">
-                PRO
-            </span>
+        </div>
         </div>
 
-        <h6>Desbloqueie todo o potencial</h6>
+        <!-- MODAL PLANO PRO -->
+        <div class="modal-pro-overlay" id="modalPlanoPro" aria-hidden="true">
+            <div class="modal-pro" role="dialog" aria-modal="true" aria-labelledby="tituloModalPro">
+                <div class="modal-pro-header">
+                    <div class="modal-pro-titulo-grupo">
+                        <span class="modal-pro-selo" id="seloModalPro">
+                            <i class="fa-solid fa-crown"></i>
+                            <span id="textoSeloModalPro">PLANO PRO</span>
+                        </span>
+                        <h4 id="tituloModalPro">Eleve o nível do seu gerenciamento</h4>
+                        <p id="subtituloModalPro">Recursos avançados para administração, automação e controle completo.</p>
+                    </div>
+                    <button type="button" class="modal-pro-fechar" id="fecharModalPro" aria-label="Fechar modal">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
 
-        <p>
-            Tenha acesso a recursos avançados e aproveite ainda mais seu sistema.
-        </p>
+                <div class="modal-pro-body">
+            <div class="modal-pro-card">
+                <div class="modal-pro-card-topo">
+                    <div class="modal-pro-plano-info">
+                        <strong id="nomePlanoModalPro">Assinatura PRO</strong>
+                        <small id="statusPlanoModalPro" class="status-aguardando-ativacao">Status: Aguardando ativação</small>
+                    </div>
+                    <div class="modal-pro-preco">
+                        <span>R$</span>
+                        <strong>0,10</strong>
+                        <small>/mês</small>
+                    </div>
+                </div>
 
-        <a href="#" class="btn-sidebar-upgrade">
-            Conhecer planos
-            <i class="fa-solid fa-arrow-right"></i>
-        </a>
+                <ul class="modal-pro-vantagens">
+                    <li>
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Edição de dados avançados do usuário, incluindo alteração de <strong>@usuário</strong></span>
+                    </li>
+                    <li>
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Controles administrativos expandidos e gestão completa de contas</span>
+                    </li>
+                    <li>
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Exportações avançadas e maior produtividade nos fluxos internos</span>
+                    </li>
+                    <li>
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Suporte prioritário e acesso antecipado a novos recursos</span>
+                    </li>
+                </ul>
 
+                <div class="modal-pro-acoes">
+                    <button type="button" class="btn-pro-confirmar" id="btnSimularAssinaturaPro">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span>Ativar plano PRO (teste)</span>
+                    </button>
+                    <button type="button" class="btn-pro-cancelar" id="btnCancelarModalPro">
+                        Fechar
+                    </button>
+                </div>
+
+                <div class="modal-pro-aviso" id="avisoTestePro">
+                    Modo de demonstração: integração de pagamento e liberação automática de recursos serão conectadas na próxima etapa.
+                </div>
+            </div>
+        </div>
     </div>
-
-</div>
 </div>
 
 <!-- =====================================================

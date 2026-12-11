@@ -662,6 +662,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+
     // =====================================================
     // LOGS RECENTES DO SISTEMA (SUPERUSUÁRIO)
     // =====================================================
@@ -761,6 +762,7 @@ document.addEventListener("DOMContentLoaded", function () {
             carregarLogsSistema(url);
         }
     });
+
 
     // =====================================================
     // MONITORAMENTO DE STATUS DA APLICAÇÃO EM TEMPO REAL
@@ -875,6 +877,118 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+
+    // =====================================================
+    // ABA ASSINATURAS E ESTADO DO PLANO PRO
+    // =====================================================
+    function aplicarEstadoAssinaturaEncontrado() {
+        const ativo = Boolean(window.PlanoPRO?.isAtivo?.());
+        const badge = document.getElementById("badgeStatusAssinatura");
+        const situacao = document.getElementById("textoSituacaoAssinatura");
+        const labelBotao = document.getElementById("labelBotaoAssinaturaConfig");
+        const linhaCancelar = document.getElementById("linhaCancelarAssinaturaPro");
+        const linhaResetar = document.getElementById("linhaResetarProTeste");
+
+        if (badge) {
+            badge.classList.toggle("assinatura-ativa", ativo);
+            badge.classList.toggle("assinatura-inativa", !ativo);
+            badge.innerHTML = ativo
+                ? '<i class="fa-solid fa-circle-check"></i><span>Plano já ativo</span>'
+                : '<i class="fa-solid fa-circle-dot"></i><span>Plano não ativo</span>';
+        }
+
+        if (situacao) {
+            situacao.classList.toggle("situacao-ativa", ativo);
+            situacao.classList.toggle("situacao-inativa", !ativo);
+            situacao.textContent = ativo ? "Plano já ativo (teste)" : "Não ativo";
+        }
+
+        if (labelBotao) {
+            labelBotao.textContent = ativo
+                ? "Gerenciar assinatura"
+                : "Ativar plano PRO (teste)";
+        }
+
+        if (linhaCancelar) {
+            linhaCancelar.style.display = ativo ? "" : "none";
+        }
+
+        if (linhaResetar) {
+            linhaResetar.style.display = ativo ? "" : "none";
+        }
+    }
+
+    function atualizarAbaAssinaturasConfig(comVerificacaoBreve = false) {
+        const badge = document.getElementById("badgeStatusAssinatura");
+
+        if (comVerificacaoBreve && badge) {
+            badge.classList.remove("assinatura-ativa", "assinatura-inativa");
+            badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Verificando...</span>';
+            setTimeout(aplicarEstadoAssinaturaEncontrado, 80);
+            return;
+        }
+
+        aplicarEstadoAssinaturaEncontrado();
+    }
+
+    function iniciarAbaAssinaturasConfig() {
+        atualizarAbaAssinaturasConfig(true);
+
+        const btnAbrirConfig = document.getElementById("btnAbrirModalProConfig");
+        if (btnAbrirConfig && !btnAbrirConfig.dataset.boundPro) {
+            btnAbrirConfig.dataset.boundPro = "true";
+            btnAbrirConfig.addEventListener("click", function () {
+                const modalPro = document.getElementById("modalPlanoPro");
+                document.dispatchEvent(new CustomEvent("abrirModalPlanoPro"));
+
+                // Fallback caso o evento não seja escutado em alguma página
+                if (modalPro && !modalPro.classList.contains("ativo")) {
+                    document.getElementById("btnAbrirModalPro")?.click();
+                }
+            });
+        }
+
+        const btnCancelar = document.getElementById("btnCancelarAssinaturaPro");
+        if (btnCancelar && !btnCancelar.dataset.boundPro) {
+            btnCancelar.dataset.boundPro = "true";
+            btnCancelar.addEventListener("click", async function () {
+                const confirmado = typeof confirmarAcao === "function"
+                    ? await confirmarAcao(
+                        "Deseja realmente cancelar a assinatura PRO? Os recursos exclusivos do plano serão bloqueados novamente.",
+                        "Cancelar assinatura"
+                    )
+                    : window.confirm("Deseja realmente cancelar a assinatura PRO?");
+
+                if (!confirmado) return;
+
+                window.PlanoPRO?.definirAtivo?.(false);
+                atualizarAbaAssinaturasConfig(false);
+
+                if (typeof mostrarAlerta === "function") {
+                    mostrarAlerta("Assinatura PRO cancelada com sucesso.", "sucesso");
+                }
+            });
+        }
+
+        const btnResetar = document.getElementById("btnResetarProTeste");
+        if (btnResetar && !btnResetar.dataset.boundPro) {
+            btnResetar.dataset.boundPro = "true";
+            btnResetar.addEventListener("click", function () {
+                window.PlanoPRO?.definirAtivo?.(false);
+                atualizarAbaAssinaturasConfig(false);
+            });
+        }
+    }
+
+    iniciarAbaAssinaturasConfig();
+
+    window.addEventListener("pageshow", function () {
+        atualizarAbaAssinaturasConfig(false);
+    });
+
+    document.addEventListener("planoProAlterado", function () {
+        atualizarAbaAssinaturasConfig(false);
+    });
 
     // =====================================================
     // INICIALIZAÇÃO

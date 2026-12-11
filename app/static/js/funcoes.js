@@ -140,8 +140,7 @@ function confirmarAcao(mensagem, titulo = "Confirmação") {
         const modalEl = document.getElementById("modalConfirmacaoGlobal");
 
         if (!modalEl) {
-            const resposta = confirm(mensagem);
-            resolve(resposta);
+            resolve(confirm(mensagem));
             return;
         }
 
@@ -154,20 +153,21 @@ function confirmarAcao(mensagem, titulo = "Confirmação") {
         if (mensagemEl) mensagemEl.textContent = mensagem;
 
         const modalInstancia = bootstrap.Modal.getOrCreateInstance(modalEl);
+        let resolvido = false;
 
-        const handleSim = () => {
+        const finalizar = (valor) => {
+            if (resolvido) return;
+            resolvido = true;
             limparEventos();
             modalInstancia.hide();
-            resolve(true);
+            resolve(valor);
         };
 
-        const handleNao = () => {
-            limparEventos();
-            modalInstancia.hide();
-            resolve(false);
-        };
-
+        const handleSim = () => finalizar(true);
+        const handleNao = () => finalizar(false);
         const handleDismiss = () => {
+            if (resolvido) return;
+            resolvido = true;
             limparEventos();
             resolve(false);
         };

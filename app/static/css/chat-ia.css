@@ -6,32 +6,20 @@
     position: fixed;
     right: 25px;
     bottom: 25px;
-
     width: 58px;
     height: 58px;
-
     border: none;
     border-radius: 50%;
-
     background: #141b27;
     color: #cecfd2;
-
     font-size: 22px;
     cursor: pointer;
-
-    box-shadow:
-        0 5px 20px rgba(0, 0, 0, 0.25);
-
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.25);
     z-index: 9999;
-
-    transition:
-        transform 0.25s ease,
-        box-shadow 0.25s ease;
-
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
     /* Pulso contínuo */
     animation: pulsar-chat 2.5s infinite;
 }
-
 
 /* =====================================================
    HOVER DO BOTÃO
@@ -39,22 +27,18 @@
 
 .btn-chat-ia:hover {
     transform: scale(1.08);
-
     box-shadow:
         0 8px 25px rgba(0, 0, 0, 0.35),
         0 0 0 5px rgba(37, 99, 235, 0.15);
-
     /* Para o pulso enquanto estiver sobre o botão */
     animation-play-state: paused;
 }
-
 
 /* =====================================================
    PULSO DO BOTÃO
 ===================================================== */
 
 @keyframes pulsar-chat {
-
     0% {
         box-shadow:
             0 5px 20px rgba(0, 0, 0, 0.25),
@@ -74,7 +58,6 @@
     }
 }
 
-
 /* =====================================================
    CLIQUE
 ===================================================== */
@@ -82,7 +65,6 @@
 .btn-chat-ia:active {
     transform: scale(0.88);
 }
-
 
 /* =====================================================
    ANIMAÇÃO AO ABRIR
@@ -92,9 +74,7 @@
     animation: abrir-chat-botao 0.45s ease;
 }
 
-
 @keyframes abrir-chat-botao {
-
     0% {
         transform: scale(1);
     }
@@ -116,52 +96,34 @@
     }
 }
 
-
 /* =====================================================
    JANELA DO CHAT
 ===================================================== */
-
 .chat-ia {
     position: fixed;
-
     right: 25px;
     bottom: 95px;
-
     width: 380px;
     height: 550px;
-
     background: #111827;
-
     border-radius: 16px;
-
-    box-shadow:
-        0 10px 40px rgba(0, 0, 0, 0.25);
-
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
     /* Mantém o elemento na tela para permitir animação */
     display: flex;
     flex-direction: column;
-
     overflow: hidden;
-
     z-index: 9999;
-
     /* Estado fechado */
     opacity: 0;
     visibility: hidden;
-
-    transform:
-        translateY(20px)
-        scale(0.92);
-
+    transform: translateY(20px) scale(0.92);
     transform-origin: bottom right;
-
     /* Animação */
     transition:
         opacity 0.25s ease,
         transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.35s ease;
 }
-
 
 /* =====================================================
    CHAT ABERTO
@@ -170,12 +132,8 @@
 .chat-ia.aberto {
     opacity: 1;
     visibility: visible;
-
-    transform:
-        translateY(0)
-        scale(1);
+    transform: translateY(0) scale(1);
 }
-
 
 /* =====================================================
    HEADER
@@ -183,81 +141,40 @@
 
 .chat-ia-header {
     height: 70px;
-
     padding: 12px 15px;
-
     background: #2563eb;
-
     color: #cecfd2;
-
     display: flex;
-
     align-items: center;
-
     justify-content: space-between;
 }
 
-
 .chat-ia-titulo {
     display: flex;
-
     align-items: center;
-
     gap: 10px;
 }
-
 
 .chat-ia-icone {
     width: 40px;
     height: 40px;
-
     border-radius: 50%;
-
     background: rgba(255, 255, 255, 0.2);
-
     display: flex;
-
     align-items: center;
-
     justify-content: center;
 }
-
 
 .chat-ia-titulo strong,
 .chat-ia-titulo small {
     display: block;
 }
 
-
 .chat-ia-titulo small {
     opacity: 0.8;
-
     margin-top: 2px;
 }
 
-
-.btn-fechar-chat-ia {
-    border: none;
-
-    background: transparent;
-
-    color: #cecfd2;
-
-    font-size: 22px;
-
-    cursor: pointer;
-
-    transition:
-        transform 0.2s ease,
-        opacity 0.2s ease;
-}
-
-
-.btn-fechar-chat-ia:hover {
-    transform: scale(1.15) rotate(90deg);
-
-    opacity: 0.8;
-}
 
 
 /* =====================================================
@@ -266,43 +183,29 @@
 
 .chat-ia-mensagens {
     flex: 1;
-
     padding: 15px;
-
     overflow-y: auto;
-
     display: flex;
-
     flex-direction: column;
-
     gap: 10px;
-
     background: #111827;
 }
-
 
 .mensagem-ia,
 .mensagem-usuario {
     max-width: 80%;
-
     padding: 10px 13px;
-
     border-radius: 12px;
-
     font-size: 14px;
-
     line-height: 1.4;
-
     animation: mensagem-aparecer 0.25s ease;
 }
-
 
 /* =====================================================
    ANIMAÇÃO DAS MENSAGENS
 ===================================================== */
 
 @keyframes mensagem-aparecer {
-
     from {
         opacity: 0;
         transform: translateY(8px);
@@ -314,26 +217,18 @@
     }
 }
 
-
 .mensagem-ia {
     align-self: flex-start;
-
     background: #1f2937;
-
     color: #cecfd2;
-
     border: 1px solid #374151;
 }
 
-
 .mensagem-usuario {
     align-self: flex-end;
-
     background: #2563eb;
-
     color: #cecfd2;
 }
-
 
 /* =====================================================
    INPUT
@@ -341,80 +236,48 @@
 
 .chat-ia-input {
     padding: 12px;
-
     border-top: 1px solid #374151;
-
     background: #111827;
-
     display: flex;
-
     gap: 8px;
 }
 
-
 .chat-ia-input input {
     flex: 1;
-
     height: 42px;
-
     border: 1px solid #374151;
-
     border-radius: 8px;
-
     padding: 0 12px;
-
     outline: none;
-
     background: #1f2937;
-
     color: #cecfd2;
-
-    transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-
 
 .chat-ia-input input::placeholder {
     color: #9ca3af;
 }
 
-
 .chat-ia-input input:focus {
     border-color: #7c3aed !important;
-
-    box-shadow:
-        0 0 0 3px rgba(124, 58, 237, 0.15) !important;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15) !important;
 }
-
 
 .chat-ia-input button {
     width: 42px;
-
     height: 42px;
-
     border: none;
-
     border-radius: 8px;
-
     background: #7c3aed;
-
     color: #cecfd2;
-
     cursor: pointer;
-
-    transition:
-        background 0.2s ease,
-        transform 0.2s ease;
+    transition: background 0.2s ease, transform 0.2s ease;
 }
-
 
 .chat-ia-input button:hover {
     background: #1d4ed8;
-
     transform: scale(1.05);
 }
-
 
 .chat-ia-input button:active {
     transform: scale(0.92);
@@ -423,6 +286,7 @@
 /* =====================================================
    AVALIAÇÃO DAS RESPOSTAS DO ASSISTENTE IA
 ===================================================== */
+
 .avaliacao-chat-ia {
     display: flex;
     align-items: center;
@@ -485,3 +349,101 @@
     line-height: 1.4;
 }
 
+.menu-anexo-chat-ia {
+    display: none;
+    position: absolute;
+    bottom: 48px;
+    left: 8px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px;
+    z-index: 9999;
+    min-width: 210px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    font-size: 12px;
+    color: #f8fafc;
+}
+
+.menu-anexo-chat-ia button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #f8fafc;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.menu-anexo-chat-ia button:hover {
+    background: #334155;
+}
+
+.icone-imagem {
+    color: #3b82f6;
+}
+
+.icone-video {
+    color: #7b61ff;
+}
+
+.icone-arquivo {
+    color: #22c55e;
+}
+
+/* =====================================================
+   BOTÃO LIMPAR CONVERSA E FECHAR CONVERSA — CABEÇALHO DO CHAT IA
+===================================================== */
+.btn-fechar-chat-ia {
+    border: none;
+    background: transparent;
+    color: #cecfd2;
+    font-size: 22px;
+    cursor: pointer;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    vertical-align: middle;
+}
+
+.btn-fechar-chat-ia:hover {
+    color: #f87171;
+    opacity: 0.8;
+}
+
+#btnLimparChatIA {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #cecfd2;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+#btnLimparChatIA:hover {
+    color: #f87171;
+    opacity: 0.8;
+}
+
+#btnLimparChatIA:active {
+    transform: scale(0.94);
+}
+
+#btnLimparChatIA:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+}

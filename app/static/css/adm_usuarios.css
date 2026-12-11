@@ -433,10 +433,10 @@
     background: rgba(168, 85, 247, .08);
 }
 
-.perfil-badge.visualizador {
-    color: #cbd5e1;
-    border-color: #475569;
-    background: rgba(100, 116, 139, .08);
+.perfil-badge.superusuario {
+    color: #f472b6;
+    border-color: #db2777;
+    background: rgba(219, 39, 119, .12);
 }
 
 
@@ -925,7 +925,7 @@ input.checkbox-usuario-tabela-adm[type="checkbox"]:checked::after {
     height: 42px;
     padding: 0 12px;
     color: #f3f4f6;
-    background: #171a21;
+    background: #0f172a;
     border: 1px solid #343a46;
     border-radius: 7px;
     outline: none;
@@ -945,7 +945,7 @@ input.checkbox-usuario-tabela-adm[type="checkbox"]:checked::after {
 
 .campo-editar-usuario select option {
     color: #f3f4f6;
-    background: #171a21;
+    background: #0f172a;
 }
 
 .campo-editar-usuario small {
@@ -1063,7 +1063,7 @@ input.checkbox-usuario-tabela-adm[type="checkbox"]:checked::after {
     width: 100%;
     padding-right: 42px;
     color: #9299a6;
-    background: #11141a;
+    background: #0f172a;
     border: 1px solid #343a46;
     cursor: not-allowed;
     opacity: 0.75;
@@ -1071,7 +1071,7 @@ input.checkbox-usuario-tabela-adm[type="checkbox"]:checked::after {
 
 .campo-pro-input input:disabled {
     color: #9299a6;
-    background: #11141a;
+    background: #0f172a;
     opacity: 0.75;
     cursor: not-allowed;
 }
@@ -1498,7 +1498,7 @@ input.checkbox-usuario-tabela-adm[type="checkbox"]:checked::after {
 #formEditarUsuario.sem-permissao-edicao
 .campo-editar-usuario input:disabled:not(#editarUsuario) {
     color: #9299a6 !important;
-    background: #111722 !important;
+    background: #0f172a !important;
     border-color: #293445 !important;
     cursor: not-allowed !important;
     opacity: 0.65;
@@ -1508,7 +1508,7 @@ input.checkbox-usuario-tabela-adm[type="checkbox"]:checked::after {
 #formEditarUsuario.sem-permissao-edicao
 .select-custom-trigger:disabled {
     color: #9299a6 !important;
-    background: #111722 !important;
+    background: #0f172a !important;
     border-color: #293445 !important;
     cursor: not-allowed !important;
     opacity: 0.65;

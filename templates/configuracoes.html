@@ -126,6 +126,11 @@
                         <i class="fa-solid fa-database"></i>
                         <span>Sistema</span>
                     </button>
+
+                    <button type="button" class="config-nav-item" data-section="assinaturas">
+                        <i class="fa-solid fa-crown"></i>
+                        <span>Assinaturas</span>
+                    </button>
                 </nav>
 
                 <div class="config-sidebar-footer">
@@ -846,96 +851,225 @@
                     </div>
 
                     <!-- MANUTENÇÃO -->
-<div class="config-card">
+                    <div class="config-card">
 
-    <div class="config-card-header">
-        <div>
-            <h3>Manutenção e dados</h3>
-            <p>Backup portável, restauração e registros de auditoria.</p>
-        </div>
+                        <div class="config-card-header">
+                            <div>
+                                <h3>Manutenção e dados</h3>
+                                <p>Backup portável, restauração e registros de auditoria.</p>
+                            </div>
 
-        <i class="fa-solid fa-screwdriver-wrench"></i>
-    </div>
+                            <i class="fa-solid fa-screwdriver-wrench"></i>
+                        </div>
 
-    {% if request.user.is_superuser %}
+                        {% if request.user.is_superuser %}
 
-        <div class="config-options">
+                            <div class="config-options">
 
-            <!-- BACKUP -->
-            <div class="config-option">
-                <div>
-                    <strong>Backup completo dos dados</strong>
-                    <small>
-                        Exporta todos os cadastros, produtos, clientes e configurações em arquivo JSON compactado.
-                    </small>
-                </div>
+                                <!-- BACKUP -->
+                                <div class="config-option">
+                                    <div>
+                                        <strong>Backup completo dos dados</strong>
+                                        <small>
+                                            Exporta todos os cadastros, produtos, clientes e configurações em arquivo JSON compactado.
+                                        </small>
+                                    </div>
 
-                <a href="{% url 'baixar_backup_sistema' %}"
-                   class="btn-manutencao btn-manutencao-primario"
-                   id="btnBaixarBackup">
-                    <i class="fa-solid fa-download"></i>
-                    Gerar Backup
-                </a>
-            </div>
+                                    <a href="{% url 'baixar_backup_sistema' %}"
+                                    class="btn-manutencao btn-manutencao-primario"
+                                    id="btnBaixarBackup">
+                                        <i class="fa-solid fa-download"></i>
+                                        Gerar Backup
+                                    </a>
+                                </div>
 
-            <!-- RESTAURAÇÃO -->
-            <div class="config-option">
-                <div>
-                    <strong>Restaurar backup</strong>
-                    <small>
-                        Importa dados a partir de um arquivo de backup gerado pelo sistema.
-                    </small>
-                </div>
+                                <!-- RESTAURAÇÃO -->
+                                <div class="config-option">
+                                    <div>
+                                        <strong>Restaurar backup</strong>
+                                        <small>
+                                            Importa dados a partir de um arquivo de backup gerado pelo sistema.
+                                        </small>
+                                    </div>
 
-                <button type="button"
-                        class="btn-manutencao btn-manutencao-alerta"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modalRestaurarBackup">
-                    <i class="fa-solid fa-upload"></i>
-                    Restaurar
-                </button>
-            </div>
+                                    <button type="button"
+                                            class="btn-manutencao btn-manutencao-alerta"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalRestaurarBackup">
+                                        <i class="fa-solid fa-upload"></i>
+                                        Restaurar
+                                    </button>
+                                </div>
 
-            <!-- LOGS -->
-            <div class="config-option">
-                <div>
-                    <strong>Logs e histórico do sistema</strong>
-                    <small>
-                        Consulte os eventos recentes registrados pela aplicação.
-                    </small>
-                </div>
+                                <!-- LOGS -->
+                                <div class="config-option">
+                                    <div>
+                                        <strong>Logs e histórico do sistema</strong>
+                                        <small>
+                                            Consulte os eventos recentes registrados pela aplicação.
+                                        </small>
+                                    </div>
 
-                <button type="button"
-                        id="btnAbrirLogsSistema"
-                        class="btn-manutencao btn-manutencao-secundario"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modalLogsSistema"
-                        data-url="{% url 'listar_logs_sistema' %}">
-                    <i class="fa-solid fa-list-check"></i>
-                    Ver Logs
-                </button>
-            </div>
+                                    <button type="button"
+                                            id="btnAbrirLogsSistema"
+                                            class="btn-manutencao btn-manutencao-secundario"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalLogsSistema"
+                                            data-url="{% url 'listar_logs_sistema' %}">
+                                        <i class="fa-solid fa-list-check"></i>
+                                        Ver Logs
+                                    </button>
+                                </div>
 
-        </div>
+                            </div>
 
-    {% else %}
+                        {% else %}
 
-        <div class="config-restricao">
-            <i class="fa-solid fa-lock"></i>
+                            <div class="config-restricao">
+                                <i class="fa-solid fa-lock"></i>
 
-            <div>
-                <strong>Acesso restrito ao superusuário</strong>
-                <p>
-                    As operações de backup, restauração e logs são exclusivas do superusuário da aplicação.
-                </p>
-            </div>
-        </div>
+                                <div>
+                                    <strong>Acesso restrito ao superusuário</strong>
+                                    <p>
+                                        As operações de backup, restauração e logs são exclusivas do superusuário da aplicação.
+                                    </p>
+                                </div>
+                            </div>
 
-    {% endif %}
+                        {% endif %}
 
-</div>
+                    </div>
 
                 </section>
+
+            <!-- =====================================
+                ASSINATURAS
+            ====================================== -->
+            <section class="config-section"
+                    id="section-assinaturas">
+
+                <div class="config-section-header">
+
+                    <div class="config-section-icone">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+
+                    <div>
+                        <h2>Assinaturas</h2>
+                        <p>Gerencie seu plano atual, status da assinatura e recursos liberados.</p>
+                    </div>
+
+                </div>
+
+                <div class="config-card">
+
+                    <div class="config-card-header">
+                        <div>
+                            <h3 id="tituloCardAssinatura">Plano PRO</h3>
+                            <p id="descricaoCardAssinatura">Acompanhe o estado da sua assinatura no sistema.</p>
+                        </div>
+
+                        <span class="config-recomendado" id="badgeStatusAssinatura">
+                            <i class="fa-solid fa-circle-dot"></i>
+                            <span>Verificando...</span>
+                        </span>
+                    </div>
+
+                    <div class="config-info-grid">
+
+                        <div class="config-info-item">
+                            <small>Plano</small>
+                            <strong>Assinatura PRO</strong>
+                        </div>
+
+                        <div class="config-info-item">
+                            <small>Valor de teste</small>
+                            <strong>R$ 0,10 / mês</strong>
+                        </div>
+
+                        <div class="config-info-item">
+                            <small>Situação atual</small>
+                            <strong id="textoSituacaoAssinatura">Pendente de ativação</strong>
+                        </div>
+
+                        <div class="config-info-item">
+                            <small>Recurso em destaque</small>
+                            <strong>Edição de @usuário e controles avançados</strong>
+                        </div>
+
+                    </div>
+
+                    <div class="config-options mt-3">
+
+                        <!-- GERENCIAR / ATIVAR PLANO -->
+                        <div class="config-option">
+                            <div>
+                                <strong>Gerenciar plano PRO</strong>
+                                <small>
+                                    Ative o plano em modo de teste ou abra os detalhes e opções da assinatura.
+                                </small>
+                            </div>
+
+                            <div class="config-assinatura-acoes">
+                                <button type="button"
+                                        class="btn-manutencao btn-manutencao-primario btn-assinatura-acao"
+                                        id="btnAbrirModalProConfig">
+                                    <i class="fa-solid fa-crown"></i>
+                                    <span id="labelBotaoAssinaturaConfig">Ativar plano PRO (teste)</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- CANCELAR ASSINATURA -->
+                        <div class="config-option" id="linhaCancelarAssinaturaPro">
+                            <div>
+                                <strong>Cancelar assinatura</strong>
+                                <small>
+                                    Encerra o plano PRO ativo e bloqueia novamente os recursos exclusivos do plano.
+                                </small>
+                            </div>
+
+                            <div class="config-assinatura-acoes">
+                                <button type="button"
+                                        class="btn-manutencao btn-manutencao-cancelar btn-assinatura-acao"
+                                        id="btnCancelarAssinaturaPro"
+                                        title="Cancelar assinatura PRO">
+                                    <i class="fa-solid fa-ban"></i>
+                                    Cancelar assinatura
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- RESETAR SIMULAÇÃO DE TESTE -->
+                        <div class="config-option" id="linhaResetarProTeste">
+                            <div>
+                                <strong>Resetar simulação de teste</strong>
+                                <small>
+                                    Restaura o estado inicial de demonstração para testar a ativação novamente.
+                                </small>
+                            </div>
+
+                            <div class="config-assinatura-acoes">
+                                <button type="button"
+                                        class="btn-manutencao btn-manutencao-secundario btn-assinatura-acao"
+                                        id="btnResetarProTeste"
+                                        title="Resetar simulação PRO para teste">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                    Resetar teste
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="config-info">
+                        <i class="fa-solid fa-circle-info"></i>
+                        Esta seção está preparada para receber a integração real de cobrança, renovação e gerenciamento de assinatura.
+                    </div>
+
+                </div>
+
+            </section>
 
                 <!-- =====================================
                      RODAPÉ

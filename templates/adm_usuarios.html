@@ -59,6 +59,16 @@
             </div>
         </div>
 
+        <!-- BLOQUEADOS -->
+        <div class="usuario-resumo-card">
+            <div class="resumo-icone laranja"><i class="fa-solid fa-user-lock"></i></div>
+            <div class="resumo-conteudo">
+                <span class="resumo-label">Usuários Bloqueados</span>
+                <strong>{{ usuarios_bloqueados|default:"0" }}</strong>
+                <small>Usuários Bloqueados</small>
+            </div>
+        </div>
+
         <!-- NOVOS -->
         <div class="usuario-resumo-card">
             <div class="resumo-icone roxo"><i class="fa-solid fa-user-plus"></i></div>
@@ -89,8 +99,7 @@
                     <option value="gerente" {% if perfil_selecionado == "gerente" %}selected{% endif %}>Gerente</option>
                     <option value="analista" {% if perfil_selecionado == "analista" %}selected{% endif %}>Analista</option>
                     <option value="assistente" {% if perfil_selecionado == "assistente" %}selected{% endif %}>Assistente</option>
-                    <option value="comum" {% if perfil_selecionado == "comum" %}selected{% endif %}>Usuário Comum</option>
-                    <option value="visualizador" {% if perfil_selecionado == "visualizador" %}selected{% endif %}>Visualizador</option>
+                    <option value="comum" {% if perfil_selecionado == "comum" %}selected{% endif %}>Usuário</option>
                 </select>
                 <button type="button" class="select-custom-trigger" aria-expanded="false">
                     <span>Todos os Perfis</span>
@@ -193,10 +202,9 @@
                     <div class="select-custom-wrapper" id="selectEditarPerfil">
                         <select id="editarPerfil" name="perfil" class="select-original-oculto" required>
                             <option value="administrador">Administrador</option>
-                            <option value="comum">Usuário Comum</option>
+                            <option value="comum">Usuário</option>
                             <option value="analista">Analista</option>
                             <option value="assistente">Assitente</option>
-                            <option value="visualizador">Visualizador</option>
                             <option value="gerente">Gerente</option>
                         </select>
                         <button type="button" class="select-custom-trigger" aria-expanded="false">

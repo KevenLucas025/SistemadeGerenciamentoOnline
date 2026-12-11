@@ -48,11 +48,11 @@
                     {% endif %}
                 </td>
 
-  
-         
                 <!-- PERFIL -->
                 <td>
-                    {% if usuario.perfil.acesso %}
+                    {% if usuario.is_superuser %}
+                        <span class="perfil-badge superusuario">Super Usuário</span>
+                    {% elif usuario.perfil.acesso %}
                         <span class="perfil-badge {{ usuario.perfil.acesso|slugify }}">
                             {{ usuario.perfil.acesso }}
                         </span>
@@ -61,17 +61,15 @@
                     {% endif %}
                 </td>
 
+
                 <!-- STATUS -->
                 <td>
-                    {% if usuario.perfil.status_conta == "ativo" %}
-                        <span class="status-ativo">Ativo</span>
-
-                    {% elif usuario.perfil.status_conta == "inativo" %}
-                        <span class="status-inativo">Inativo</span>
-
-                    {% elif usuario.perfil.status_conta == "bloqueado" %}
+                    {% if usuario.perfil.status_conta == "bloqueado" %}
                         <span class="status-bloqueado">Bloqueado</span>
-
+                    {% elif usuario.perfil.status_conta == "inativo" or not usuario.is_active %}
+                        <span class="status-inativo">Inativo</span>
+                    {% elif usuario.perfil.status_conta == "ativo" %}
+                        <span class="status-ativo">Ativo</span>
                     {% else %}
                         <span class="texto-sem-dado">Não informado</span>
                     {% endif %}

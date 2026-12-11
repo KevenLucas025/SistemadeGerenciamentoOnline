@@ -1,7 +1,6 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
-     // PESQUISA E TABELA
+    // PESQUISA E TABELA
     const campoBusca = document.getElementById("buscarUsuario");
     const tabelaContainer = document.getElementById("usuariosTabelaContainer");
     const campoStatus = document.getElementById("statusBusca");
@@ -39,9 +38,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const datasPersonalizadas = document.getElementById("datasPersonalizadas");
     const dataCadastroInicial = document.getElementById("dataCadastroInicial");
     const dataCadastroFinal = document.getElementById("dataCadastroFinal");
-
-
-
 
 
     if (!modal || !conteudo || !tabelaContainer) return;
@@ -389,9 +385,8 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-   
-        /* =========================================
-    FECHAR MODAL DE VISUALIZAÇÃO
+    /* =========================================
+       FECHAR MODAL DE VISUALIZAÇÃO
     ========================================= */
 
     function fechar() {
@@ -433,7 +428,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-        /* =========================================
+
+    /* =========================================
        EDITAR USUÁRIO
     ========================================= */
 
@@ -452,6 +448,47 @@ document.addEventListener("DOMContentLoaded", function () {
             )?.value;
         }
 
+        function sincronizarSelectCustomizado(selectId, valor) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+
+            if (valor !== undefined && valor !== null && valor !== "") {
+                select.value = valor;
+            }
+
+            // Notifica o script do select customizado caso ele escute 'change'
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+
+            const optionSelecionada = select.options[select.selectedIndex] || select.options[0];
+            const textoSelecionado = optionSelecionada
+                ? optionSelecionada.textContent.trim()
+                : "Ativo";
+
+            const wrapper = select.closest(".select-custom-wrapper");
+            if (!wrapper) return;
+
+            const triggerSpan = wrapper.querySelector(".select-custom-trigger span");
+            if (triggerSpan) {
+                triggerSpan.textContent = textoSelecionado;
+            }
+
+            wrapper.querySelectorAll(".select-custom-options > *").forEach((item) => {
+                const valorItem =
+                    item.getAttribute("data-value") ??
+                    item.getAttribute("data-valor") ??
+                    item.dataset.value ??
+                    item.dataset.valor ??
+                    "";
+
+                const ativo = valorItem
+                    ? valorItem === select.value
+                    : item.textContent.trim().toLowerCase() === textoSelecionado.toLowerCase();
+
+                item.classList.toggle("selecionado", ativo);
+                item.classList.toggle("active", ativo);
+            });
+        }
+
         function fecharEdicao() {
             modalEditar.classList.remove("ativo");
 
@@ -462,6 +499,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 ?.remove();
 
             formEditar.reset();
+            window.PlanoPRO?.aplicarNaTela();
+            sincronizarSelectCustomizado("editarPerfil", "");
+            sincronizarSelectCustomizado("editarStatus", "ativo");
 
             definirModoSomenteLeitura(false);
 
@@ -498,89 +538,99 @@ document.addEventListener("DOMContentLoaded", function () {
 
         async function abrirModalEdicao(url) {
 
-    // Restaurar o estado inicial
-    definirModoSomenteLeitura(false);
+            // Restaurar o estado inicial
+            definirModoSomenteLeitura(false);
 
-    urlEdicaoAtual = url;
+            urlEdicaoAtual = url;
 
-    criarBackdropEdicao();
+            criarBackdropEdicao();
 
-    modalEditar.classList.add("ativo");
-    document.body.style.overflow = "hidden";
+            modalEditar.classList.add("ativo");
+            document.body.style.overflow = "hidden";
 
-    mensagemEditar.textContent = "";
-    mensagemEditar.className = "mensagem-editar-usuario";
+            mensagemEditar.textContent = "";
+            mensagemEditar.className = "mensagem-editar-usuario";
 
-    btnSalvarEdicao.disabled = true;
-    btnSalvarEdicao.innerHTML = `
-        <i class="fa-solid fa-spinner fa-spin"></i>
-        Carregando...
-    `;
+            btnSalvarEdicao.disabled = true;
+            btnSalvarEdicao.innerHTML = `
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                Carregando...
+            `;
 
-    try {
+            try {
 
-        const resposta = await fetch(url, {
-            method: "GET",
-            headers: {
-                "X-Requested-With": "XMLHttpRequest"
+                const resposta = await fetch(url, {
+                    method: "GET",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                });
+
+                const resultado = await lerRespostaJSON(resposta);
+
+                // SEM PERMISSÃO
+                if (resposta.status === 403) {
+
+                    definirModoSomenteLeitura(true);
+
+                    mensagemEditar.textContent =
+                        resultado.mensagem ||
+                        "Você não tem permissão para editar usuários.";
+
+                    mensagemEditar.className =
+                        "mensagem-editar-usuario erro";
+
+                    return;
+                }
+
+                if (!resposta.ok || !resultado.sucesso) {
+                    throw new Error(
+                        resultado.mensagem ||
+                        "Não foi possível carregar os dados."
+                    );
+                }
+
+                // PREENCHER CAMPOS
+                const usuario = resultado.usuario;
+
+                const statusReal =
+                    usuario.status === "bloqueado"
+                        ? "bloqueado"
+                        : (usuario.status === "inativo" || usuario.is_active === false)
+                            ? "inativo"
+                            : (usuario.status || "ativo");
+
+                document.getElementById("editarUsuarioId").value = usuario.id;
+                document.getElementById("editarUsuario").value = usuario.username;
+                document.getElementById("editarNome").value = usuario.nome;
+                document.getElementById("editarEmail").value = usuario.email;
+
+                window.PlanoPRO?.aplicarNaTela();
+
+                sincronizarSelectCustomizado("editarPerfil", usuario.perfil);
+                sincronizarSelectCustomizado("editarStatus", statusReal);
+
+            } catch (erro) {
+
+                mensagemEditar.textContent = erro.message;
+                mensagemEditar.className = "mensagem-editar-usuario erro";
+
+                console.error("Erro ao carregar usuário:", erro);
+
+            } finally {
+
+                // Não habilitar o botão se o formulário estiver bloqueado
+                if (!formEditar.classList.contains("sem-permissao-edicao")) {
+                    btnSalvarEdicao.disabled = false;
+                }
+
+                btnSalvarEdicao.innerHTML = `
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    Salvar alterações
+                `;
+
             }
-        });
-
-        const resultado = await lerRespostaJSON(resposta);
-
-        // SEM PERMISSÃO
-        if (resposta.status === 403) {
-
-            definirModoSomenteLeitura(true);
-
-            mensagemEditar.textContent =
-                resultado.mensagem ||
-                "Você não tem permissão para editar usuários.";
-
-            mensagemEditar.className =
-                "mensagem-editar-usuario erro";
-
-            return;
         }
-
-        if (!resposta.ok || !resultado.sucesso) {
-            throw new Error(
-                resultado.mensagem ||
-                "Não foi possível carregar os dados."
-            );
-        }
-
-        // PREENCHER CAMPOS
-        const usuario = resultado.usuario;
-
-        document.getElementById("editarUsuarioId").value = usuario.id;
-        document.getElementById("editarUsuario").value = usuario.username;
-        document.getElementById("editarNome").value = usuario.nome;
-        document.getElementById("editarEmail").value = usuario.email;
-        document.getElementById("editarPerfil").value = usuario.perfil;
-        document.getElementById("editarStatus").value = usuario.status;
-
-    } catch (erro) {
-
-        mensagemEditar.textContent = erro.message;
-        mensagemEditar.className = "mensagem-editar-usuario erro";
-
-        console.error("Erro ao carregar usuário:", erro);
-
-    } finally {
-
-        // Não habilitar o botão se o formulário estiver bloqueado
-        if (!formEditar.classList.contains("sem-permissao-edicao")) {
-            btnSalvarEdicao.disabled = false;
-        }
-
-        btnSalvarEdicao.innerHTML = `
-            <i class="fa-solid fa-floppy-disk"></i>
-            Salvar alterações
-        `;
-
-    }
-}
 
         // IDENTIFICAR BOTÃO EDITAR
         tabelaContainer.addEventListener("click", function (event) {
@@ -619,20 +669,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
             try {
 
+                const formData = new FormData(formEditar);
+                const inputUsername = document.getElementById("editarUsuario");
+                const usernameLiberado = Boolean(
+                    inputUsername && !inputUsername.disabled && !inputUsername.readOnly
+                );
+
+                if (usernameLiberado) {
+                    formData.set("username", inputUsername.value.trim());
+                }
+
                 const resposta = await fetch(urlEdicaoAtual, {
                     method: "POST",
                     headers: {
                         "X-Requested-With": "XMLHttpRequest",
                         "X-CSRFToken": obterCSRFToken()
                     },
-                    body: new FormData(formEditar)
+                    body: formData
                 });
 
                 const resultado = await lerRespostaJSON(resposta);
 
                 if (!resposta.ok || !resultado.sucesso) {
                     throw new Error(
-                        resultado.mensagem || "Não foi possível atualizar o usuário."
+                        resultado.mensagem || "Não foi possível salvar as alterações."
                     );
                 }
 
@@ -661,18 +721,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
             } catch (erro) {
 
-                mensagemEditar.textContent = erro.message;
+                mensagemEditar.textContent = erro.message || "Erro ao salvar alterações.";
                 mensagemEditar.classList.add("erro");
 
                 console.error("Erro ao editar usuário:", erro);
-
-            } finally {
-
-                btnSalvarEdicao.disabled = false;
-                btnSalvarEdicao.innerHTML = `
-                    <i class="fa-solid fa-floppy-disk"></i>
-                    Salvar alterações
-                `;
 
             }
 
@@ -680,23 +732,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // FECHAR MODAL
         fecharModalEditar.addEventListener("click", fecharEdicao);
-            btnCancelarEdicao.addEventListener("click", fecharEdicao);
+        btnCancelarEdicao.addEventListener("click", fecharEdicao);
 
-            modalEditar.addEventListener("click", function (event) {
+        modalEditar.addEventListener("click", function (event) {
 
-                if (event.target === modalEditar) {
-                    fecharEdicao();
-                }
+            if (event.target === modalEditar) {
+                fecharEdicao();
+            }
 
-            });
+        });
 
-        } else {
+    } else {
 
-            console.warn(
-                "Modal de edição: um ou mais elementos HTML não foram encontrados."
-            );
+        console.warn(
+            "Modal de edição: um ou mais elementos HTML não foram encontrados."
+        );
 
-        }
+    }
 
     // FILTRO DE PERFIL
     const filtroPerfil = document.getElementById("filtroPerfil");
@@ -760,82 +812,82 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function abrirModalFiltros() {
-    if (!modalFiltros) return;
+        if (!modalFiltros) return;
 
-    modalFiltros.classList.add("ativo");
-    document.body.style.overflow = "hidden";
-}
+        modalFiltros.classList.add("ativo");
+        document.body.style.overflow = "hidden";
+    }
 
-function fecharModalFiltros() {
-    if (!modalFiltros) return;
+    function fecharModalFiltros() {
+        if (!modalFiltros) return;
 
-    modalFiltros.classList.remove("ativo");
-    document.body.style.overflow = "";
-}
+        modalFiltros.classList.remove("ativo");
+        document.body.style.overflow = "";
+    }
 
-if (abrirFiltros) {
-    abrirFiltros.addEventListener("click", abrirModalFiltros);
-}
+    if (abrirFiltros) {
+        abrirFiltros.addEventListener("click", abrirModalFiltros);
+    }
 
-if (fecharFiltros) {
-    fecharFiltros.addEventListener("click", fecharModalFiltros);
-}
+    if (fecharFiltros) {
+        fecharFiltros.addEventListener("click", fecharModalFiltros);
+    }
 
-if (cancelarFiltros) {
-    cancelarFiltros.addEventListener("click", fecharModalFiltros);
-}
+    if (cancelarFiltros) {
+        cancelarFiltros.addEventListener("click", fecharModalFiltros);
+    }
 
-if (modalFiltros) {
-    modalFiltros.addEventListener("click", function (event) {
-        if (event.target === modalFiltros) {
+    if (modalFiltros) {
+        modalFiltros.addEventListener("click", function (event) {
+            if (event.target === modalFiltros) {
+                fecharModalFiltros();
+            }
+        });
+    }
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
             fecharModalFiltros();
         }
     });
-}
 
-document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") {
-        fecharModalFiltros();
-    }
-});
-
-// EXIBIR DATAS PERSONALIZADAS
-if (filtroPeriodoCadastro && datasPersonalizadas) {
-    filtroPeriodoCadastro.addEventListener("change", function () {
-        datasPersonalizadas.hidden = this.value !== "personalizado";
-    });
-}
-
-// CARREGAR FILTROS DA URL
-function carregarFiltrosAvancados() {
-    const parametros = new URLSearchParams(window.location.search);
-
-    if (filtroPeriodoCadastro) {
-        filtroPeriodoCadastro.value = parametros.get("periodo_cadastro") || "";
+    // EXIBIR DATAS PERSONALIZADAS
+    if (filtroPeriodoCadastro && datasPersonalizadas) {
+        filtroPeriodoCadastro.addEventListener("change", function () {
+            datasPersonalizadas.hidden = this.value !== "personalizado";
+        });
     }
 
-    if (filtroUltimoAcesso) {
-        filtroUltimoAcesso.value = parametros.get("ultimo_acesso") || "";
-    }
+    // CARREGAR FILTROS DA URL
+    function carregarFiltrosAvancados() {
+        const parametros = new URLSearchParams(window.location.search);
 
-    if (filtroStatusAvancado) {
-        filtroStatusAvancado.value = parametros.get("status") || "";
-    }
+        if (filtroPeriodoCadastro) {
+            filtroPeriodoCadastro.value = parametros.get("periodo_cadastro") || "";
+        }
 
-    if (dataCadastroInicial) {
-        dataCadastroInicial.value = parametros.get("data_inicial") || "";
-    }
+        if (filtroUltimoAcesso) {
+            filtroUltimoAcesso.value = parametros.get("ultimo_acesso") || "";
+        }
 
-    if (dataCadastroFinal) {
-        dataCadastroFinal.value = parametros.get("data_final") || "";
-    }
+        if (filtroStatusAvancado) {
+            filtroStatusAvancado.value = parametros.get("status") || "";
+        }
 
-    if (datasPersonalizadas) {
-        datasPersonalizadas.hidden =
-            !filtroPeriodoCadastro ||
-            filtroPeriodoCadastro.value !== "personalizado";
+        if (dataCadastroInicial) {
+            dataCadastroInicial.value = parametros.get("data_inicial") || "";
+        }
+
+        if (dataCadastroFinal) {
+            dataCadastroFinal.value = parametros.get("data_final") || "";
+        }
+
+        if (datasPersonalizadas) {
+            datasPersonalizadas.hidden =
+                !filtroPeriodoCadastro ||
+                filtroPeriodoCadastro.value !== "personalizado";
+        }
     }
-}
 
     carregarFiltrosAvancados();
 
@@ -967,44 +1019,46 @@ function carregarFiltrosAvancados() {
     }
 
     function definirModoSomenteLeitura(bloquear) {
-    if (!formEditar) return;
+        if (!formEditar) return;
 
-    // Bloquear campos editáveis, preservando o campo PRO
-    const campos = formEditar.querySelectorAll(
-        "input:not([type='hidden']):not(#editarUsuario), select, textarea"
-    );
+        // Bloquear campos editáveis, preservando o campo PRO
+        const campos = formEditar.querySelectorAll(
+            "input:not([type='hidden']):not(#editarUsuario), select, textarea"
+        );
 
-    campos.forEach(campo => {
-        campo.disabled = bloquear;
-    });
-
-    // Bloquear selects personalizados
-    const botoesSelect = formEditar.querySelectorAll(
-        ".select-custom-trigger"
-    );
-
-    botoesSelect.forEach(botao => {
-        botao.disabled = bloquear;
-        botao.setAttribute("aria-disabled", String(bloquear));
-    });
-
-    // Fechar opções abertas
-    if (bloquear) {
-        formEditar.querySelectorAll(
-            ".select-custom-wrapper"
-        ).forEach(wrapper => {
-            wrapper.classList.remove("aberto");
+        campos.forEach(campo => {
+            campo.disabled = bloquear;
         });
+
+        // Bloquear selects personalizados
+        const botoesSelect = formEditar.querySelectorAll(
+            ".select-custom-trigger"
+        );
+
+        botoesSelect.forEach(botao => {
+            botao.disabled = bloquear;
+            botao.setAttribute("aria-disabled", String(bloquear));
+        });
+
+        // Fechar opções abertas
+        if (bloquear) {
+            formEditar.querySelectorAll(
+                ".select-custom-wrapper"
+            ).forEach(wrapper => {
+                wrapper.classList.remove("aberto");
+            });
+        }
+
+        // Bloquear botão salvar
+        btnSalvarEdicao.disabled = bloquear;
+
+        // Classe para estilização
+        formEditar.classList.toggle(
+            "sem-permissao-edicao",
+            bloquear
+        );
+
+        window.PlanoPRO?.aplicarNaTela();
     }
-
-    // Bloquear botão salvar
-    btnSalvarEdicao.disabled = bloquear;
-
-    // Classe para estilização
-    formEditar.classList.toggle(
-        "sem-permissao-edicao",
-        bloquear
-    );
-}
 
 });

@@ -458,11 +458,6 @@
     background: rgba(168, 85, 247, .08);
 }
 
-.perfil-badge.visualizador {
-    color: #cbd5e1;
-    border-color: #475569;
-    background: rgba(100, 116, 139, .08);
-}
 
 
 /* =========================================================
@@ -592,4 +587,10 @@
 .paginacao span {
     padding: 0 5px;
     color: #475569;
+}
+
+.campo-editar-usuario.campo-pro-desbloqueado .campo-pro-input,
+.campo-editar-usuario.campo-pro-desbloqueado input:not(:disabled),
+#editarUsuario:not([disabled]):not([readonly]) {
+    cursor: text !important;
 }

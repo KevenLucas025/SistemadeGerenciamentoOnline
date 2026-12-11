@@ -1,4 +1,3 @@
-
 function abrirMenuUsuario() {
     const menu = document.getElementById("menuUsuarioDropdown");
 
@@ -44,6 +43,146 @@ function getCSRFToken() {
 
     return "";
 }
+
+
+// =========================
+// CONTROLE DO PLANO PRO
+// =========================
+
+window.PlanoPRO = (function () {
+    const CHAVE_STORAGE = "sigo_plano_pro_ativo";
+
+    function isAtivo() {
+        return localStorage.getItem(CHAVE_STORAGE) === "true";
+    }
+
+    function definirAtivo(ativo) {
+        localStorage.setItem(CHAVE_STORAGE, ativo ? "true" : "false");
+        document.dispatchEvent(
+            new CustomEvent("planoProAlterado", {
+                detail: { ativo: Boolean(ativo) }
+            })
+        );
+        aplicarNaTela();
+    }
+
+    function aplicarNaTela() {
+        const ativo = isAtivo();
+
+        // Oculta ou exibe o card de upgrade PRO na sidebar conforme o estado da assinatura
+        const upgradeContainer = document.querySelector(".sidebar-upgrade-container");
+        const badgeSidebar = document.querySelector(".sidebar-upgrade-badge");
+        const tituloSidebar = document.querySelector(".sidebar-upgrade h6");
+        const botaoSidebar = document.getElementById("btnAbrirModalPro");
+
+        if (upgradeContainer) {
+            upgradeContainer.style.display = ativo ? "none" : "";
+        }
+
+        if (!ativo) {
+            if (badgeSidebar) {
+                badgeSidebar.textContent = "PRO";
+            }
+            if (tituloSidebar) {
+                tituloSidebar.textContent = "Desbloqueie todo o potencial";
+            }
+            if (botaoSidebar) {
+                botaoSidebar.innerHTML = 'Conhecer planos <i class="fa-solid fa-arrow-right"></i>';
+            }
+        }
+
+        // Atualiza elementos internos do modal PRO conforme estado ativo/inativo
+        const modalPro = document.getElementById("modalPlanoPro");
+        const textoSeloModal = document.getElementById("textoSeloModalPro");
+        const tituloModal = document.getElementById("tituloModalPro");
+        const statusPlanoModal = document.getElementById("statusPlanoModalPro");
+        const btnSimularModal = document.getElementById("btnSimularAssinaturaPro");
+        const avisoModal = document.getElementById("avisoTestePro");
+
+        if (modalPro) {
+            modalPro.classList.toggle("modal-pro-ativo", ativo);
+        }
+        if (textoSeloModal) {
+            textoSeloModal.textContent = ativo ? "PLANO JÁ ATIVO" : "PLANO PRO";
+        }
+        if (tituloModal) {
+            tituloModal.textContent = ativo
+                ? "Seu plano PRO está ativo"
+                : "Eleve o nível do seu gerenciamento";
+        }
+        if (statusPlanoModal) {
+            statusPlanoModal.textContent = ativo
+                ? "Status: Plano já ativo (modo teste)"
+                : "Status: Disponível para ativação";
+        }
+        if (btnSimularModal) {
+            btnSimularModal.innerHTML = ativo
+                ? '<i class="fa-solid fa-sliders"></i> Gerenciar assinatura'
+                : '<i class="fa-solid fa-bolt"></i> Ativar plano PRO (teste)';
+        }
+        if (avisoModal && ativo) {
+            avisoModal.textContent =
+                "Plano já ativo: os recursos PRO estão liberados. A gestão completa de assinatura e cobrança será conectada na próxima etapa.";
+        }
+
+        // Atualiza campo "Usuário" (#editarUsuario) no modal de edição
+        const inputUsuario = document.getElementById("editarUsuario");
+        const campoWrapper = inputUsuario?.closest(".campo-editar-usuario");
+        const campoInputBox = inputUsuario?.closest(".campo-pro-input");
+        const badgePro = campoWrapper?.querySelector(".badge-pro");
+        const iconeCadeado = campoWrapper?.querySelector(".icone-cadeado-pro");
+        const avisoPro = campoWrapper?.querySelector(".campo-pro-aviso");
+        const formSemPermissao = document
+            .getElementById("formEditarUsuario")
+            ?.classList.contains("sem-permissao-edicao");
+
+        const podeEditarUsuario = Boolean(ativo && !formSemPermissao);
+
+        if (campoWrapper) {
+            campoWrapper.classList.toggle("campo-pro-bloqueado", !ativo);
+            campoWrapper.classList.toggle("campo-pro-desbloqueado", ativo);
+        }
+
+        if (campoInputBox) {
+            campoInputBox.classList.toggle("campo-pro-input-bloqueado", !podeEditarUsuario);
+            campoInputBox.classList.toggle("campo-pro-input-liberado", podeEditarUsuario);
+        }
+
+        if (inputUsuario) {
+            if (podeEditarUsuario) {
+                inputUsuario.removeAttribute("readonly");
+                inputUsuario.removeAttribute("disabled");
+                inputUsuario.readOnly = false;
+                inputUsuario.disabled = false;
+                inputUsuario.style.cursor = "text";
+            } else {
+                inputUsuario.readOnly = true;
+                inputUsuario.disabled = true;
+                inputUsuario.style.cursor = "not-allowed";
+            }
+        }
+
+        if (badgePro) {
+            badgePro.style.display = ativo ? "none" : "";
+        }
+
+        if (iconeCadeado) {
+            iconeCadeado.style.display = ativo ? "none" : "";
+        }
+
+        if (avisoPro) {
+            avisoPro.style.display = ativo ? "none" : "";
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", aplicarNaTela);
+
+    return {
+        isAtivo,
+        definirAtivo,
+        aplicarNaTela
+    };
+})();
 
 
 // =========================
@@ -231,6 +370,75 @@ document.addEventListener("DOMContentLoaded", () => {
 
         });
 
+    });
+
+    const btnAbrir = document.getElementById("btnAbrirModalPro");
+    const modal = document.getElementById("modalPlanoPro");
+    const btnFechar = document.getElementById("fecharModalPro");
+    const btnCancelar = document.getElementById("btnCancelarModalPro");
+    const btnSimular = document.getElementById("btnSimularAssinaturaPro");
+    const aviso = document.getElementById("avisoTestePro");
+
+    window.PlanoPRO.aplicarNaTela();
+
+    if (!btnAbrir || !modal) return;
+
+    function abrirModalPro() {
+        window.PlanoPRO.aplicarNaTela();
+        modal.classList.add("ativo");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+    }
+
+    function fecharModalPro() {
+        modal.classList.remove("ativo");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+    }
+
+    btnAbrir.addEventListener("click", function (event) {
+        event.preventDefault();
+        abrirModalPro();
+    });
+
+    btnFechar?.addEventListener("click", fecharModalPro);
+    btnCancelar?.addEventListener("click", fecharModalPro);
+
+    modal.addEventListener("click", function (event) {
+        if (event.target === modal) {
+            fecharModalPro();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && modal.classList.contains("ativo")) {
+            fecharModalPro();
+        }
+    });
+
+    btnSimular?.addEventListener("click", function () {
+        if (window.PlanoPRO.isAtivo()) {
+            fecharModalPro();
+            window.location.href = "/configuracoes/?aba=assinaturas";
+            return;
+        }
+
+        btnSimular.disabled = true;
+        btnSimular.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Aprovando assinatura...';
+
+        setTimeout(function () {
+            window.PlanoPRO.definirAtivo(true);
+
+            if (aviso) {
+                aviso.textContent =
+                    "Plano PRO aprovado em modo de teste! O campo @usuário agora está desbloqueado na edição rápida.";
+            }
+
+            btnSimular.disabled = false;
+            btnSimular.innerHTML = '<i class="fa-solid fa-sliders"></i> Gerenciar assinatura';
+
+            setTimeout(fecharModalPro, 600);
+        }, 500);
     });
 
 });

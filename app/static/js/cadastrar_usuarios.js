@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", function () {
     console.log(
         "Preferências Confirmar Exclusão:",
         confirmarExclusaoAtiva
-    )
+    );
 
     /* =========================================
        ELEMENTOS E INSTÂNCIA DO BOOTSTRAP
@@ -46,6 +46,7 @@ document.addEventListener("DOMContentLoaded", function () {
     ========================================= */
     const campoNome = document.getElementById("usuarioNome");
     const campoUsername = document.getElementById("usuarioUsername");
+    const avisoProUsernameEdicao = document.getElementById("avisoProUsernameEdicao");
     const campoSenha = document.getElementById("usuarioSenha");
     const campoSenhaConfirmacao = document.getElementById("usuarioSenhaConfirmacao");
     const containerCamposSenha = document.getElementById("containerCamposSenha");
@@ -72,6 +73,54 @@ document.addEventListener("DOMContentLoaded", function () {
     const uploadBox = document.getElementById("uploadBoxCadastrarUsuarios");
     const imgPreview = document.getElementById("img-preview");
     const previewEmpty = document.querySelector(".preview-empty-cadastrar-usuarios");
+
+    /* =========================================
+       REGRA DO PLANO PRO PARA @USUÁRIO NA EDIÇÃO
+    ========================================= */
+    function planoProEstaAtivo() {
+        if (window.PlanoPRO && typeof window.PlanoPRO.isAtivo === "function") {
+            return Boolean(window.PlanoPRO.isAtivo());
+        }
+        return localStorage.getItem("sigo_plano_pro_ativo") === "true";
+    }
+
+    function sincronizarRegraUsernameEdicao(emEdicao = Boolean(usuarioEmEdicao)) {
+        if (!campoUsername) return;
+
+        const proAtivo = planoProEstaAtivo();
+        const bloquearUsername = Boolean(emEdicao && !proAtivo);
+
+        const containerUsername = document.getElementById("containerCampoUsername");
+        const boxInputUsername = document.getElementById("boxInputUsernamePro");
+        const badgePro = document.getElementById("badgeProUsernameEdicao");
+        const iconeCadeado = document.getElementById("iconeCadeadoUsernameEdicao");
+        const avisoPro = document.getElementById("avisoProUsernameEdicao");
+
+        campoUsername.disabled = bloquearUsername;
+        campoUsername.readOnly = bloquearUsername;
+
+        if (containerUsername) {
+            containerUsername.classList.toggle("campo-pro-bloqueado", bloquearUsername);
+            containerUsername.classList.toggle("campo-pro-desbloqueado", !bloquearUsername);
+        }
+
+        if (boxInputUsername) {
+            boxInputUsername.classList.toggle("campo-pro-input-bloqueado", bloquearUsername);
+            boxInputUsername.classList.toggle("campo-pro-input-liberado", !bloquearUsername);
+        }
+
+        if (badgePro) {
+            badgePro.style.setProperty("display", bloquearUsername ? "inline-flex" : "none", "important");
+        }
+
+        if (iconeCadeado) {
+            iconeCadeado.style.setProperty("display", bloquearUsername ? "inline-block" : "none", "important");
+        }
+
+        if (avisoPro) {
+            avisoPro.style.setProperty("display", bloquearUsername ? "flex" : "none", "important");
+        }
+    }
 
     /* =========================================
        FUNÇÃO DE ALTERNÂNCIA DE SENHA
@@ -280,7 +329,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    
+
     /* =========================================
        SELEÇÃO DAS LINHAS E CHECKBOX MASTER
     ========================================= */
@@ -390,7 +439,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     /* =======================================================
-1. CARREGAR DADOS DO MODAL PARA O FORMULÁRIO (VIA API)
+       1. CARREGAR DADOS DO MODAL PARA O FORMULÁRIO (VIA API)
     ======================================================= */
     if (btnAtualizarUsuarioModal) {
         btnAtualizarUsuarioModal.addEventListener("click", async function () {
@@ -475,7 +524,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-2. REQUISIÇÃO DE ATUALIZAÇÃO NO BANCO
+       2. REQUISIÇÃO DE ATUALIZAÇÃO NO BANCO
     ========================================= */
     if (btnAtualizar) {
         btnAtualizar.addEventListener("click", async function () {
@@ -497,9 +546,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            const proAtivo = planoProEstaAtivo();
+            const usernameEnviado = proAtivo
+                ? (campoUsername?.value.trim() || "")
+                : (dadosOriginais.username || campoUsername?.value.trim() || "");
+
             const dados = new FormData();
             dados.append("nome", campoNome?.value.trim() || "");
-            dados.append("username", campoUsername?.value.trim() || "");
+            dados.append("username", usernameEnviado);
+            dados.append("plano_pro_ativo", proAtivo ? "true" : "false");
             dados.append("cep", campoCep?.value.trim() || "");
             dados.append("endereco", campoEndereco?.value.trim() || "");
             dados.append("numero", campoNumero?.value.trim() || "");
@@ -637,6 +692,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         alternarVisibilidadeSenha(false);
+        sincronizarRegraUsernameEdicao(false);
     }
 
     /* =========================================
@@ -817,6 +873,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         limparCamposUsuario();
         alternarVisibilidadeSenha(false);
+        sincronizarRegraUsernameEdicao(false);
 
         if (btnSairEdicao) {
             btnSairEdicao.disabled = true;
@@ -858,6 +915,8 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         campoUsername.addEventListener("blur", async function () {
+            if (this.disabled || this.readOnly) return;
+
             const username = this.value.trim();
 
             if (!username) return;
@@ -929,7 +988,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-    QUANTIDADE DE USUÁRIOS PARA EXCLUSÃO
+       QUANTIDADE DE USUÁRIOS PARA EXCLUSÃO
     ========================================= */
 
     const qtdUsuariosApagarModal = document.getElementById(
@@ -949,7 +1008,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-    FUNÇÃO DE EXCLUSÃO DOS USUÁRIOS
+       FUNÇÃO DE EXCLUSÃO DOS USUÁRIOS
     ========================================= */
 
     const btnApagarUsuarioModal = document.getElementById("btnApagarUsuarioModal");
@@ -1093,8 +1152,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-    APAGAR USUÁRIOS SELECIONADOS
-    LÓGICA CUSTOM BACKDROP E PREFERÊNCIA
+       APAGAR USUÁRIOS SELECIONADOS
+       LÓGICA CUSTOM BACKDROP E PREFERÊNCIA
     ========================================= */
 
     if (btnApagarUsuarioModal) {
@@ -1142,7 +1201,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-    CONFIRMAR EXCLUSÃO DOS USUÁRIOS (VIA MODAL)
+       CONFIRMAR EXCLUSÃO DOS USUÁRIOS (VIA MODAL)
     ========================================= */
 
     if (btnConfirmarApagar) {
@@ -1150,7 +1209,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-    REMOVER BACKDROP AO FECHAR O MODAL
+       REMOVER BACKDROP AO FECHAR O MODAL
     ========================================= */
 
     const modalApagarUsuarioElemento = document.getElementById(
@@ -1743,7 +1802,10 @@ document.addEventListener("DOMContentLoaded", function () {
             // 5. Oculta os campos de senha e exibe o aviso
             alternarVisibilidadeSenha(true);
 
-            // 6. Habilita os botões de ação do modo edição
+            // 6. Aplica a regra do Plano PRO no campo @usuário durante a edição
+            sincronizarRegraUsernameEdicao(true);
+
+            // 7. Habilita os botões de ação do modo edição
             if (btnAtualizar) btnAtualizar.disabled = false;
             if (btnSairEdicao) btnSairEdicao.disabled = false;
 
@@ -1762,7 +1824,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const norm = valorFinal.toLowerCase();
 
             if (norm === "usuário" || norm === "usuario") {
-                valorFinal = "Usuário Comum";
+                valorFinal = "Usuário";
             }
         }
 

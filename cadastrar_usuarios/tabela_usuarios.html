@@ -17,7 +17,7 @@
     data-rg="{{ usuario.perfil.rg|default:''|escape }}"
     data-cpf="{{ usuario.perfil.cpf|default:''|escape }}"
     data-cnpj="{{ usuario.perfil.cnpj|default:''|escape }}"
-    data-acesso="{% if usuario.perfil and usuario.perfil.acesso %}{{ usuario.perfil.acesso|escape }}{% elif usuario.is_superuser %}Administrador{% else %}Usuário Comum{% endif %}"
+    data-acesso="{% if usuario.perfil and usuario.perfil.acesso %}{{ usuario.perfil.acesso|escape }}{% elif usuario.is_superuser %}Administrador{% else %}Usuário{% endif %}"
     data-imagem="{% if usuario.perfil and usuario.perfil.imagem %}{{ usuario.perfil.imagem.url }}{% endif %}">
 
     <td class="col-selecao">
@@ -62,7 +62,7 @@
         {% elif usuario.is_superuser %}
             Administrador
         {% else %}
-            Usuário Comum
+            Usuário
         {% endif %}
     </td>
 </tr>

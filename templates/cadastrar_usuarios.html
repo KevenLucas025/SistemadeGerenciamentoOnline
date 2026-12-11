@@ -113,7 +113,6 @@
                      COLUNA ESQUERDA
                 =============================== -->
                 <div class="coluna-esquerda-formulario-cadastrar-usuarios">
-
                     <!-- NOME / USUÁRIO -->
                     <div class="campo-grupo-duplo">
                         <div class="campo">
@@ -124,13 +123,27 @@
                                 placeholder="Digite o nome completo">
                         </div>
 
-                        <div class="campo">
-                            <label>Nome de Usuário</label>
-                            <input
-                                type="text"
-                                id="usuarioUsername"
-                                placeholder="Ex.: joao.silva"
-                                autocomplete="new-password">
+                        <div class="campo campo-pro-usuario campo-pro-desbloqueado" id="containerCampoUsername">
+                            <div class="campo-pro-cabecalho">
+                                <label for="usuarioUsername">Nome de Usuário</label>
+                                <span class="badge-pro" id="badgeProUsernameEdicao" style="display: none;">
+                                    <i class="fa-solid fa-crown"></i> PRO
+                                </span>
+                            </div>
+
+                            <div class="campo-pro-input" id="boxInputUsernamePro">
+                                <input
+                                    type="text"
+                                    id="usuarioUsername"
+                                    placeholder="Ex.: joao.silva"
+                                    autocomplete="new-password">
+                                <i class="fa-solid fa-lock icone-cadeado-pro" id="iconeCadeadoUsernameEdicao" style="display: none;"></i>
+                            </div>
+
+                            <div class="campo-pro-aviso" id="avisoProUsernameEdicao" style="display: none;">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>A alteração do nome de usuário está disponível somente na versão PRO.</span>
+                            </div>
                         </div>
                     </div>
 
@@ -337,7 +350,7 @@
                                 <option value="Gerente">Gerente</option>
                                 <option value="Analista">Analista</option>
                                 <option value="Assistente">Assistente</option>
-                                <option value="Usuário Comum">Usuário Comum</option>
+                                <option value="Usuário">Usuário</option>
                                 <option value="Convidado">Convidado</option>
 
                                 {% if request.user.is_superuser %}

@@ -79,8 +79,9 @@ def gerar_saida_usuario(request, usuario_id):
 
         # 2. Garante a existência do perfil (evita erro "User has no perfil")
         perfil, _ = PerfilUsuario.objects.get_or_create(usuario=usuario)
+        perfil.status_conta = "inativo"
         perfil.data_inatividade = timezone.now()
-        perfil.save(update_fields=["data_inatividade"])
+        perfil.save(update_fields=["status_conta","data_inatividade"])
         
         # 3. Grava no Histórico apenas se NÃO estiver pausado
         historico_pausado = cache.get(CACHE_KEY_HISTORICO_PAUSADO, False)
@@ -414,7 +415,7 @@ def exportar_usuarios_tabela_excel(request):
 
     def extrair_linha(u, e_inativo=False):
         p = getattr(u, 'perfil', None)
-        acesso = p.acesso if (p and p.acesso) else ('Administrador' if u.is_superuser else 'Usuário Comum')
+        acesso = p.acesso if (p and p.acesso) else ('Administrador' if u.is_superuser else 'Usuário')
         
         linha = [
             u.get_full_name() or u.username,
