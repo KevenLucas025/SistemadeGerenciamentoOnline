@@ -345,4 +345,25 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+    window.abrirModalBoasVindasTeste = function () {
+    const modalEl = document.getElementById("modalBoasVindasOnline");
+
+    if (!modalEl || typeof bootstrap === "undefined") {
+        console.warn("Modal de boas-vindas ou Bootstrap não encontrado.");
+        return null;
+    }
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+    return modal;
+};
+
+window.resetarBoasVindasTeste = function (abrirEmSeguida = true) {
+    localStorage.removeItem("sigo_boas_vindas_online_visto");
+    if (abrirEmSeguida) {
+        return window.abrirModalBoasVindasTeste();
+    }
+    return null;
+};
+
 });

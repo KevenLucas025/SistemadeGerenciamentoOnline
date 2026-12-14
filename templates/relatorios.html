@@ -27,29 +27,31 @@
         <!-- ABAS -->
         <div class="relatorio-tabs">
 
-            <button type="button"
-                    class="btn-tab-relatorio ativo"
-                    data-aba="cliente_juridico">
-                <i class="fa-solid fa-users"></i>
-                Relatórios de Clientes Jurídicos
-            </button>
+            {% if pode_ver_menus_restritos %}
+                <button type="button"
+                        class="btn-tab-relatorio ativo"
+                        data-aba="cliente_juridico">
+                    <i class="fa-solid fa-users"></i>
+                    Relatórios de Clientes Jurídicos
+                </button>
+
+                <button type="button"
+                        class="btn-tab-relatorio"
+                        data-aba="cliente_fisico">
+                    <i class="fa-solid fa-user"></i>
+                    Relatórios de Clientes Físicos
+                </button>
+
+                <button type="button"
+                        class="btn-tab-relatorio"
+                        data-aba="usuarios">
+                    <i class="fa-solid fa-user-gear"></i>
+                    Relatórios de Usuários
+                </button>
+            {% endif %}
 
             <button type="button"
-                    class="btn-tab-relatorio"
-                    data-aba="cliente_fisico">
-                <i class="fa-solid fa-user"></i>
-                Relatórios de Clientes Físicos
-            </button>
-
-            <button type="button"
-                    class="btn-tab-relatorio"
-                    data-aba="usuarios">
-                <i class="fa-solid fa-user-gear"></i>
-                Relatórios de Usuários
-            </button>
-
-            <button type="button"
-                    class="btn-tab-relatorio"
+                    class="btn-tab-relatorio {% if not pode_ver_menus_restritos %}ativo{% endif %}"
                     data-aba="bi">
                 <i class="fa-solid fa-chart-pie"></i>
                 BI - Relatórios
@@ -61,7 +63,8 @@
 <!-- ================================================= -->
 <!-- ABA 1: RELATÓRIO CLIENTES JURÍDICOS -->
 <!-- ================================================= -->
-<div id="abaRelatorioClientesJuridicos" class="relatorio-pagina ativa">
+<div id="abaRelatorioClientesJuridicos" class="relatorio-pagina {% if pode_ver_menus_restritos %}ativa{% endif %}">
+    {% if pode_ver_menus_restritos %}
 
     <!-- FILTROS -->
     <section class="relatorio-card-secao" id="filtrosRelatorioJuridicos" data-url="{% url 'filtrar_clientes_juridicos' %}">
@@ -537,14 +540,17 @@
             </div>
         </div>
     </section>
+
+    {% endif %}
 </div>
 
-        
+
 <!-- ================================================= -->
 <!-- ABA 2: RELATÓRIO CLIENTES FÍSICOS -->
 <!-- ================================================= -->
 
 <div id="abaRelatorioClientesFisicos" class="relatorio-pagina">
+    {% if pode_ver_menus_restritos %}
 
     <!-- FILTROS -->
     <section
@@ -1215,15 +1221,16 @@
 
     </section>
 
+    {% endif %}
 </div>
 
-        
 
 <!-- ================================================= -->
 <!-- ABA 3: RELATÓRIO DE USUÁRIOS -->
 <!-- ================================================= -->
 
 <div id="abaRelatorioUsuarios" class="relatorio-pagina">
+    {% if pode_ver_menus_restritos %}
 
     <!-- CONFIGURAÇÃO DE PRESENÇA -->
     <div id="configuracao-presenca"
@@ -1684,9 +1691,6 @@
                 <span>Pré-visualização dos resultados - Usuários</span>
             </div>
 
-            
-
-=
             <!-- EXPORTAÇÃO -->
             <div class="popover-exportar-wrapper"
                 id="popoverExportarUsuarios"
@@ -1800,16 +1804,15 @@
 
     </section>
 
+    {% endif %}
 </div>
 
 
-
-        
 <!-- ================================================= -->
 <!-- ABA 4: BUSINESS INTELLIGENCE -->
 <!-- ================================================= -->
 <div id="abaRelatorioBI" 
-    class="relatorio-pagina" ''
+    class="relatorio-pagina {% if not pode_ver_menus_restritos %}ativa{% endif %}"
     data-url="{% url 'dados_business_intelligence' %}">
 
     <!-- CABEÇALHO DO BI -->

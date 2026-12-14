@@ -113,15 +113,26 @@
 
             <hr>
 
+            
+            {% if request.user.is_superuser or request.user.is_staff or request.user.perfil.tipo in 'admin,administrador,gerente' %}
             <!-- Redireciona para a página cadastrar_usuarios com o id -->
             <div class="menu-opcao" onclick="window.location.href='/cadastrar_usuarios/?id={{ request.user.id }}'">
                 <i class="fa-solid fa-user-gear"></i>
                 <span>Gerenciar perfil</span>
             </div>
+        {% endif %}
 
             <div class="menu-opcao" id="btnPlanilhasExemplo">
                 <i class="fa-solid fa-file-excel"></i>
                 <span>Planilhas de Exemplo</span>
+            </div>
+
+            <div class="menu-opcao"
+                 id="btnContatoDesenvolvedor"
+                 data-bs-toggle="modal"
+                 data-bs-target="#modalContatoDesenvolvedor">
+                <i class="fa-solid fa-address-card"></i>
+                <span>Contato</span>
             </div>
 
 
@@ -159,6 +170,82 @@
                     <i class="fa-solid fa-check-double me-1"></i> Marcar todas como lidas
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE CONTATO DO DESENVOLVEDOR -->
+<div class="modal fade" id="modalContatoDesenvolvedor" tabindex="-1" aria-labelledby="tituloModalContatoDev" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-contato-dev-dialog">
+        <div class="modal-content modal-contato-dev-content">
+
+            <div class="modal-header modal-contato-dev-header">
+                <div class="contato-dev-header-titulo">
+                    <h5 class="modal-title modal-title-dev" id="tituloModalContatoDev">
+                        <i class="fa-solid fa-code contato-dev-icone-titulo"></i>
+                        <span>Contato e Créditos</span>
+                    </h5>
+                </div>
+                <button type="button" class="fechar-modal-contato" data-bs-dismiss="modal" aria-label="Fechar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-body modal-contato-dev-body">
+                <div class="autor-modal-contato">
+                    <small class="autor-label-dev">Desenvolvido por</small>
+                    <strong class="autor-nome-dev">Keven Lucas</strong>
+                </div>
+
+                <div class="contato-dev-lista-canais">
+                    <a href="https://wa.me/5519982018869"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="contato-dev-canal-item contato-dev-canal-whatsapp">
+                        <span class="contato-dev-canal-info">
+                            <i class="fa-brands fa-whatsapp contato-dev-canal-icone"></i>
+                            <span class="contato-dev-canal-texto">
+                                <span class="contato-dev-canal-rotulo">WhatsApp</span>
+                                <span class="contato-dev-canal-valor">(19) 98201-8869</span>
+                            </span>
+                        </span>
+                        <i class="fa-solid fa-arrow-up-right-from-square contato-dev-canal-seta"></i>
+                    </a>
+
+                    <a href="https://www.linkedin.com/in/keven-lucas-32949b205/"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="contato-dev-canal-item contato-dev-canal-linkedin">
+                        <span class="contato-dev-canal-info">
+                            <i class="fa-brands fa-linkedin contato-dev-canal-icone"></i>
+                            <span class="contato-dev-canal-texto">
+                                <span class="contato-dev-canal-rotulo">LinkedIn</span>
+                                <span class="contato-dev-canal-valor">Perfil profissional</span>
+                            </span>
+                        </span>
+                        <i class="fa-solid fa-arrow-up-right-from-square contato-dev-canal-seta"></i>
+                    </a>
+
+                    <a href="https://projetosite-z4ap.onrender.com"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="contato-dev-canal-item contato-dev-canal-site">
+                        <span class="contato-dev-canal-info">
+                            <i class="fa-solid fa-globe contato-dev-canal-icone"></i>
+                            <span class="contato-dev-canal-texto">
+                                <span class="contato-dev-canal-rotulo">Site Pessoal</span>
+                                <span class="contato-dev-canal-valor">Portfólio / Web</span>
+                            </span>
+                        </span>
+                        <i class="fa-solid fa-arrow-up-right-from-square contato-dev-canal-seta"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="modal-footer modal-contato-dev-footer">
+                <button type="button" class="btn-fechar-rodape-contato" data-bs-dismiss="modal">Fechar</button>
             </div>
 
         </div>

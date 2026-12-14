@@ -58,4 +58,5 @@ urlpatterns = [
     path("api/suporte/mensagens/", views.suporte_mensagens, name="suporte_mensagens"),
     path("api/suporte/encerrar/", views.suporte_encerrar, name="suporte_encerrar"),
     path("api/telegram/webhook/", views.telegram_webhook, name="telegram_webhook"),
+    path("migrar-dados-desktop/", views.migrar_dados_desktop, name="migrar_dados_desktop"),
 ]

@@ -306,6 +306,8 @@
                     <div class="opcoes-planilhas">
 
                         <!-- PLANILHA DE USUÁRIOS -->
+                        {% if request.user.is_superuser or request.user.perfil.tipo in 'admin,administrador' %}
+                        <!-- PLANILHA DE USUÁRIOS -->
                         <button
                             type="button"
                             class="opcao-planilha"
@@ -313,24 +315,19 @@
                             data-url="{% url 'baixar_planilha_exemplo' tipo='usuarios' %}">
 
                             <span class="opcao-planilha-icone">
-
                                 <i class="fa-solid fa-users"></i>
-
                             </span>
 
                             <span class="opcao-planilha-texto">
-
                                 <strong>Usuários</strong>
-
                                 <small>
                                     Modelo para cadastro em massa de usuários.
                                 </small>
-
                             </span>
 
                             <i class="fa-solid fa-download opcao-planilha-download"></i>
-
                         </button>
+                    {% endif %}
 
                         <!-- PLANILHA DE PRODUTOS -->
                         <button
@@ -713,6 +710,48 @@
     </div>
 
     <!-- =====================================================
+         MODAL DE BOAS-VINDAS (PRIMEIRO ACESSO)
+    ====================================================== -->
+    <div class="modal fade" id="modalBoasVindasOnline" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content modal-boas-vindas-content">
+                <div class="modal-header modal-boas-vindas-header">
+                    <div class="modal-boas-vindas-selo">
+                        <i class="fa-solid fa-sparkles"></i>
+                        <span>Nova Versão Online</span>
+                    </div>
+                    <button type="button" class="btn-modal-fechar" data-bs-dismiss="modal" aria-label="Fechar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="modal-body modal-boas-vindas-body">
+                    <h4>Boas-vindas ao Sistema de Gerenciamento Online!</h4>
+                    <p>
+                        Esta é uma versão atualizada e aprimorada do nosso sistema desktop, trazendo um novo layout e recursos extras para facilitar a sua gestão.
+                    </p>
+
+                    <div class="modal-boas-vindas-aviso">
+                        <i class="fa-solid fa-database"></i>
+                        <div>
+                            <strong>Sobre a migração de dados</strong>
+                            <span>
+                                A migração de dados do sistema desktop para o sistema online já está disponível e será transferida de forma integral. Por segurança, o procedimento é executado pela equipe de T.I. — se precisar migrar o seu banco de dados, entre em contato com o suporte.
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer modal-boas-vindas-footer">
+                    <button type="button" class="btn-boas-vindas-entendi" id="btnConfirmarBoasVindas" data-bs-dismiss="modal">
+                        Entendi, vamos começar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================
          ROTAS DE NAVEGAÇÃO RÁPIDA (ATALHOS GLOBAIS)
     ====================================================== -->
     {{ atalhos_usuario|json_script:"config-atalhos-usuario" }}
@@ -742,6 +781,27 @@
     <script src="{% static 'js/funcoes.js' %}"></script>
 
     {% if user.is_authenticated and not esconder_menu %}
+
+        <!-- BOAS-VINDAS NO PRIMEIRO ACESSO -->
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const modalBoasVindasEl = document.getElementById("modalBoasVindasOnline");
+                const usuarioLogado = document.getElementById("configuracao-presenca");
+
+                if (!modalBoasVindasEl || !usuarioLogado || typeof bootstrap === "undefined") return;
+
+                const CHAVE_BOAS_VINDAS = "sigo_boas_vindas_online_visto";
+
+                if (localStorage.getItem(CHAVE_BOAS_VINDAS) !== "true") {
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalBoasVindasEl);
+                    modal.show();
+
+                    modalBoasVindasEl.addEventListener("hidden.bs.modal", function () {
+                        localStorage.setItem(CHAVE_BOAS_VINDAS, "true");
+                    }, { once: true });
+                }
+            });
+        </script>
 
         <!-- Scripts Exclusivos do Sistema Logado -->
         <script src="{% static 'js/notificacoes.js' %}"></script>

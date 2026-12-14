@@ -544,21 +544,14 @@ BOTÃO DA TAB ATIVA
 #modalEditarCadastroCliente .campo select {
     width: 100%;
     height: 40px;
-
     padding: 8px 11px;
-
     box-sizing: border-box;
-
-    background: #1b2432;
+    background: #0f172a;
     border: 1px solid #334155;
     border-radius: 8px;
-
     color: #cecfd2;
-
     outline: none;
-
     font-size: 13px;
-
     transition: 0.2s ease;
 }
 
@@ -1180,22 +1173,20 @@ BOTÃO DA TAB ATIVA
 }
 
 .modal-dados-sensiveis-content {
-    background-color: #1f2937 !important;
-    border: 1px solid #374151;
-    border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    background: #111827 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65) !important;
+    color: #cecfd2;
+    overflow: hidden;
 }
 
-/* =====================================================
-   CABEÇALHO E ÍCONE DO TOPO
-===================================================== */
 .modal-dados-sensiveis-header {
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
     padding: 20px 24px 15px;
-    border: none;
-    border-bottom: 1px solid #374151;
+    background: #111827;
+    border-bottom: 1px solid #374151 !important;
 }
 
 .modal-dados-sensiveis-icon {
@@ -1226,9 +1217,6 @@ BOTÃO DA TAB ATIVA
     color: #f9fafb;
 }
 
-/* =====================================================
-   CORPO
-===================================================== */
 /* Controla a largura total da janela do modal */
 .modal-dialog-dados-sensiveis {
     max-width: 800px; /* Ajuste o valor da largura (ex: 400px, 450px, 480px) */
@@ -1241,10 +1229,14 @@ BOTÃO DA TAB ATIVA
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    
 }
 
 .modal-dados-sensiveis-body {
-    padding: 24px 24px 20px;
+    padding: 20px !important;
+    background: #111827;
+    border: none !important;
+    
 }
 
 .modal-dados-sensiveis-body h4 {
@@ -1287,15 +1279,13 @@ BOTÃO DA TAB ATIVA
     box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
 }
 
-/* =====================================================
-   RODAPÉ
-===================================================== */
 .modal-dados-sensiveis-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 18px 24px;
-    border-top: 1px solid #374151;
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    padding: 14px 20px !important;
+    border-top: 1px solid #374151 !important;
+    background: #111827 !important;
 }
 
 /* =====================================================

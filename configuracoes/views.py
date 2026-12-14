@@ -4,6 +4,9 @@ import re
 import hashlib
 import json
 from django.apps import apps
+from django.conf import settings
+import django
+import sys
 from django.contrib import messages
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth import logout
@@ -35,6 +38,8 @@ MODELOS_IGNORAR_BACKUP = {
     "auth.permission",
     "admin.logentry",
 }
+
+
 
 
 def _resolver_conflitos_instancia(instancia):
@@ -218,11 +223,26 @@ def configuracoes(request):
         )
     )
 
+    abrir_modal_migrar_desktop = request.session.pop("abrir_modal_migrar_desktop", False)
+    
+    engine = settings.DATABASES["default"]["ENGINE"].split(".")[-1]
+    banco_nome = {
+        "sqlite3": "SQLite 3",
+        "postgresql": "PostgreSQL",
+        "mysql": "MySQL",
+    }.get(engine, engine.upper())
+
     context = {
         "preferencias_form": preferencias_form,
         "sistema_form": sistema_form,
         "configuracoes_sistema": configuracoes_sistema,
         "pode_editar_sistema": pode_editar_sistema,
+        "abrir_modal_migrar_desktop": abrir_modal_migrar_desktop,
+        "versao_sistema": "v1.0.0",
+        "data_atualizacao_sistema": "14/12/2026",
+        "versao_python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+        "versao_django": django.get_version(),
+        "banco_dados_info": banco_nome,
     }
 
     return render(

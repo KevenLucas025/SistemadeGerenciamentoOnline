@@ -6,6 +6,8 @@ from produtos.models import Produto
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from django.http import JsonResponse, HttpResponse
 import random
+import tempfile
+import zipfile
 import requests
 from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
@@ -15,6 +17,8 @@ from django.utils import timezone
 from accounts.models import PerfilUsuario
 from accounts.tokens import localizar_token_planilha
 from groq import Groq
+from django.core.management import call_command
+from django.contrib import messages
 from django.conf import settings
 import json
 import re
@@ -54,7 +58,14 @@ from django.shortcuts import redirect
 from configuracoes.models import PreferenciasUsuario
 from django.urls import reverse, NoReverseMatch
 from produtos.models import HistoricoProduto
-from configuracoes.utils import registrar_notificacao
+
+
+def _localizar_sqlite(pasta):
+    for raiz, _, arquivos in os.walk(pasta):
+        for nome in arquivos:
+            if nome.lower().endswith((".db", ".sqlite", ".sqlite3")):
+                return os.path.join(raiz, nome)
+    return None
 
 
 logger = logging.getLogger(__name__)
@@ -3703,6 +3714,112 @@ def criar_topico_telegram_chamado(chamado_id: int, titulo_usuario: str = "") -> 
     except Exception as erro:
         print(f"Erro createForumTopic Telegram: {erro}")
         return None
+    
+def _localizar_sqlite_na_pasta(pasta):
+    for raiz, _, arquivos in os.walk(pasta):
+        for nome in arquivos:
+            if nome.lower().endswith((".db", ".sqlite", ".sqlite3")):
+                return os.path.join(raiz, nome)
+    return None
+
+
+def _resposta_erro_migrar(request, mensagem, status=400):
+    eh_ajax = (
+        request.headers.get("x-requested-with") == "XMLHttpRequest"
+        or "application/json" in (request.headers.get("accept") or "")
+    )
+    if eh_ajax:
+        return JsonResponse({"sucesso": False, "mensagem": mensagem}, status=status)
+
+    request.session["abrir_modal_migrar_desktop"] = True
+    messages.error(request, mensagem)
+    return redirect("configuracoes")
+
+
+@login_required
+@require_POST
+def migrar_dados_desktop(request):
+    eh_ajax = (
+        request.headers.get("x-requested-with") == "XMLHttpRequest"
+        or "application/json" in (request.headers.get("accept") or "")
+    )
+
+    if not request.user.is_superuser:
+        return _resposta_erro_migrar(
+            request,
+            "Apenas superusuários podem executar a migração do desktop.",
+            status=403,
+        )
+
+    senha = (request.POST.get("senha_confirmacao") or "").strip()
+    arquivo = request.FILES.get("arquivo_desktop")
+
+    if not senha or not request.user.check_password(senha):
+        return _resposta_erro_migrar(
+            request,
+            "Senha de superusuário inválida.",
+            status=400,
+        )
+
+    if not arquivo:
+        return _resposta_erro_migrar(
+            request,
+            "Selecione o arquivo do banco de dados (.db, .sqlite3 ou .zip).",
+            status=400,
+        )
+
+    nome_lower = arquivo.name.lower()
+    if not nome_lower.endswith((".db", ".sqlite", ".sqlite3", ".zip")):
+        return _resposta_erro_migrar(
+            request,
+            "Formato não suportado. Escolha um arquivo .db, .sqlite3 ou .zip.",
+            status=400,
+        )
+
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            caminho_enviado = os.path.join(tmpdir, os.path.basename(arquivo.name))
+            with open(caminho_enviado, "wb") as destino:
+                for chunk in arquivo.chunks():
+                    destino.write(chunk)
+
+            if nome_lower.endswith(".zip"):
+                pasta_extracao = os.path.join(tmpdir, "extraido")
+                os.makedirs(pasta_extracao, exist_ok=True)
+                with zipfile.ZipFile(caminho_enviado, "r") as zf:
+                    for membro in zf.infolist():
+                        destino_membro = os.path.realpath(os.path.join(pasta_extracao, membro.filename))
+                        if not destino_membro.startswith(os.path.realpath(pasta_extracao) + os.sep):
+                            raise ValueError("Caminho inválido dentro do arquivo ZIP.")
+                    zf.extractall(pasta_extracao)
+
+                caminho_db = _localizar_sqlite_na_pasta(pasta_extracao)
+                if not caminho_db:
+                    return _resposta_erro_migrar(
+                        request,
+                        "Nenhum arquivo .db ou .sqlite3 foi encontrado dentro do .zip.",
+                        status=400,
+                    )
+            else:
+                caminho_db = caminho_enviado
+
+            call_command("importar_desktop", caminho_db)
+
+        request.session.pop("abrir_modal_migrar_desktop", None)
+        msg_sucesso = "Migração concluída: os dados escolhidos foram somados ao sistema."
+
+        if eh_ajax:
+            return JsonResponse({"sucesso": True, "mensagem": msg_sucesso})
+
+        messages.success(request, msg_sucesso)
+        return redirect("configuracoes")
+
+    except Exception as exc:
+        return _resposta_erro_migrar(
+            request,
+            f"Erro ao migrar dados do desktop: {exc}",
+            status=500,
+        )
 
 '''@login_required
 def listar_produtos(request):

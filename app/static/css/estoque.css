@@ -1546,7 +1546,7 @@ input.col-checkbox-produtos[type="checkbox"]:checked::after {
 }
 
 .modal-ordenar-historico-produtos-content {
-    background: #161e2b !important;
+    background: #111827 !important;
     border-radius: 12px !important;
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65) !important;
     color: #cecfd2;
@@ -1554,7 +1554,7 @@ input.col-checkbox-produtos[type="checkbox"]:checked::after {
 }
 
 .modal-ordenar-historico-produtos-header {
-   display: flex;
+    display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 20px 24px 15px;
@@ -1617,7 +1617,7 @@ input.col-checkbox-produtos[type="checkbox"]:checked::after {
     appearance: none;
     width: 100%;
     padding: 10px;
-    background: #1b2230;
+    background: #111827;
     border: 1px solid #313b4e;
     border-radius: 10px;
     color: #f8fafc;

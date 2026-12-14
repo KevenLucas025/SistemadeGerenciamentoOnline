@@ -991,6 +991,248 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================================
+// MIGRAÇÃO DE DADOS DO DESKTOP (EXECUÇÃO ÚNICA)
+// =====================================================
+(function inicializarMigracaoDesktop() {
+    const blocoMigrarDesktop = document.getElementById("blocoMigrarDesktop");
+    const btnAbrirMigrarDesktop = document.getElementById("btnAbrirMigrarDesktop");
+    const modalMigrarEl = document.getElementById("modalMigrarDesktop");
+    const formMigrarDesktop = document.getElementById("formMigrarDesktop");
+    const inputArquivoDesktop = document.getElementById("inputArquivoDesktop");
+    const spanNomeArquivoDesktop = document.getElementById("nomeArquivoDesktopSelecionado");
+    const inputSenhaMigrarDesktop = document.getElementById("inputSenhaMigrarDesktop");
+    const CHAVE_MIGRACAO_DESKTOP = "migracao_desktop_concluida";
+
+    function marcarMigracaoConcluida() {
+        try {
+            localStorage.setItem(CHAVE_MIGRACAO_DESKTOP, "true");
+        } catch (e) {
+            console.warn("Não foi possível acessar o localStorage:", e);
+        }
+    }
+
+    function jaMigrouDesktop() {
+        const estadoServidor = blocoMigrarDesktop?.dataset.jaMigrado === "true";
+        let estadoLocal = false;
+        try {
+            estadoLocal = localStorage.getItem(CHAVE_MIGRACAO_DESKTOP) === "true";
+        } catch (e) {
+            estadoLocal = false;
+        }
+        return estadoServidor || estadoLocal;
+    }
+
+    function ocultarBotaoMigrarDesktop() {
+        const botao =
+            btnAbrirMigrarDesktop ||
+            document.querySelector('[data-bs-target="#modalMigrarDesktop"]');
+
+        const opcaoCompleta =
+            document.getElementById("opcaoMigrarDesktop") ||
+            blocoMigrarDesktop?.closest(".config-option") ||
+            botao?.closest(".config-option");
+
+        if (opcaoCompleta) {
+            opcaoCompleta.style.setProperty("display", "none", "important");
+            opcaoCompleta.classList.add("d-none");
+        }
+
+        if (blocoMigrarDesktop) {
+            blocoMigrarDesktop.style.setProperty("display", "none", "important");
+            blocoMigrarDesktop.classList.add("d-none");
+        }
+
+        if (botao) {
+            botao.style.setProperty("display", "none", "important");
+            botao.classList.add("d-none");
+            botao.disabled = true;
+        }
+    }
+
+    function notificarMigracaoDesktop(mensagem, tipo = "Erro") {
+        const modalBody = document.querySelector("#modalMigrarDesktop .modal-manutencao-body");
+        if (!modalBody) return;
+
+        let boxAviso = document.getElementById("feedbackMigracaoDesktop");
+        if (!boxAviso) {
+            boxAviso = document.createElement("div");
+            boxAviso.id = "feedbackMigracaoDesktop";
+            boxAviso.style.marginTop = "14px";
+            boxAviso.style.padding = "10px 12px";
+            boxAviso.style.borderRadius = "8px";
+            boxAviso.style.fontSize = "12.5px";
+            boxAviso.style.fontWeight = "500";
+            modalBody.appendChild(boxAviso);
+        }
+
+        if (tipo === "Sucesso") {
+            boxAviso.style.backgroundColor = "rgba(16, 185, 129, 0.14)";
+            boxAviso.style.border = "1px solid rgba(16, 185, 129, 0.4)";
+            boxAviso.style.color = "#34d399";
+        } else {
+            boxAviso.style.backgroundColor = "rgba(239, 68, 68, 0.14)";
+            boxAviso.style.border = "1px solid rgba(239, 68, 68, 0.4)";
+            boxAviso.style.color = "#f87171";
+        }
+
+        boxAviso.textContent = mensagem;
+    }
+
+    // Se a página voltou com sucesso da migração, marca como concluída de fato
+    const msgSucessoTopo = document.querySelector(".config-mensagens .config-mensagem.success");
+    if (msgSucessoTopo && msgSucessoTopo.textContent.toLowerCase().includes("migração concluída")) {
+        marcarMigracaoConcluida();
+    }
+
+    if (jaMigrouDesktop()) {
+        ocultarBotaoMigrarDesktop();
+    }
+
+    // Se o servidor rejeitou o POST (ex.: senha inválida), reabre o modal e move o erro para dentro dele
+    if (modalMigrarEl && modalMigrarEl.dataset.reabrirErro === "true") {
+        modalMigrarEl.dataset.reabrirErro = "false";
+
+        const msgErroTopo = document.querySelector(".config-mensagens .config-mensagem.error, .config-mensagens .config-mensagem.danger");
+        const textoErro = msgErroTopo?.textContent?.trim();
+
+        const instanciaModal = bootstrap.Modal.getOrCreateInstance(modalMigrarEl);
+        instanciaModal.show();
+
+        if (textoErro) {
+            notificarMigracaoDesktop(textoErro, "Erro");
+            msgErroTopo.remove();
+        }
+    }
+
+    // Exibe o nome do banco/arquivo escolhido ao selecionar
+    inputArquivoDesktop?.addEventListener("change", function () {
+        const arquivo = this.files?.[0];
+        if (!arquivo) {
+            if (spanNomeArquivoDesktop) spanNomeArquivoDesktop.textContent = "Nenhum arquivo selecionado";
+            return;
+        }
+
+        const nomeLower = arquivo.name.toLowerCase();
+        const extensoesValidas = [".db", ".sqlite", ".sqlite3", ".zip"];
+        const valida = extensoesValidas.some(ext => nomeLower.endsWith(ext));
+
+        if (!valida) {
+            notificarMigracaoDesktop(
+                "Escolha um arquivo válido do sistema desktop (.db, .sqlite3 ou .zip).",
+                "Atenção"
+            );
+            this.value = "";
+            if (spanNomeArquivoDesktop) spanNomeArquivoDesktop.textContent = "Nenhum arquivo selecionado";
+            return;
+        }
+
+        document.getElementById("feedbackMigracaoDesktop")?.remove();
+
+        if (spanNomeArquivoDesktop) {
+            const tamanhoMb = (arquivo.size / (1024 * 1024)).toFixed(2);
+            spanNomeArquivoDesktop.textContent = `${arquivo.name} (${tamanhoMb} MB)`;
+        }
+    });
+
+    // Limpa campos e avisos ao fechar o modal
+    document.addEventListener("hidden.bs.modal", function (event) {
+        if (event.target && event.target.id === "modalMigrarDesktop") {
+            if (inputArquivoDesktop) inputArquivoDesktop.value = "";
+            if (inputSenhaMigrarDesktop) inputSenhaMigrarDesktop.value = "";
+            if (spanNomeArquivoDesktop) spanNomeArquivoDesktop.textContent = "Nenhum arquivo selecionado";
+            document.getElementById("feedbackMigracaoDesktop")?.remove();
+        }
+    });
+
+    // Valida antes do envio do formulário
+    formMigrarDesktop?.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        if (jaMigrouDesktop()) {
+            ocultarBotaoMigrarDesktop();
+            notificarMigracaoDesktop("A migração do sistema desktop já foi realizada.", "Atenção");
+            return;
+        }
+
+        const arquivo = inputArquivoDesktop?.files?.[0];
+        const senha = (inputSenhaMigrarDesktop?.value || "").trim();
+
+        if (!arquivo) {
+            notificarMigracaoDesktop("Selecione o arquivo do banco de dados (.db, .sqlite3 ou .zip).", "Atenção");
+            return;
+        }
+
+        if (!senha) {
+            notificarMigracaoDesktop("Confirme sua senha de superusuário para continuar.", "Atenção");
+            inputSenhaMigrarDesktop?.focus();
+            return;
+        }
+
+        const url = formMigrarDesktop.getAttribute("action");
+        if (!url) return;
+
+        const btnSubmit = formMigrarDesktop.querySelector('button[type="submit"]');
+        const textoOriginal = btnSubmit?.innerHTML;
+        const csrfToken =
+            document.querySelector("[name=csrfmiddlewaretoken]")?.value ||
+            document.cookie
+                .split("; ")
+                .find(row => row.startsWith("csrftoken="))
+                ?.split("=")[1] ||
+            "";
+
+        const formData = new FormData(formMigrarDesktop);
+
+        try {
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Migrando...';
+            }
+
+            const resp = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": csrfToken,
+                    "X-Requested-With": "XMLHttpRequest",
+                    "Accept": "application/json"
+                },
+                body: formData
+            });
+
+            const dados = await resp.json().catch(() => null);
+
+            if (!dados) {
+                notificarMigracaoDesktop("Resposta inesperada do servidor ao validar a migração.", "Erro");
+                return;
+            }
+
+            if (!resp.ok || !dados.sucesso) {
+                notificarMigracaoDesktop(dados.mensagem || "Não foi possível concluir a migração.", "Erro");
+                return;
+            }
+
+            marcarMigracaoConcluida();
+            ocultarBotaoMigrarDesktop();
+            notificarMigracaoDesktop(dados.mensagem || "Migração concluída com sucesso!", "Sucesso");
+
+            const instanciaModal = modalMigrarEl ? bootstrap.Modal.getInstance(modalMigrarEl) : null;
+            setTimeout(() => {
+                instanciaModal?.hide();
+                window.location.reload();
+            }, 1200);
+        } catch (erro) {
+            console.error("Erro na migração do desktop:", erro);
+            notificarMigracaoDesktop("Erro de comunicação com o servidor ao migrar os dados.", "Erro");
+        } finally {
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                if (textoOriginal) btnSubmit.innerHTML = textoOriginal;
+            }
+        }
+    });
+})();
+
+    // =====================================================
     // INICIALIZAÇÃO
     // =====================================================
 

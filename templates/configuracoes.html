@@ -850,6 +850,78 @@
 
                     </div>
 
+                    <!-- INFORMAÇÕES DA APLICAÇÃO -->
+                    <div class="config-card">
+
+                        <div class="config-card-header">
+                            <div>
+                                <h3>Informações da aplicação</h3>
+                                <p>Identificação, versão e ambiente de funcionamento.</p>
+                            </div>
+
+                            <i class="fa-solid fa-server"></i>
+                        </div>
+
+                        <div class="config-info-grid">
+
+                            <div class="config-info-item">
+                                <small>Aplicação</small>
+                                <strong>Sistema de Gerenciamento Online</strong>
+                            </div>
+
+                            <div class="config-info-item">
+                                <small>Versão atual</small>
+                                <strong>{{ versao_sistema|default:"v1.0.0" }}</strong>
+                            </div>
+
+                            <div class="config-info-item">
+                                <small>Última atualização</small>
+                                <strong>{{ data_atualizacao_sistema|default:"Dezembro/2026" }}</strong>
+                            </div>
+
+                            <div class="config-info-item">
+                                <small>Ambiente / Plataforma</small>
+                                <strong>Web (Python / Django)</strong>
+                            </div>
+
+                            <div class="config-info-item">
+                                <small>Banco de dados</small>
+                                <strong>{{ banco_dados_info|default:"SQLite / PostgreSQL" }}</strong>
+                            </div>
+
+                            <div class="config-info-item">
+                                <small>Usuário conectado</small>
+                                <strong>{{ request.user.username }}</strong>
+                            </div>
+
+                            <div class="config-info-item">
+                                <small>Perfil de acesso</small>
+                                <strong>
+                                    {% if request.user.is_superuser %}
+                                        Superusuário
+                                    {% elif request.user.perfil.acesso == "Administrador" %}
+                                        Administrador
+                                    {% else %}
+                                        {{ request.user.perfil.acesso }}
+                                    {% endif %}
+                                </strong>
+                            </div>
+
+                            <div class="config-info-item">
+                                <small>Status</small>
+                                <strong id="statusAplicacao"
+                                        class="config-status-ativo"
+                                        data-url="{% url 'status_sistema_saude' %}"
+                                        title="Verificando disponibilidade...">
+                                    <i class="fa-solid fa-circle"></i>
+                                    <span>Operacional</span>
+                                </strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
                     <!-- MANUTENÇÃO -->
                     <div class="config-card">
 
@@ -899,6 +971,27 @@
                                         <i class="fa-solid fa-upload"></i>
                                         Restaurar
                                     </button>
+                                </div>
+
+                                <!-- MIGRAR DADOS DO DESKTOP -->
+                                <div class="config-option" id="opcaoMigrarDesktop">
+                                    <div>
+                                        <strong>Migrar dados do sistema desktop</strong>
+                                        <small>
+                                            Importa e soma usuários, clientes e produtos de um banco (.db/.sqlite3) ou pacote (.zip) da versão desktop sem sobrescrever os dados atuais.
+                                        </small>
+                                    </div>
+
+                                    <div id="blocoMigrarDesktop">
+                                        <button type="button"
+                                                id="btnAbrirMigrarDesktop"
+                                                class="btn-manutencao btn-manutencao-primario"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalMigrarDesktop">
+                                            <i class="fa-solid fa-right-left"></i>
+                                            Migrar Desktop
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <!-- LOGS -->
@@ -1256,6 +1349,73 @@
                     Fechar
                 </button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL — MIGRAR DADOS DO DESKTOP -->
+    <div class="modal fade" 
+        id="modalMigrarDesktop" 
+        tabindex="-1" 
+        aria-hidden="true"
+        data-reabrir-erro="{% if request.session.abrir_modal_migrar_desktop %}true{% else %}false{% endif %}">
+    <div class="modal-dialog modal-dialog-centered modal-manutencao-dialog">
+        <div class="modal-content modal-manutencao-content">
+            <form method="POST"
+                id="formMigrarDesktop"
+                action="{% url 'migrar_dados_desktop' %}"
+                enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="modal-header modal-manutencao-header">
+                    <h5 class="modal-title">
+                        <i class="fa-solid fa-right-left text-info me-2"></i>
+                        Migrar Dados do Sistema Desktop
+                    </h5>
+                    <button type="button" class="btn-modal-fechar" data-bs-dismiss="modal" aria-label="Fechar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="modal-body modal-manutencao-body">
+                    <div class="alerta-restauracao-aviso">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>
+                            Os registros válidos serão <strong>somados</strong> ao banco atual sem sobrescrever cadastros existentes. Registros duplicados (mesmo CPF/CNPJ ou código de item) serão ignorados.
+                        </span>
+                    </div>
+
+                    <div class="config-field mt-3">
+                        <label for="inputArquivoDesktop">Arquivo do sistema desktop (.db, .sqlite3 ou .zip)</label>
+                        <input type="file"
+                               id="inputArquivoDesktop"
+                               name="arquivo_desktop"
+                               accept=".db,.sqlite,.sqlite3,.zip"
+                               class="input-configuracao"
+                               required>
+                    </div>
+
+                    <div class="config-field mt-3">
+                        <label for="inputSenhaMigrarDesktop">Confirme sua senha de superusuário</label>
+                        <input type="password"
+                               id="inputSenhaMigrarDesktop"
+                               name="senha_confirmacao"
+                               class="input-configuracao"
+                               placeholder="Digite sua senha atual"
+                               required>
+                    </div>
+                </div>
+
+                <div class="modal-footer modal-manutencao-footer">
+                    <button type="button" class="btn-manutencao btn-manutencao-secundario" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-manutencao btn-manutencao-primario">
+                        <i class="fa-solid fa-database"></i>
+                        Iniciar Migração
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

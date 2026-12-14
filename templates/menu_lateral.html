@@ -105,40 +105,42 @@
 
             </a>
 
-            
+            {% if pode_ver_menus_restritos %}
+                <!-- CADASTRAR USUÁRIOS -->
+                <a href="{% url 'cadastrar_usuarios' %}"
+                   class="sidebar-link">
 
-            <!-- CADASTRAR USUÁRIOS -->
-            <a href="{% url 'cadastrar_usuarios' %}"
-               class="sidebar-link">
+                    <i class="fa-solid fa-user-plus"></i>
 
-                <i class="fa-solid fa-user-plus"></i>
+                    <span>
+                        Cadastrar Usuários
+                    </span>
 
-                <span>
-                    Cadastrar Usuários
-                </span>
+                </a>
 
-            </a>
+                <a href="{% url 'cadastrar_usuarios_massa' %}"
+                   class="sidebar-link">
 
-            <a href="{% url 'cadastrar_usuarios_massa' %}"
-                class="sidebar-link">
-                
-                <i class="fa-solid fa-user-plus"></i>
-                <span>
-                    Cadastrar Usuários em Massa
-                </span>
-            </a>
+                    <i class="fa-solid fa-user-plus"></i>
 
-            <!-- CLIENTES -->
-            <a href="{% url 'clientes' %}"
-               class="sidebar-link">
+                    <span>
+                        Cadastrar Usuários em Massa
+                    </span>
 
-                <i class="fa-solid fa-address-book"></i>
+                </a>
 
-                <span>
-                    Clientes
-                </span>
+                <!-- CLIENTES -->
+                <a href="{% url 'clientes' %}"
+                   class="sidebar-link">
 
-            </a>
+                    <i class="fa-solid fa-address-book"></i>
+
+                    <span>
+                        Clientes
+                    </span>
+
+                </a>
+            {% endif %}
 
         </div>
 
@@ -169,16 +171,18 @@
                 ADMINISTRAÇÃO
             </span>
 
-            <a href="{% url 'adm_usuarios' %}"
-               class="sidebar-link">
+            {% if pode_ver_menus_restritos %}
+                <a href="{% url 'adm_usuarios' %}"
+                   class="sidebar-link">
 
-                <i class="fa-solid fa-user-gear"></i>
+                    <i class="fa-solid fa-user-gear"></i>
 
-                <span>
-                    Usuários
-                </span>
+                    <span>
+                        Usuários
+                    </span>
 
-            </a>
+                </a>
+            {% endif %}
 
             <a href="{% url 'configuracoes' %}"
                class="sidebar-link">
@@ -204,7 +208,6 @@
                 </span>
             </a>
         </div>
-    </div>
 
         <!-- UPGRADE PRO -->
         <div class="sidebar-upgrade-container">
@@ -235,70 +238,71 @@
             </div>
 
         </div>
-        </div>
+    </div>
 
-        <!-- MODAL PLANO PRO -->
-        <div class="modal-pro-overlay" id="modalPlanoPro" aria-hidden="true">
-            <div class="modal-pro" role="dialog" aria-modal="true" aria-labelledby="tituloModalPro">
-                <div class="modal-pro-header">
-                    <div class="modal-pro-titulo-grupo">
-                        <span class="modal-pro-selo" id="seloModalPro">
-                            <i class="fa-solid fa-crown"></i>
-                            <span id="textoSeloModalPro">PLANO PRO</span>
-                        </span>
-                        <h4 id="tituloModalPro">Eleve o nível do seu gerenciamento</h4>
-                        <p id="subtituloModalPro">Recursos avançados para administração, automação e controle completo.</p>
-                    </div>
-                    <button type="button" class="modal-pro-fechar" id="fecharModalPro" aria-label="Fechar modal">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+    <!-- MODAL PLANO PRO -->
+    <div class="modal-pro-overlay" id="modalPlanoPro" aria-hidden="true">
+        <div class="modal-pro" role="dialog" aria-modal="true" aria-labelledby="tituloModalPro">
+            <div class="modal-pro-header">
+                <div class="modal-pro-titulo-grupo">
+                    <span class="modal-pro-selo" id="seloModalPro">
+                        <i class="fa-solid fa-crown"></i>
+                        <span id="textoSeloModalPro">PLANO PRO</span>
+                    </span>
+                    <h4 id="tituloModalPro">Eleve o nível do seu gerenciamento</h4>
+                    <p id="subtituloModalPro">Recursos avançados para administração, automação e controle completo.</p>
                 </div>
+                <button type="button" class="modal-pro-fechar" id="fecharModalPro" aria-label="Fechar modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
 
-                <div class="modal-pro-body">
-            <div class="modal-pro-card">
-                <div class="modal-pro-card-topo">
-                    <div class="modal-pro-plano-info">
-                        <strong id="nomePlanoModalPro">Assinatura PRO</strong>
-                        <small id="statusPlanoModalPro" class="status-aguardando-ativacao">Status: Aguardando ativação</small>
+            <div class="modal-pro-body">
+                <div class="modal-pro-card">
+                    <div class="modal-pro-card-topo">
+                        <div class="modal-pro-plano-info">
+                            <strong id="nomePlanoModalPro">Assinatura PRO</strong>
+                            <small id="statusPlanoModalPro" class="status-aguardando-ativacao">Status: Aguardando ativação</small>
+                        </div>
+                        <div class="modal-pro-preco">
+                            <span>R$</span>
+                            <strong>0,10</strong>
+                            <small>/mês</small>
+                        </div>
                     </div>
-                    <div class="modal-pro-preco">
-                        <span>R$</span>
-                        <strong>0,10</strong>
-                        <small>/mês</small>
+
+                    <ul class="modal-pro-vantagens">
+                        <li>
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Edição de dados avançados do usuário, incluindo alteração de <strong>@usuário</strong></span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Controles administrativos expandidos e gestão completa de contas</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Exportações avançadas e maior produtividade nos fluxos internos</span>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Suporte prioritário e acesso antecipado a novos recursos</span>
+                        </li>
+                    </ul>
+
+                    <div class="modal-pro-acoes">
+                        <button type="button" class="btn-pro-confirmar" id="btnSimularAssinaturaPro">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>Ativar plano PRO (teste)</span>
+                        </button>
+                        <button type="button" class="btn-pro-cancelar" id="btnCancelarModalPro">
+                            Fechar
+                        </button>
                     </div>
-                </div>
 
-                <ul class="modal-pro-vantagens">
-                    <li>
-                        <i class="fa-solid fa-circle-check"></i>
-                        <span>Edição de dados avançados do usuário, incluindo alteração de <strong>@usuário</strong></span>
-                    </li>
-                    <li>
-                        <i class="fa-solid fa-circle-check"></i>
-                        <span>Controles administrativos expandidos e gestão completa de contas</span>
-                    </li>
-                    <li>
-                        <i class="fa-solid fa-circle-check"></i>
-                        <span>Exportações avançadas e maior produtividade nos fluxos internos</span>
-                    </li>
-                    <li>
-                        <i class="fa-solid fa-circle-check"></i>
-                        <span>Suporte prioritário e acesso antecipado a novos recursos</span>
-                    </li>
-                </ul>
-
-                <div class="modal-pro-acoes">
-                    <button type="button" class="btn-pro-confirmar" id="btnSimularAssinaturaPro">
-                        <i class="fa-solid fa-bolt"></i>
-                        <span>Ativar plano PRO (teste)</span>
-                    </button>
-                    <button type="button" class="btn-pro-cancelar" id="btnCancelarModalPro">
-                        Fechar
-                    </button>
-                </div>
-
-                <div class="modal-pro-aviso" id="avisoTestePro">
-                    Modo de demonstração: integração de pagamento e liberação automática de recursos serão conectadas na próxima etapa.
+                    <div class="modal-pro-aviso" id="avisoTestePro">
+                        Modo de demonstração: integração de pagamento e liberação automática de recursos serão conectadas na próxima etapa.
+                    </div>
                 </div>
             </div>
         </div>

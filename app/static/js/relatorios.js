@@ -103,7 +103,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const masterJuridicos = document.getElementById('masterInformacoesRelatorioJuridicos');
     const gridColunasJuridicos = document.getElementById('checkboxGridInformacoesJuridicos');
 
-
     const colunasJuridicos = [
         { chave: 'nome_razao_social', titulo: 'NOME / RAZÃO SOCIAL', render: c => escaparHTML(c.nome) },
         { chave: 'nome_tipo', titulo: 'TIPO', render: () => `<span class="badge-tipo juridico">Jurídico</span>` },
@@ -210,7 +209,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const dataFinal = campoDataFinalJuridico?.value || '';
 
         if (dataInicial && dataFinal && dataInicial > dataFinal) {
-            mostrarAlerta('A data inicial não pode ser maior que a data final.',"erro");
+            mostrarAlerta('A data inicial não pode ser maior que a data final.', "erro");
             return;
         }
 
@@ -274,7 +273,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const colunasSelecionadas = obterColunasSelecionadasJuridicos();
 
             if (!colunasSelecionadas.length) {
-                mostrarAlerta('Selecione pelo menos uma coluna para exportar.',"erro");
+                mostrarAlerta('Selecione pelo menos uma coluna para exportar.', "erro");
                 return;
             }
 
@@ -504,7 +503,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const dataFinal = campoDataFinalFisico?.value || '';
 
         if (dataInicial && dataFinal && dataInicial > dataFinal) {
-            mostrarAlerta('A data inicial não pode ser maior que a data final.',"erro");
+            mostrarAlerta('A data inicial não pode ser maior que a data final.', "erro");
             return;
         }
 
@@ -567,7 +566,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const colunasSelecionadas = obterColunasSelecionadasFisicos();
 
             if (!urlExportacao || !colunasSelecionadas.length) {
-                mostrarAlerta(!urlExportacao ? 'URL não encontrada.' : 'Selecione pelo menos uma coluna.',"erro");
+                mostrarAlerta(!urlExportacao ? 'URL não encontrada.' : 'Selecione pelo menos uma coluna.', "erro");
                 return;
             }
 
@@ -673,13 +672,9 @@ document.addEventListener("DOMContentLoaded", function () {
         wrapperFisicos?.classList.remove('ativo');
     });
 
-    
-
-    
     // =============================================
     // ABA: USUÁRIOS
     // =============================================
-
     const containerFiltrosUsuarios = document.getElementById("filtrosRelatorioUsuarios");
     const tbodyUsuarios = document.getElementById("tbodyUsuarios");
     const theadUsuarios = document.getElementById("theadUsuarios");
@@ -708,9 +703,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const btnConfirmarUsuarios = document.getElementById("btnConfirmarDownloadUsuarios");
 
     const secaoRelatorioUsuarios = document.getElementById("filtrosRelatorioUsuarios");
-
-    const urlAlterarStatus = secaoRelatorioUsuarios.dataset.urlAlterarStatus;
-
+    const urlAlterarStatus = secaoRelatorioUsuarios?.dataset.urlAlterarStatus || "";
     const menuStatusTempo = document.getElementById("menuStatusTempo");
 
     let usuarioSelecionadoStatus = null;
@@ -718,11 +711,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // =============================================
     // MODAL - TEMPO DE CONEXÃO
     // =============================================
-
-    const elementoModalTempo = document.getElementById(
-        "modalTempoConexaoUsuarios"
-    );
-
+    const elementoModalTempo = document.getElementById("modalTempoConexaoUsuarios");
     const modalTempoConexao = elementoModalTempo
         ? bootstrap.Modal.getOrCreateInstance(elementoModalTempo)
         : null;
@@ -917,7 +906,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const dataFinal = dataFinalUsuario?.value || "";
 
         if (dataInicial && dataFinal && dataInicial > dataFinal) {
-            mostrarAlerta("A data inicial não pode ser maior que a data final.","erro");
+            mostrarAlerta("A data inicial não pode ser maior que a data final.", "erro");
             return;
         }
 
@@ -1064,12 +1053,12 @@ document.addEventListener("DOMContentLoaded", function () {
             const colunas = obterColunasSelecionadasUsuarios();
 
             if (!urlExportacao) {
-                mostrarAlerta("URL de exportação não encontrada.","erro");
+                mostrarAlerta("URL de exportação não encontrada.", "erro");
                 return;
             }
 
             if (!colunas.length) {
-                mostrarAlerta("Selecione pelo menos uma coluna para exportar.","erro");
+                mostrarAlerta("Selecione pelo menos uma coluna para exportar.", "erro");
                 return;
             }
 
@@ -1133,1096 +1122,751 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =============================================
-// RELATÓRIO DE TEMPO DE CONEXÃO
-// =============================================
+    // RELATÓRIO DE TEMPO DE CONEXÃO
+    // =============================================
+    const btnTempoConexaoUsuarios = document.getElementById("btnTempoConexaoUsuarios");
+    const tbodyTempoConexaoUsuarios = document.getElementById("tbodyTempoConexaoUsuarios");
 
-const btnTempoConexaoUsuarios = document.getElementById(
-    "btnTempoConexaoUsuarios"
-);
+    async function carregarTempoConexaoUsuarios() {
+        const url = containerFiltrosUsuarios?.dataset.urlTempoConexao;
 
-
-const tbodyTempoConexaoUsuarios = document.getElementById(
-    "tbodyTempoConexaoUsuarios"
-);
-
-
-async function carregarTempoConexaoUsuarios() {
-
-    const url = containerFiltrosUsuarios?.dataset.urlTempoConexao;
-
-    if (!url) {
-        console.error("URL do relatório de tempo não encontrada.");
-        return;
-    }
-
-    const parametros = new URLSearchParams({
-        data_inicial: dataInicialUsuario?.value || "",
-        data_final: dataFinalUsuario?.value || ""
-    });
-
-    try {
-
-        tbodyTempoConexaoUsuarios.innerHTML = `
-            <tr>
-                <td colspan="5">
-                    <div class="tempo-carregando">
-                        <i class="fa-solid fa-spinner fa-spin"></i>
-                        Calculando tempos de conexão...
-                    </div>
-                </td>
-            </tr>
-        `;
-
-        const resposta = await fetch(`${url}?${parametros.toString()}`, {
-            headers: {
-                "X-Requested-With": "XMLHttpRequest"
-            }
-        });
-
-        const dados = await resposta.json();
-
-        if (!resposta.ok) {
-            throw new Error(dados.erro || "Erro ao carregar os tempos.");
-        }
-
-        const resultados = dados.resultados || [];
-
-        if (!resultados.length) {
-            tbodyTempoConexaoUsuarios.innerHTML = `
-                <tr>
-                    <td colspan="5" class="tempo-vazio">
-                        Nenhum usuário encontrado.
-                    </td>
-                </tr>
-            `;
+        if (!url || !tbodyTempoConexaoUsuarios) {
             return;
         }
 
-        tbodyTempoConexaoUsuarios.innerHTML = resultados.map(usuario => `
-            <tr>
-                <td>
-                    <div class="usuario-tempo-identificacao">
-                        <div class="usuario-tempo-avatar">
-                            <i class="fa-solid fa-user"></i>
+        const parametros = new URLSearchParams({
+            data_inicial: dataInicialUsuario?.value || "",
+            data_final: dataFinalUsuario?.value || ""
+        });
+
+        try {
+            tbodyTempoConexaoUsuarios.innerHTML = `
+                <tr>
+                    <td colspan="5">
+                        <div class="tempo-carregando">
+                            <i class="fa-solid fa-spinner fa-spin"></i>
+                            Calculando tempos de conexão...
                         </div>
+                    </td>
+                </tr>
+            `;
 
-                        <div>
-                            <strong>${escaparHTML(usuario.nome)}</strong>
-                            <small>${escaparHTML(usuario.username)}</small>
+            const resposta = await fetch(`${url}?${parametros.toString()}`, {
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            const dados = await resposta.json();
+
+            if (!resposta.ok) {
+                throw new Error(dados.erro || "Erro ao carregar os tempos.");
+            }
+
+            const resultados = dados.resultados || [];
+
+            if (!resultados.length) {
+                tbodyTempoConexaoUsuarios.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="tempo-vazio">
+                            Nenhum usuário encontrado.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbodyTempoConexaoUsuarios.innerHTML = resultados.map(usuario => `
+                <tr>
+                    <td>
+                        <div class="usuario-tempo-identificacao">
+                            <div class="usuario-tempo-avatar">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+
+                            <div>
+                                <strong>${escaparHTML(usuario.nome)}</strong>
+                                <small>${escaparHTML(usuario.username)}</small>
+                            </div>
                         </div>
-                    </div>
-                </td>
+                    </td>
 
-                <td>
-                    <span class="tempo-valor tempo-online">
-                        ${escaparHTML(usuario.tempo_online)}
-                    </span>
-                </td>
+                    <td>
+                        <span class="tempo-valor tempo-online">
+                            ${escaparHTML(usuario.tempo_online)}
+                        </span>
+                    </td>
 
-                <td>
-                    <span class="tempo-valor tempo-ausente">
-                        ${escaparHTML(usuario.tempo_ausente)}
-                    </span>
-                </td>
+                    <td>
+                        <span class="tempo-valor tempo-ausente">
+                            ${escaparHTML(usuario.tempo_ausente)}
+                        </span>
+                    </td>
 
-                <td>
-                    <span class="tempo-valor tempo-offline">
-                        ${escaparHTML(usuario.tempo_offline)}
-                    </span>
-                </td>
+                    <td>
+                        <span class="tempo-valor tempo-offline">
+                            ${escaparHTML(usuario.tempo_offline)}
+                        </span>
+                    </td>
 
-                <td>
-                    <strong class="tempo-total">
-                        ${escaparHTML(usuario.tempo_total)}
-                    </strong>
-                </td>
+                    <td>
+                        <strong class="tempo-total">
+                            ${escaparHTML(usuario.tempo_total)}
+                        </strong>
+                    </td>
 
-                <td>
-                    <button
-                        type="button"
-                        class="btn-editar-status-tempo"
-                        data-usuario-id="${usuario.id}"
-                        title="Alterar status"
-                    >
-                        <i class="fa-solid fa-pencil"></i>
-                    </button>
-                </td>
+                    <td>
+                        <button
+                            type="button"
+                            class="btn-editar-status-tempo"
+                            data-usuario-id="${usuario.id}"
+                            title="Alterar status"
+                        >
+                            <i class="fa-solid fa-pencil"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
 
-            </tr>
-        `).join("");
+            const totalOnline = somarTemposUsuarios(resultados, "tempo_online");
+            const totalAusente = somarTemposUsuarios(resultados, "tempo_ausente");
 
-        // Indicadores do modal
-        const totalOnline = somarTemposUsuarios(resultados, "tempo_online");
-        const totalAusente = somarTemposUsuarios(resultados, "tempo_ausente");
+            const elTotalUsuariosTempo = document.getElementById("totalUsuariosTempo");
+            const elTotalOnlineTempo = document.getElementById("totalOnlineTempo");
+            const elTotalAusenteTempo = document.getElementById("totalAusenteTempo");
+            const elInfoTempoConexao = document.getElementById("infoTempoConexao");
 
-        document.getElementById("totalUsuariosTempo").textContent =
-            resultados.length;
+            if (elTotalUsuariosTempo) elTotalUsuariosTempo.textContent = resultados.length;
+            if (elTotalOnlineTempo) elTotalOnlineTempo.textContent = formatarSegundosTempo(totalOnline);
+            if (elTotalAusenteTempo) elTotalAusenteTempo.textContent = formatarSegundosTempo(totalAusente);
+            if (elInfoTempoConexao) elInfoTempoConexao.textContent = `Exibindo ${resultados.length} usuários`;
 
-        document.getElementById("totalOnlineTempo").textContent =
-            formatarSegundosTempo(totalOnline);
+        } catch (erro) {
+            console.error("Erro ao carregar tempo de conexão:", erro);
 
-        document.getElementById("totalAusenteTempo").textContent =
-            formatarSegundosTempo(totalAusente);
-
-        document.getElementById("infoTempoConexao").textContent =
-            `Exibindo ${resultados.length} usuários`;
-
-    } catch (erro) {
-
-        console.error("Erro ao carregar tempo de conexão:", erro);
-
-        tbodyTempoConexaoUsuarios.innerHTML = `
-            <tr>
-                <td colspan="5" class="tempo-vazio">
-                    Não foi possível carregar os tempos de conexão.
-                </td>
-            </tr>
-        `;
+            tbodyTempoConexaoUsuarios.innerHTML = `
+                <tr>
+                    <td colspan="5" class="tempo-vazio">
+                        Não foi possível carregar os tempos de conexão.
+                    </td>
+                </tr>
+            `;
+        }
     }
-}
 
+    function converterTempoParaSegundos(valor) {
+        const partes = String(valor || "").match(/(\d+)h\s*(\d+)min\s*(\d+)s/);
+        if (!partes) return 0;
 
-// Converte HHh MMmin SSs em segundos
-function converterTempoParaSegundos(valor) {
+        return (
+            Number(partes[1]) * 3600 +
+            Number(partes[2]) * 60 +
+            Number(partes[3])
+        );
+    }
 
-    const partes = valor.match(/(\d+)h\s*(\d+)min\s*(\d+)s/);
+    function somarTemposUsuarios(usuarios, campo) {
+        return usuarios.reduce((total, usuario) => {
+            return total + converterTempoParaSegundos(usuario[campo]);
+        }, 0);
+    }
 
-    if (!partes) return 0;
+    function formatarSegundosTempo(valor) {
+        const horas = Math.floor(valor / 3600);
+        const minutos = Math.floor((valor % 3600) / 60);
 
-    return (
-        Number(partes[1]) * 3600 +
-        Number(partes[2]) * 60 +
-        Number(partes[3])
-    );
-}
-
-
-// Soma os tempos de todos os usuários
-function somarTemposUsuarios(usuarios, campo) {
-
-    return usuarios.reduce((total, usuario) => {
-        return total + converterTempoParaSegundos(usuario[campo]);
-    }, 0);
-
-}
-
-
-// Formata os totais
-function formatarSegundosTempo(valor) {
-
-    const horas = Math.floor(valor / 3600);
-    const minutos = Math.floor((valor % 3600) / 60);
-
-    return `${String(horas).padStart(2, "0")}h ${String(minutos).padStart(2, "0")}min`;
-
-}
+        return `${String(horas).padStart(2, "0")}h ${String(minutos).padStart(2, "0")}min`;
+    }
 
     // ABRIR MODAL
     btnTempoConexaoUsuarios?.addEventListener("click", function () {
-
         if (!modalTempoConexao) return;
-
         modalTempoConexao.show();
-
         carregarTempoConexaoUsuarios();
-
     });
 
-    // Abrir menu ao clicar no lápis
-document.addEventListener("click", function (event) {
+    // =============================================
+    // ALTERAÇÃO DE STATUS - TEMPO DE CONEXÃO
+    // =============================================
+    document.addEventListener("click", function (event) {
+        const botaoEditar = event.target.closest(".btn-editar-status-tempo");
 
-    const botaoEditar = event.target.closest(
-        ".btn-editar-status-tempo"
-    );
+        if (botaoEditar) {
+            event.stopPropagation();
+            if (!menuStatusTempo) return;
 
-    if (botaoEditar) {
+            usuarioSelecionadoStatus = botaoEditar.dataset.usuarioId;
+            menuStatusTempo.classList.add("ativo");
 
-        event.stopPropagation();
-
-        usuarioSelecionadoStatus = botaoEditar.dataset.usuarioId;
-
-        menuStatusTempo.classList.toggle("ativo");
-
-        const rect = botaoEditar.getBoundingClientRect();
-
-        menuStatusTempo.style.position = "fixed";
-        menuStatusTempo.style.top = `${rect.bottom + 5}px`;
-        menuStatusTempo.style.left = `${Math.max(8, rect.right - 135)}px`;
-
-        return;
-    }
-
-    if (!event.target.closest("#menuStatusTempo")) {
-        menuStatusTempo.classList.remove("ativo");
-    }
-});
-
-
-// =============================================
-// ALTERAÇÃO DE STATUS - TEMPO DE CONEXÃO
-// =============================================
-
-// Abrir menu ao clicar no lápis
-document.addEventListener("click", function (event) {
-
-    const botaoEditar = event.target.closest(
-        ".btn-editar-status-tempo"
-    );
-
-    if (botaoEditar) {
-
-        event.stopPropagation();
-
-        if (!menuStatusTempo) return;
-
-        usuarioSelecionadoStatus = botaoEditar.dataset.usuarioId;
-
-        menuStatusTempo.classList.add("ativo");
-
-        const rect = botaoEditar.getBoundingClientRect();
-
-        menuStatusTempo.style.position = "fixed";
-        menuStatusTempo.style.top = `${rect.bottom + 5}px`;
-        menuStatusTempo.style.left = `${Math.max(8, rect.right - 135)}px`;
-
-        return;
-    }
-
-    if (
-        menuStatusTempo &&
-        !event.target.closest("#menuStatusTempo")
-    ) {
-        menuStatusTempo.classList.remove("ativo");
-    }
-});
-
-
-// Alterar status do usuário
-menuStatusTempo?.addEventListener("click", async function (event) {
-
-    const botao = event.target.closest("button[data-status]");
-
-    if (!botao || !usuarioSelecionadoStatus) return;
-
-    const novoStatus = botao.dataset.status;
-
-    const csrfToken = document.querySelector(
-        "[name=csrfmiddlewaretoken]"
-    )?.value;
-
-    const url = urlAlterarStatus.replace(
-        "/0/",
-        `/${usuarioSelecionadoStatus}/`
-    );
-
-    try {
-
-        botao.disabled = true;
-
-        const dados = new FormData();
-        dados.append("status", novoStatus);
-
-        const resposta = await fetch(url, {
-            method: "POST",
-            headers: {
-                "X-CSRFToken": csrfToken
-            },
-            body: dados
-        });
-
-        const resultado = await resposta.json();
-
-        if (!resposta.ok || !resultado.sucesso) {
-            throw new Error(
-                resultado.mensagem || "Não foi possível alterar o status."
-            );
+            const rect = botaoEditar.getBoundingClientRect();
+            menuStatusTempo.style.position = "fixed";
+            menuStatusTempo.style.top = `${rect.bottom + 5}px`;
+            menuStatusTempo.style.left = `${Math.max(8, rect.right - 135)}px`;
+            return;
         }
 
-        menuStatusTempo.classList.remove("ativo");
+        if (menuStatusTempo && !event.target.closest("#menuStatusTempo")) {
+            menuStatusTempo.classList.remove("ativo");
+        }
+    });
 
-        usuarioSelecionadoStatus = null;
+    menuStatusTempo?.addEventListener("click", async function (event) {
+        const botao = event.target.closest("button[data-status]");
+        if (!urlAlterarStatus || !botao || !usuarioSelecionadoStatus) return;
 
-        mostrarAlerta(
-            resultado.mensagem,
-            "sucesso"
-        );
+        const novoStatus = botao.dataset.status;
+        const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value;
+        const url = urlAlterarStatus.replace("/0/", `/${usuarioSelecionadoStatus}/`);
 
-        // Atualiza o relatório de tempo
-        await carregarTempoConexaoUsuarios();
+        try {
+            botao.disabled = true;
 
-        // Atualiza também a tabela normal de usuários
-        await carregarUsuarios(1);
+            const dados = new FormData();
+            dados.append("status", novoStatus);
 
-    } catch (erro) {
+            const resposta = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": csrfToken
+                },
+                body: dados
+            });
 
-        mostrarAlerta(
-            erro.message || "Erro ao alterar o status do usuário.",
-            "erro"
-        );
+            const resultado = await resposta.json();
 
-    } finally {
+            if (!resposta.ok || !resultado.sucesso) {
+                throw new Error(resultado.mensagem || "Não foi possível alterar o status.");
+            }
 
-        botao.disabled = false;
+            menuStatusTempo.classList.remove("ativo");
+            usuarioSelecionadoStatus = null;
 
-    }
+            mostrarAlerta(resultado.mensagem, "sucesso");
 
-});
+            await carregarTempoConexaoUsuarios();
+            await carregarUsuarios(1);
 
+        } catch (erro) {
+            mostrarAlerta(erro.message || "Erro ao alterar o status do usuário.", "erro");
+        } finally {
+            botao.disabled = false;
+        }
+    });
 
     // =============================================
     // ABA: BI - RELATÓRIOS
     // =============================================
+    (() => {
+        const abaBI = document.getElementById("abaRelatorioBI");
+        if (!abaBI) return;
 
-    
-// =====================================================
-// ABA: BUSINESS INTELLIGENCE
-// =====================================================
+        const urlBI = abaBI.dataset.url;
 
-(() => {
-    const abaBI = document.getElementById("abaRelatorioBI");
+        let dadosBI = null;
+        let graficosBI = {};
+        let carregamentoBI = false;
+        let ultimaAtualizacaoBI = null;
 
-    if (!abaBI) return;
+        const dataInicialBI = document.getElementById("biDataInicial");
+        const dataFinalBI = document.getElementById("biDataFinal");
+        const btnFiltrarBI = document.getElementById("btnFiltrarBI");
+        const btnLimparBI = document.getElementById("btnLimparBI");
 
-    const urlBI = abaBI.dataset.url;
-
-    let dadosBI = null;
-    let graficosBI = {};
-    let carregamentoBI = false;
-    let ultimaAtualizacaoBI = null;
-
-    // =================================================
-    // ELEMENTOS
-    // =================================================
-
-    const dataInicialBI = document.getElementById("biDataInicial");
-    const dataFinalBI = document.getElementById("biDataFinal");
-
-    const btnFiltrarBI = document.getElementById("btnFiltrarBI");
-    const btnLimparBI = document.getElementById("btnLimparBI");
-
-    // =================================================
-    // FUNÇÕES AUXILIARES
-    // =================================================
-
-    function formatarNumero(valor) {
-        return Number(valor || 0).toLocaleString("pt-BR");
-    }
-
-    function obterContexto(id) {
-        const canvas = document.getElementById(id);
-
-        if (!canvas) {
-            console.warn(`Canvas não encontrado: ${id}`);
-            return null;
+        function formatarNumero(valor) {
+            return Number(valor || 0).toLocaleString("pt-BR");
         }
 
-        return canvas.getContext("2d");
-    }
-
-    function atualizarTexto(id, valor) {
-        const elemento = document.getElementById(id);
-
-        if (elemento) {
-            elemento.textContent = valor;
+        function obterContexto(id) {
+            const canvas = document.getElementById(id);
+            if (!canvas) return null;
+            return canvas.getContext("2d");
         }
-    }
 
-    function atualizarIndicadores(indicadores) {
-        atualizarTexto(
-            "biTotalJuridicos",
-            formatarNumero(indicadores.total_juridicos)
-        );
-
-        atualizarTexto(
-            "biTotalFisicos",
-            formatarNumero(indicadores.total_fisicos)
-        );
-
-        atualizarTexto(
-            "biTotalUsuarios",
-            formatarNumero(indicadores.total_usuarios)
-        );
-
-        atualizarTexto(
-            "biUsuariosAtivos",
-            formatarNumero(indicadores.usuarios_ativos)
-        );
-
-        atualizarTexto(
-            "biVariacaoJuridicos",
-            `${formatarNumero(indicadores.novos_juridicos)} novos no período`
-        );
-
-        atualizarTexto(
-            "biVariacaoFisicos",
-            `${formatarNumero(indicadores.novos_fisicos)} novos no período`
-        );
-
-        atualizarTexto(
-            "biVariacaoUsuarios",
-            `${formatarNumero(indicadores.novos_usuarios)} novos no período`
-        );
-
-        atualizarTexto(
-            "biPercentualUsuariosAtivos",
-            `${indicadores.percentual_usuarios_ativos}% dos usuários`
-        );
-    }
-
-    // =================================================
-    // CONFIGURAÇÕES DOS GRÁFICOS
-    // =================================================
-
-    const coresBI = {
-        azul: "#60a5fa",
-        roxo: "#a78bfa",
-        ciano: "#22d3ee",
-        verde: "#34d399",
-        amarelo: "#fbbf24",
-        vermelho: "#f87171",
-        cinza: "#64748b",
-        grade: "rgba(148, 163, 184, 0.10)",
-        texto: "#94a3b8"
-    };
-
-    function opcoesComuns() {
-        return {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: {
-                duration: 1100,
-                easing: "easeOutQuart"
-            },
-            plugins: {
-                legend: {
-                    labels: {
-                        color: coresBI.texto,
-                        usePointStyle: true,
-                        pointStyle: "circle",
-                        padding: 18,
-                        font: {
-                            size: 10
-                        }
-                    }
-                },
-                tooltip: {
-                    backgroundColor: "#1e293b",
-                    titleColor: "#f8fafc",
-                    bodyColor: "#cbd5e1",
-                    borderColor: "#334155",
-                    borderWidth: 1,
-                    padding: 10,
-                    cornerRadius: 7
-                }
+        function atualizarTexto(id, valor) {
+            const elemento = document.getElementById(id);
+            if (elemento) {
+                elemento.textContent = valor;
             }
+        }
+
+        function estaVisivelBI() {
+            return abaBI.classList.contains("ativa") || abaBI.getClientRects().length > 0;
+        }
+
+        function atualizarIndicadores(indicadores = {}) {
+            atualizarTexto("biTotalJuridicos", formatarNumero(indicadores.total_juridicos));
+            atualizarTexto("biTotalFisicos", formatarNumero(indicadores.total_fisicos));
+            atualizarTexto("biTotalUsuarios", formatarNumero(indicadores.total_usuarios));
+            atualizarTexto("biUsuariosAtivos", formatarNumero(indicadores.usuarios_ativos));
+
+            atualizarTexto(
+                "biVariacaoJuridicos",
+                `${formatarNumero(indicadores.novos_juridicos)} novos no período`
+            );
+            atualizarTexto(
+                "biVariacaoFisicos",
+                `${formatarNumero(indicadores.novos_fisicos)} novos no período`
+            );
+            atualizarTexto(
+                "biVariacaoUsuarios",
+                `${formatarNumero(indicadores.novos_usuarios)} novos no período`
+            );
+            atualizarTexto(
+                "biPercentualUsuariosAtivos",
+                `${indicadores.percentual_usuarios_ativos ?? 0}% dos usuários`
+            );
+        }
+
+        const coresBI = {
+            azul: "#60a5fa",
+            roxo: "#a78bfa",
+            ciano: "#22d3ee",
+            verde: "#34d399",
+            amarelo: "#fbbf24",
+            vermelho: "#f87171",
+            cinza: "#64748b",
+            grade: "rgba(148, 163, 184, 0.10)",
+            texto: "#94a3b8"
         };
-    }
 
-    function destruirGrafico(id) {
-        if (graficosBI[id]) {
-            graficosBI[id].destroy();
-            delete graficosBI[id];
-        }
-    }
-
-    function criarGrafico(id, configuracao) {
-        const contexto = obterContexto(id);
-
-        if (!contexto) return;
-
-        destruirGrafico(id);
-
-        graficosBI[id] = new Chart(
-            contexto,
-            configuracao
-        );
-    }
-
-    // =================================================
-    // GRÁFICO DE LINHAS
-    // =================================================
-
-    function criarGraficoLinha(id, labels, conjuntos) {
-        criarGrafico(id, {
-            type: "line",
-
-            data: {
-                labels: labels,
-
-                datasets: conjuntos.map(conjunto => ({
-                    label: conjunto.label,
-                    data: conjunto.dados,
-
-                    borderColor: conjunto.cor,
-                    backgroundColor: conjunto.cor + "20",
-
-                    borderWidth: 2.5,
-                    pointRadius: 3,
-                    pointHoverRadius: 6,
-                    pointBackgroundColor: conjunto.cor,
-
-                    tension: 0.4,
-                    fill: conjunto.fill || false
-                }))
-            },
-
-            options: {
-                ...opcoesComuns(),
-
-                interaction: {
-                    intersect: false,
-                    mode: "index"
+        function opcoesComuns() {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 1100,
+                    easing: "easeOutQuart"
                 },
-
-                scales: {
-                    x: {
-                        grid: {
-                            color: coresBI.grade
-                        },
-                        ticks: {
-                            color: coresBI.texto,
-                            font: { size: 10 }
-                        },
-                        border: {
-                            display: false
-                        }
-                    },
-
-                    y: {
-                        beginAtZero: true,
-                        grid: {
-                            color: coresBI.grade
-                        },
-                        ticks: {
-                            color: coresBI.texto,
-                            precision: 0,
-                            font: { size: 10 }
-                        },
-                        border: {
-                            display: false
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    // =================================================
-    // GRÁFICO DE ROSCA
-    // =================================================
-
-    function criarGraficoDonut(id, labels, valores, cores) {
-        criarGrafico(id, {
-            type: "doughnut",
-
-            data: {
-                labels: labels,
-
-                datasets: [{
-                    data: valores,
-                    backgroundColor: cores,
-                    borderColor: "#0f172a",
-                    borderWidth: 4,
-                    hoverOffset: 9,
-                    spacing: 2
-                }]
-            },
-
-            options: {
-                ...opcoesComuns(),
-
-                cutout: "70%",
-
                 plugins: {
-                    ...opcoesComuns().plugins,
-
                     legend: {
-                        position: "bottom",
                         labels: {
                             color: coresBI.texto,
                             usePointStyle: true,
                             pointStyle: "circle",
-                            padding: 17,
-                            font: { size: 10 }
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    // =================================================
-    // GRÁFICO DE BARRAS
-    // =================================================
-
-    function criarGraficoBarras(id, labels, valores, cor) {
-        criarGrafico(id, {
-            type: "bar",
-
-            data: {
-                labels: labels,
-
-                datasets: [{
-                    label: "Cadastros",
-                    data: valores,
-
-                    backgroundColor: cor + "CC",
-                    borderColor: cor,
-                    borderWidth: 1,
-                    borderRadius: 5,
-                    maxBarThickness: 35
-                }]
-            },
-
-            options: {
-                ...opcoesComuns(),
-
-                indexAxis: "y",
-
-                plugins: {
-                    ...opcoesComuns().plugins,
-                    legend: {
-                        display: false
-                    }
-                },
-
-                scales: {
-                    x: {
-                        beginAtZero: true,
-                        grid: {
-                            color: coresBI.grade
-                        },
-                        ticks: {
-                            color: coresBI.texto,
-                            precision: 0
+                            padding: 18,
+                            font: {
+                                size: 10
+                            }
                         }
                     },
-
-                    y: {
-                        grid: {
-                            display: false
-                        },
-                        ticks: {
-                            color: coresBI.texto,
-                            font: { size: 10 }
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    // =================================================
-    // GRÁFICO DE TEMPO DE CONEXÃO
-    // =================================================
-
-    function criarGraficoTempoConexao(dados) {
-        criarGrafico("graficoTempoConexao", {
-            type: "bar",
-
-            data: {
-                labels: ["Tempo registrado"],
-
-                datasets: [
-                    {
-                        label: "Online",
-                        data: [dados.online || 0],
-                        backgroundColor: coresBI.verde,
-                        borderRadius: 5
-                    },
-                    {
-                        label: "Ausente",
-                        data: [dados.ausente || 0],
-                        backgroundColor: coresBI.amarelo,
-                        borderRadius: 5
-                    },
-                    {
-                        label: "Offline",
-                        data: [dados.offline || 0],
-                        backgroundColor: coresBI.cinza,
-                        borderRadius: 5
-                    }
-                ]
-            },
-
-            options: {
-                ...opcoesComuns(),
-
-                indexAxis: "y",
-
-                scales: {
-                    x: {
-                        stacked: true,
-                        beginAtZero: true,
-                        grid: {
-                            color: coresBI.grade
-                        },
-                        ticks: {
-                            color: coresBI.texto,
-                            callback: valor => `${valor} h`
-                        }
-                    },
-
-                    y: {
-                        stacked: true,
-                        grid: {
-                            display: false
-                        },
-                        ticks: {
-                            color: coresBI.texto
-                        }
-                    }
-                },
-
-                plugins: {
-                    ...opcoesComuns().plugins,
-
                     tooltip: {
-                        ...opcoesComuns().plugins.tooltip,
-                        callbacks: {
-                            label: contexto =>
-                                `${contexto.dataset.label}: ${contexto.raw} horas`
+                        backgroundColor: "#1e293b",
+                        titleColor: "#f8fafc",
+                        bodyColor: "#cbd5e1",
+                        borderColor: "#334155",
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 7
+                    }
+                }
+            };
+        }
+
+        function destruirGrafico(id) {
+            if (graficosBI[id]) {
+                graficosBI[id].destroy();
+                delete graficosBI[id];
+            }
+        }
+
+        function criarGrafico(id, configuracao) {
+            const contexto = obterContexto(id);
+            if (!contexto) return;
+
+            destruirGrafico(id);
+            graficosBI[id] = new Chart(contexto, configuracao);
+        }
+
+        function criarGraficoLinha(id, labels, conjuntos) {
+            criarGrafico(id, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: conjuntos.map(conjunto => ({
+                        label: conjunto.label,
+                        data: conjunto.dados,
+                        borderColor: conjunto.cor,
+                        backgroundColor: conjunto.cor + "20",
+                        borderWidth: 2.5,
+                        pointRadius: 3,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: conjunto.cor,
+                        tension: 0.4,
+                        fill: conjunto.fill || false
+                    }))
+                },
+                options: {
+                    ...opcoesComuns(),
+                    interaction: {
+                        intersect: false,
+                        mode: "index"
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: coresBI.grade },
+                            ticks: { color: coresBI.texto, font: { size: 10 } },
+                            border: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: coresBI.grade },
+                            ticks: { color: coresBI.texto, precision: 0, font: { size: 10 } },
+                            border: { display: false }
                         }
                     }
                 }
-            }
-        });
-    }
-
-    // =================================================
-    // ATUALIZAR TODOS OS GRÁFICOS
-    // =================================================
-
-    function atualizarGraficos(dados) {
-        const evolucao = dados.evolucao;
-
-        const mesesFormatados = evolucao.meses.map(mes => {
-            const [ano, numeroMes] = mes.split("-");
-
-            return new Date(
-                Number(ano),
-                Number(numeroMes) - 1,
-                1
-            ).toLocaleDateString("pt-BR", {
-                month: "short",
-                year: "2-digit"
             });
-        });
+        }
 
-        // Evolução geral
-        criarGraficoLinha(
-            "graficoEvolucaoCadastros",
-            mesesFormatados,
-            [
+        function criarGraficoDonut(id, labels, valores, cores) {
+            criarGrafico(id, {
+                type: "doughnut",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: valores,
+                        backgroundColor: cores,
+                        borderColor: "#0f172a",
+                        borderWidth: 4,
+                        hoverOffset: 9,
+                        spacing: 2
+                    }]
+                },
+                options: {
+                    ...opcoesComuns(),
+                    cutout: "70%",
+                    plugins: {
+                        ...opcoesComuns().plugins,
+                        legend: {
+                            position: "bottom",
+                            labels: {
+                                color: coresBI.texto,
+                                usePointStyle: true,
+                                pointStyle: "circle",
+                                padding: 17,
+                                font: { size: 10 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function criarGraficoBarras(id, labels, valores, cor) {
+            criarGrafico(id, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: "Cadastros",
+                        data: valores,
+                        backgroundColor: cor + "CC",
+                        borderColor: cor,
+                        borderWidth: 1,
+                        borderRadius: 5,
+                        maxBarThickness: 35
+                    }]
+                },
+                options: {
+                    ...opcoesComuns(),
+                    indexAxis: "y",
+                    plugins: {
+                        ...opcoesComuns().plugins,
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { color: coresBI.grade },
+                            ticks: { color: coresBI.texto, precision: 0 }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: coresBI.texto, font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function criarGraficoTempoConexao(dados = {}) {
+            criarGrafico("graficoTempoConexao", {
+                type: "bar",
+                data: {
+                    labels: ["Tempo registrado"],
+                    datasets: [
+                        {
+                            label: "Online",
+                            data: [dados.online || 0],
+                            backgroundColor: coresBI.verde,
+                            borderRadius: 5
+                        },
+                        {
+                            label: "Ausente",
+                            data: [dados.ausente || 0],
+                            backgroundColor: coresBI.amarelo,
+                            borderRadius: 5
+                        },
+                        {
+                            label: "Offline",
+                            data: [dados.offline || 0],
+                            backgroundColor: coresBI.cinza,
+                            borderRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    ...opcoesComuns(),
+                    indexAxis: "y",
+                    scales: {
+                        x: {
+                            stacked: true,
+                            beginAtZero: true,
+                            grid: { color: coresBI.grade },
+                            ticks: {
+                                color: coresBI.texto,
+                                callback: valor => `${valor} h`
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { color: coresBI.texto }
+                        }
+                    },
+                    plugins: {
+                        ...opcoesComuns().plugins,
+                        tooltip: {
+                            ...opcoesComuns().plugins.tooltip,
+                            callbacks: {
+                                label: contexto => `${contexto.dataset.label}: ${contexto.raw} horas`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function atualizarGraficos(dados) {
+            if (!dados) return;
+
+            const evolucao = dados.evolucao || {};
+            const meses = evolucao.meses || [];
+
+            const mesesFormatados = meses.map(mes => {
+                const [ano, numeroMes] = mes.split("-");
+                return new Date(Number(ano), Number(numeroMes) - 1, 1).toLocaleDateString("pt-BR", {
+                    month: "short",
+                    year: "2-digit"
+                });
+            });
+
+            criarGraficoLinha("graficoEvolucaoCadastros", mesesFormatados, [
                 {
                     label: "Clientes jurídicos",
-                    dados: evolucao.juridicos,
+                    dados: evolucao.juridicos || [],
                     cor: coresBI.azul
                 },
                 {
                     label: "Clientes físicos",
-                    dados: evolucao.fisicos,
+                    dados: evolucao.fisicos || [],
                     cor: coresBI.roxo
                 },
                 {
                     label: "Usuários",
-                    dados: evolucao.usuarios,
+                    dados: evolucao.usuarios || [],
                     cor: coresBI.ciano
                 }
-            ]
-        );
+            ]);
 
-        // Distribuição de clientes
-        criarGraficoDonut(
-            "graficoDistribuicaoClientes",
-            ["Jurídicos", "Físicos"],
-            [
-                dados.indicadores.total_juridicos,
-                dados.indicadores.total_fisicos
-            ],
-            [coresBI.azul, coresBI.roxo]
-        );
+            const indicadores = dados.indicadores || {};
+            criarGraficoDonut(
+                "graficoDistribuicaoClientes",
+                ["Jurídicos", "Físicos"],
+                [indicadores.total_juridicos || 0, indicadores.total_fisicos || 0],
+                [coresBI.azul, coresBI.roxo]
+            );
 
-        // Situação dos usuários
-        criarGraficoDonut(
-            "graficoSituacaoUsuarios",
-            ["Ativos", "Inativos"],
-            [
-                dados.situacao_usuarios.ativos,
-                dados.situacao_usuarios.inativos
-            ],
-            [coresBI.verde, coresBI.vermelho]
-        );
+            const situacaoUsuarios = dados.situacao_usuarios || {};
+            criarGraficoDonut(
+                "graficoSituacaoUsuarios",
+                ["Ativos", "Inativos"],
+                [situacaoUsuarios.ativos || 0, situacaoUsuarios.inativos || 0],
+                [coresBI.verde, coresBI.vermelho]
+            );
 
-        // Evolução dos clientes jurídicos
-        criarGraficoLinha(
-            "graficoEvolucaoJuridicos",
-            mesesFormatados,
-            [{
+            criarGraficoLinha("graficoEvolucaoJuridicos", mesesFormatados, [{
                 label: "Clientes jurídicos",
-                dados: evolucao.juridicos,
+                dados: evolucao.juridicos || [],
                 cor: coresBI.azul,
                 fill: true
-            }]
-        );
+            }]);
 
-        // Estados dos jurídicos
-        const estadosJuridicos = dados.estados.juridicos;
+            const estadosJuridicos = dados.estados?.juridicos || {};
+            criarGraficoBarras(
+                "graficoEstadosJuridicos",
+                Object.keys(estadosJuridicos),
+                Object.values(estadosJuridicos),
+                coresBI.azul
+            );
 
-        criarGraficoBarras(
-            "graficoEstadosJuridicos",
-            Object.keys(estadosJuridicos),
-            Object.values(estadosJuridicos),
-            coresBI.azul
-        );
-
-        // Evolução dos clientes físicos
-        criarGraficoLinha(
-            "graficoEvolucaoFisicos",
-            mesesFormatados,
-            [{
+            criarGraficoLinha("graficoEvolucaoFisicos", mesesFormatados, [{
                 label: "Clientes físicos",
-                dados: evolucao.fisicos,
+                dados: evolucao.fisicos || [],
                 cor: coresBI.roxo,
                 fill: true
-            }]
-        );
+            }]);
 
-        // Estados dos físicos
-        const estadosFisicos = dados.estados.fisicos;
+            const estadosFisicos = dados.estados?.fisicos || {};
+            criarGraficoBarras(
+                "graficoEstadosFisicos",
+                Object.keys(estadosFisicos),
+                Object.values(estadosFisicos),
+                coresBI.roxo
+            );
 
-        criarGraficoBarras(
-            "graficoEstadosFisicos",
-            Object.keys(estadosFisicos),
-            Object.values(estadosFisicos),
-            coresBI.roxo
-        );
+            const statusConexao = dados.status_conexao || {};
+            criarGraficoDonut(
+                "graficoStatusConexao",
+                ["Online", "Ausente", "Offline"],
+                [statusConexao.online || 0, statusConexao.ausente || 0, statusConexao.offline || 0],
+                [coresBI.verde, coresBI.amarelo, coresBI.cinza]
+            );
 
-        // Status de conexão
-        criarGraficoDonut(
-            "graficoStatusConexao",
-            ["Online", "Ausente", "Offline"],
-            [
-                dados.status_conexao.online,
-                dados.status_conexao.ausente,
-                dados.status_conexao.offline
-            ],
-            [
-                coresBI.verde,
-                coresBI.amarelo,
-                coresBI.cinza
-            ]
-        );
-
-        // Evolução de usuários
-        criarGraficoLinha(
-            "graficoEvolucaoUsuarios",
-            mesesFormatados,
-            [{
+            criarGraficoLinha("graficoEvolucaoUsuarios", mesesFormatados, [{
                 label: "Novos usuários",
-                dados: evolucao.usuarios,
+                dados: evolucao.usuarios || [],
                 cor: coresBI.ciano,
                 fill: true
-            }]
-        );
+            }]);
 
-        // Tempo de conexão
-        criarGraficoTempoConexao(
-            dados.tempo_conexao
-        );
-    }
-
-    // =================================================
-    // BUSCAR DADOS DA API
-    // =================================================
-
-    async function carregarDadosBI() {
-        if (carregamentoBI) return;
-
-        if (!urlBI) {
-            console.error("URL da API do BI não foi configurada.");
-            mostrarAlerta(
-                "URL do Business Intelligence não configurada.",
-                "erro"
-            );
-            return;
+            criarGraficoTempoConexao(dados.tempo_conexao || {});
         }
 
-        carregamentoBI = true;
+        async function carregarDadosBI() {
+            if (carregamentoBI) return;
 
-        if (btnFiltrarBI) {
-            btnFiltrarBI.disabled = true;
-            btnFiltrarBI.innerHTML =
-                '<i class="fa-solid fa-spinner fa-spin"></i> Carregando';
-        }
-
-        try {
-            const parametros = new URLSearchParams();
-
-            if (dataInicialBI?.value) {
-                parametros.set(
-                    "data_inicial",
-                    dataInicialBI.value
-                );
+            if (!urlBI) {
+                console.error("URL da API do BI não foi configurada.");
+                mostrarAlerta("URL do Business Intelligence não configurada.", "erro");
+                return;
             }
 
-            if (dataFinalBI?.value) {
-                parametros.set(
-                    "data_final",
-                    dataFinalBI.value
-                );
+            carregamentoBI = true;
+
+            if (btnFiltrarBI) {
+                btnFiltrarBI.disabled = true;
+                btnFiltrarBI.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Carregando';
             }
 
-            const resposta = await fetch(
-                `${urlBI}?${parametros.toString()}`,
-                {
+            try {
+                const parametros = new URLSearchParams();
+
+                if (dataInicialBI?.value) {
+                    parametros.set("data_inicial", dataInicialBI.value);
+                }
+
+                if (dataFinalBI?.value) {
+                    parametros.set("data_final", dataFinalBI.value);
+                }
+
+                const resposta = await fetch(`${urlBI}?${parametros.toString()}`, {
                     method: "GET",
                     headers: {
                         "X-Requested-With": "XMLHttpRequest"
                     },
                     credentials: "same-origin"
+                });
+
+                const dados = await resposta.json();
+
+                if (!resposta.ok || !dados.sucesso) {
+                    throw new Error(dados.erro || "Não foi possível carregar os dados do BI.");
                 }
-            );
 
-            const dados = await resposta.json();
+                dadosBI = dados;
 
-            if (!resposta.ok || !dados.sucesso) {
-                throw new Error(
-                    dados.erro || "Não foi possível carregar os dados do BI."
-                );
-            }
+                atualizarIndicadores(dados.indicadores);
 
-            dadosBI = dados;
+                if (estaVisivelBI()) {
+                    requestAnimationFrame(() => {
+                        atualizarGraficos(dados);
+                    });
+                }
 
-            atualizarIndicadores(dados.indicadores);
+                ultimaAtualizacaoBI = new Date();
+                console.log("Business Intelligence atualizado:", dados);
 
-            // Os gráficos só são desenhados quando a aba estiver visível.
-            if (abaBI.getClientRects().length > 0) {
-                atualizarGraficos(dados);
-            }
+            } catch (erro) {
+                console.error("Erro ao carregar BI:", erro);
+                mostrarAlerta(erro.message || "Erro ao carregar o Business Intelligence.", "erro");
+            } finally {
+                carregamentoBI = false;
 
-            ultimaAtualizacaoBI = new Date();
-
-            console.log(
-                "Business Intelligence atualizado:",
-                dados
-            );
-
-        } catch (erro) {
-            console.error("Erro ao carregar BI:", erro);
-
-            mostrarAlerta(
-                erro.message || "Erro ao carregar o Business Intelligence.",
-                "erro"
-            );
-
-        } finally {
-            carregamentoBI = false;
-
-            if (btnFiltrarBI) {
-                btnFiltrarBI.disabled = false;
-                btnFiltrarBI.innerHTML =
-                    '<i class="fa-solid fa-filter"></i> Filtrar';
+                if (btnFiltrarBI) {
+                    btnFiltrarBI.disabled = false;
+                    btnFiltrarBI.innerHTML = '<i class="fa-solid fa-filter"></i> Filtrar';
+                }
             }
         }
-    }
 
-    // =================================================
-    // FILTROS
-    // =================================================
+        btnFiltrarBI?.addEventListener("click", () => {
+            if (
+                dataInicialBI?.value &&
+                dataFinalBI?.value &&
+                dataInicialBI.value > dataFinalBI.value
+            ) {
+                mostrarAlerta("A data inicial não pode ser maior que a data final.", "erro");
+                return;
+            }
 
-    btnFiltrarBI?.addEventListener("click", () => {
-        if (
-            dataInicialBI?.value &&
-            dataFinalBI?.value &&
-            dataInicialBI.value > dataFinalBI.value
-        ) {
-            mostrarAlerta(
-                "A data inicial não pode ser maior que a data final.",
-                "erro"
-            );
-            return;
-        }
-
-        carregarDadosBI();
-    });
-
-    btnLimparBI?.addEventListener("click", () => {
-        if (dataInicialBI) dataInicialBI.value = "";
-        if (dataFinalBI) dataFinalBI.value = "";
-
-        carregarDadosBI();
-    });
-
-    // =================================================
-    // INICIALIZAÇÃO QUANDO A ABA FICAR VISÍVEL
-    // =================================================
-
-    function inicializarGraficosBI() {
-        if (!dadosBI) return;
-
-        if (!abaBI.getClientRects().length) return;
-
-        atualizarGraficos(dadosBI);
-    }
-
-    // Observa a mudança de classe da aba.
-    const observadorBI = new MutationObserver(() => {
-        if (abaBI.getClientRects().length > 0) {
-            requestAnimationFrame(() => {
-                inicializarGraficosBI();
-
-                Object.values(graficosBI).forEach(grafico => {
-                    grafico.resize();
-                });
-            });
-        }
-    });
-
-    observadorBI.observe(abaBI, {
-        attributes: true,
-        attributeFilter: ["class", "style"]
-    });
-
-    // Também atualiza ao clicar na aba de BI.
-    document.querySelectorAll(".btn-tab-relatorio").forEach(botao => {
-        botao.addEventListener("click", () => {
-            setTimeout(() => {
-                inicializarGraficosBI();
-
-                Object.values(graficosBI).forEach(grafico => {
-                    grafico.resize();
-                });
-            }, 150);
+            carregarDadosBI();
         });
-    });
 
-    // =================================================
-    // INICIALIZAÇÃO
-    // =================================================
+        btnLimparBI?.addEventListener("click", () => {
+            if (dataInicialBI) dataInicialBI.value = "";
+            if (dataFinalBI) dataFinalBI.value = "";
 
-    function iniciarBI() {
+            carregarDadosBI();
+        });
+
+        function inicializarGraficosBI() {
+            if (!dadosBI || !estaVisivelBI()) return;
+            atualizarGraficos(dadosBI);
+        }
+
+        const observadorBI = new MutationObserver(() => {
+            if (estaVisivelBI()) {
+                requestAnimationFrame(() => {
+                    inicializarGraficosBI();
+                    Object.values(graficosBI).forEach(grafico => grafico.resize());
+                });
+            }
+        });
+
+        observadorBI.observe(abaBI, {
+            attributes: true,
+            attributeFilter: ["class", "style"]
+        });
+
+        document.querySelectorAll(".btn-tab-relatorio, .btn-aba, [data-aba='bi']").forEach(botao => {
+            botao.addEventListener("click", () => {
+                setTimeout(() => {
+                    inicializarGraficosBI();
+                    Object.values(graficosBI).forEach(grafico => grafico.resize());
+                }, 150);
+            });
+        });
+
         carregarDadosBI();
+    })();
+
+    // ATUALIZAÇÃO AUTOMÁTICA DO STATUS DE CONEXÃO (APENAS QUANDO A ABA DE USUÁRIOS EXISTIR)
+    if (containerFiltrosUsuarios && tbodyUsuarios) {
+        setInterval(() => {
+            carregarUsuarios(1);
+        }, 300000);
     }
-
-    if (document.readyState === "loading") {
-        document.addEventListener(
-            "DOMContentLoaded",
-            iniciarBI,
-            { once: true }
-        );
-    } else {
-        iniciarBI();
-    }
-
-})();
-
-
-    // ATUALIZAÇÃO AUTOMÁTICA DO STATUS DE CONEXÃO
-    setInterval(() => {
-        carregarUsuarios(1);
-    }, 300000);
-
 
     // CARREGAMENTOS INICIAIS
     carregarClientesJuridicos(1);

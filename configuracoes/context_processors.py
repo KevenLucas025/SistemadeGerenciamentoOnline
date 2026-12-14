@@ -1,6 +1,6 @@
-from .models import PreferenciasUsuario
 from django.contrib.auth.models import User
-from .models import ConfiguracoesSistema
+from core.permissoes import usuario_pode_ver_menus_restritos
+from .models import ConfiguracoesSistema, PreferenciasUsuario
 
 
 def preferencias_usuario(request):
@@ -52,6 +52,7 @@ def preferencias_usuario(request):
         "tema_conta_identificada": tema_conta_identificada,
     }
 
+
 ATALHOS_PADRAO = {
     "dashboard": {"alt": True, "ctrl": False, "shift": False, "key": "h", "label": "Acessar dashboard"},
     "cadastrar_produto": {"alt": True, "ctrl": False, "shift": False, "key": "n", "label": "Cadastrar produto"},
@@ -63,6 +64,7 @@ ATALHOS_PADRAO = {
     "exibir_atalhos": {"alt": False, "ctrl": True, "shift": False, "key": "/", "label": "Exibir atalhos"},
     "fechar_modal": {"alt": False, "ctrl": False, "shift": False, "key": "Escape", "label": "Fechar janela ou modal"},
 }
+
 
 def atalhos_usuario(request):
     atalhos = {k: v.copy() for k, v in ATALHOS_PADRAO.items()}
@@ -84,4 +86,12 @@ def configuracoes_globais(request):
     config = ConfiguracoesSistema.obter_configuracoes()
     return {
         "tempo_inatividade_minutos": config.tempo_inatividade_sessao or 15,
+    }
+
+
+def permissoes_menu(request):
+    pode_ver = usuario_pode_ver_menus_restritos(request.user)
+    return {
+        "pode_ver_menus_restritos": pode_ver,
+        "ocultar_botoes_restritos": not pode_ver,
     }

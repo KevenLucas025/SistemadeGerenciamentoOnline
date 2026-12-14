@@ -97,6 +97,7 @@ TEMPLATES = [
                 "configuracoes.context_processors.preferencias_usuario",
                 'configuracoes.context_processors.atalhos_usuario',
                 "configuracoes.context_processors.configuracoes_globais",
+                "configuracoes.context_processors.permissoes_menu",
             ],
         },
     },
