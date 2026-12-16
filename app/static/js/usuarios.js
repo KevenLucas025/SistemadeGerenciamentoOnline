@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
     /* =========================================
@@ -36,9 +35,9 @@ document.addEventListener("DOMContentLoaded", function () {
         confirmarSaidaUsuarioAtiva
     );
 
-    
+
     /* =========================================
-       1. ELEMENTOS PRINCIPAIS DO DOM
+1. ELEMENTOS PRINCIPAIS DO DOM
     ========================================= */
     const btnGerarSaida = document.getElementById("btnGerarSaida");
     const modalSaidaEl = document.getElementById("modalConfirmarSaida");
@@ -62,11 +61,11 @@ document.addEventListener("DOMContentLoaded", function () {
     // Modal de Confirmação de Exclusão do Histórico
     const modalApagarHistEl = document.getElementById("modalConfirmarApagarHistorico");
     const modalApagarHist = modalApagarHistEl
-    ? bootstrap.Modal.getOrCreateInstance(
-        modalApagarHistEl,
-        { backdrop: false }
-    )
-    : null; 
+        ? bootstrap.Modal.getOrCreateInstance(
+            modalApagarHistEl,
+            { backdrop: false }
+        )
+        : null;
     const btnConfirmarApagarHistoricoDefinitivo = document.getElementById("btnConfirmarApagarHistoricoDefinitivo");
     const qtdHistoricoApagarModal = document.getElementById("qtdHistoricoApagarModal");
 
@@ -137,11 +136,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Variáveis de Controle de Estado
     let linhaAtivaSelecionada = null;
+    let identificadorPendenteSaida = null;
+    let processandoSaidaUsuario = false;
     let ordemHistoricoAtual = "desc";
     let filtroDataAtual = "";
 
     /* =========================================
-       2. FUNÇÕES DE FORMATAÇÃO E MÁSCARAS
+2. FUNÇÕES DE FORMATAÇÃO E MÁSCARAS
     ========================================= */
     function somenteNumeros(valor) {
         return (valor || "").replace(/\D/g, "");
@@ -216,7 +217,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       3. TOKEN CSRF (DJANGO)
+3. TOKEN CSRF (DJANGO)
     ========================================= */
     function getCSRFToken() {
         const cookies = document.cookie.split(";");
@@ -233,7 +234,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       4. ATUALIZAÇÃO ASSÍNCRONA DAS TABELAS (AJAX)
+4. ATUALIZAÇÃO ASSÍNCRONA DAS TABELAS (AJAX)
     ========================================= */
     async function atualizarTabela(tipo, botao, tbody, silencioso = false) {
         if (!tbody) return;
@@ -257,11 +258,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const linhasVazias = tbody.querySelectorAll(".linha-vazia");
 
-                if (linhasVazias.length > 0) {
+                if (linhasVazias.length > 0 && tipo === "ativos") {
                     desmarcarLinhaAtiva();
                 }
 
                 aplicarFormatacoesTabela();
+
+                if (tipo === "ativos" && inputPesquisaAtivos?.value.trim()) {
+                    filtrarTabela(tbodyAtivos, inputPesquisaAtivos.value, 21, "ativo");
+                } else if (tipo === "inativos" && inputPesquisaInativos?.value.trim()) {
+                    filtrarTabela(tbodyInativos, inputPesquisaInativos.value, 22, "inativo");
+                }
 
                 if (!silencioso && typeof mostrarAlerta === "function") {
                     const nomeTabela = tipo === "ativos" ? "ativos" : "inativos";
@@ -297,12 +304,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       5. SELEÇÃO DE LINHAS (TABELA ATIVOS)
+5. SELEÇÃO DE LINHAS (TABELA ATIVOS)
     ========================================= */
     function desmarcarLinhaAtiva() {
         if (tbodyAtivos) {
             tbodyAtivos.querySelectorAll("tr").forEach(tr => {
                 tr.classList.remove("linha-selecionada");
+                const checkbox = tr.querySelector("input[type='checkbox']");
+                if (checkbox) checkbox.checked = false;
             });
         }
 
@@ -311,33 +320,99 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (tbodyAtivos) {
         tbodyAtivos.addEventListener("click", function (e) {
-            if (e.target.closest(".linha-vazia")) return;
+            if (processandoSaidaUsuario) return;
+            if (e.target.closest(".linha-vazia, .linha-sem-busca")) return;
 
-            const linha = e.target.closest("tr.linha-usuario-ativo");
-            if (!linha) return;
+            const linha = e.target.closest("tr[data-usuario-id]") || e.target.closest("tr");
+            if (!linha || !tbodyAtivos.contains(linha)) return;
 
             if (linha.classList.contains("linha-selecionada")) {
                 desmarcarLinhaAtiva();
                 return;
             }
 
-            tbodyAtivos.querySelectorAll("tr").forEach(tr => {
-                tr.classList.remove("linha-selecionada");
-            });
+            desmarcarLinhaAtiva();
 
             linha.classList.add("linha-selecionada");
+            const checkbox = linha.querySelector("input[type='checkbox']");
+            if (checkbox) checkbox.checked = true;
+
             linhaAtivaSelecionada = linha;
         });
     }
 
-    
+
     /* =========================================
-    6. FLUXO: GERAR SAÍDA DE USUÁRIO
+6. FLUXO: GERAR SAÍDA DE USUÁRIO
     ========================================= */
+    function obterIdentificadorUsuarioLinha(linha) {
+        if (!linha) return null;
+
+        const idAttr = (
+            linha.getAttribute("data-usuario-id")
+            || linha.dataset?.usuarioId
+            || ""
+        ).trim();
+
+        if (idAttr) {
+            return { tipo: "id", valor: idAttr };
+        }
+
+        const usernameTexto = linha.querySelector("td:nth-child(2)")?.textContent.trim();
+        if (usernameTexto) {
+            return { tipo: "username", valor: usernameTexto };
+        }
+
+        return null;
+    }
+
+    function limparBackdropModalSaida() {
+        if (!document.querySelector(".modal.show")) {
+            document.body.classList.remove("modal-open");
+            document.body.style.removeProperty("overflow");
+            document.body.style.removeProperty("padding-right");
+            document.querySelectorAll(".modal-backdrop").forEach(el => el.remove());
+        }
+    }
+
+    function fecharModalSaidaLimpo() {
+        if (!modalSaidaEl) {
+            limparBackdropModalSaida();
+            return;
+        }
+
+        const instancia = bootstrap.Modal.getOrCreateInstance(modalSaidaEl);
+
+        const aoOcultar = function () {
+            modalSaidaEl.removeEventListener("hidden.bs.modal", aoOcultar);
+            limparBackdropModalSaida();
+        };
+
+        modalSaidaEl.addEventListener("hidden.bs.modal", aoOcultar);
+        instancia.hide();
+
+        setTimeout(() => {
+            modalSaidaEl.removeEventListener("hidden.bs.modal", aoOcultar);
+            limparBackdropModalSaida();
+        }, 400);
+    }
+
+    if (modalSaidaEl) {
+        modalSaidaEl.addEventListener("hidden.bs.modal", function () {
+            limparBackdropModalSaida();
+            if (!processandoSaidaUsuario) {
+                identificadorPendenteSaida = null;
+                if (btnConfirmarSaidaDefinitiva) {
+                    btnConfirmarSaidaDefinitiva.disabled = false;
+                }
+            }
+        });
+    }
 
     // Clique no botão de gerar saída
     if (btnGerarSaida) {
         btnGerarSaida.addEventListener("click", async function () {
+            if (processandoSaidaUsuario) return;
 
             const temLinhaVazia =
                 tbodyAtivos?.querySelectorAll(".linha-vazia").length > 0;
@@ -354,6 +429,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            const identificador = obterIdentificadorUsuarioLinha(linhaAtivaSelecionada);
+            if (!identificador) return;
+
+            identificadorPendenteSaida = identificador;
+
             const nomeUsuario =
                 linhaAtivaSelecionada.querySelector("td:nth-child(2)")?.textContent.trim()
                 || linhaAtivaSelecionada.querySelector("td:first-child")?.textContent.trim();
@@ -362,44 +442,64 @@ document.addEventListener("DOMContentLoaded", function () {
                 nomeUsuarioSaidaModal.textContent = nomeUsuario;
             }
 
+            if (btnConfirmarSaidaDefinitiva) {
+                btnConfirmarSaidaDefinitiva.disabled = false;
+            }
+
             // Preferência desativada: executa diretamente
             if (!confirmarSaidaUsuarioAtiva) {
                 console.log(
                     "Confirmação de saída desativada. Executando diretamente."
                 );
 
-                await executarSaidaUsuario();
+                await executarSaidaUsuario(identificador);
                 return;
             }
 
             // Preferência ativada: abre o modal
-            if (modalSaida) {
-                modalSaida.show();
+            if (modalSaidaEl) {
+                bootstrap.Modal.getOrCreateInstance(modalSaidaEl).show();
             }
         });
     }
 
 
-   // CONFIRMAÇÃO DEFINITIVA DA SAÍDA
+    // CONFIRMAÇÃO DEFINITIVA DA SAÍDA
     if (btnConfirmarSaidaDefinitiva) {
-        btnConfirmarSaidaDefinitiva.addEventListener("click", async function () {
-            await executarSaidaUsuario();
+        btnConfirmarSaidaDefinitiva.addEventListener("click", async function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            if (processandoSaidaUsuario) return;
+
+            const identificadorAlvo =
+                identificadorPendenteSaida
+                || obterIdentificadorUsuarioLinha(linhaAtivaSelecionada);
+
+            if (!identificadorAlvo) return;
+
+            await executarSaidaUsuario(identificadorAlvo);
         });
     }
 
     // EXECUTAR SAÍDA DO USUÁRIO
-    async function executarSaidaUsuario() {
+    async function executarSaidaUsuario(identificador) {
+        const info =
+            typeof identificador === "object" && identificador !== null
+                ? identificador
+                : (identificador ? { tipo: "id", valor: identificador } : null);
 
-        if (!linhaAtivaSelecionada) return;
+        if (!info || !info.valor || processandoSaidaUsuario) return;
 
-        const usuarioId = linhaAtivaSelecionada.getAttribute("data-usuario-id");
-
-        if (!usuarioId) return;
-
+        processandoSaidaUsuario = true;
         const csrfToken = getCSRFToken();
 
-        try {
+        const urlSaida =
+            info.tipo === "id"
+                ? `/usuarios/gerar-saida/${encodeURIComponent(info.valor)}/`
+                : `/usuarios/gerar-saida/?username=${encodeURIComponent(info.valor)}`;
 
+        try {
             if (btnGerarSaida) {
                 btnGerarSaida.disabled = true;
             }
@@ -408,7 +508,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 btnConfirmarSaidaDefinitiva.disabled = true;
             }
 
-            const resposta = await fetch(`/usuarios/gerar-saida/${usuarioId}/`, {
+            const resposta = await fetch(urlSaida, {
                 method: "POST",
                 headers: {
                     "X-CSRFToken": csrfToken,
@@ -433,15 +533,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 );
             }
 
-            if (modalSaida) {
-                modalSaida.hide();
-            }
+            identificadorPendenteSaida = null;
+            desmarcarLinhaAtiva();
+            fecharModalSaidaLimpo();
 
             if (typeof mostrarAlerta === "function") {
                 mostrarAlerta(dados.mensagem, "sucesso");
             }
-
-            desmarcarLinhaAtiva();
 
             await atualizarTabela(
                 "ativos",
@@ -469,6 +567,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } finally {
 
+            processandoSaidaUsuario = false;
+
             if (btnGerarSaida) {
                 btnGerarSaida.disabled = false;
             }
@@ -481,7 +581,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       7. CARREGAMENTO E ATUALIZAÇÃO DO HISTÓRICO
+7. CARREGAMENTO E ATUALIZAÇÃO DO HISTÓRICO
     ========================================= */
     function gerarBadgeAcaoUsuario(acao) {
         const acaoNormalizada = (acao || "").toUpperCase();
@@ -623,7 +723,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       8. SELEÇÃO DE ITENS (LINHA E CHECKBOX)
+8. SELEÇÃO DE ITENS (LINHA E CHECKBOX)
     ========================================= */
 
     function obterCheckboxesHistorico() {
@@ -757,7 +857,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-        9. APAGAR HISTÓRICO SELECIONADO
+9. APAGAR HISTÓRICO SELECIONADO
     ========================================= */
 
     // BOTÃO APAGAR HISTÓRICO
@@ -947,7 +1047,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       10. EXPORTAÇÃO DE DADOS (CSV, EXCEL, PDF)
+10. EXPORTAÇÃO DE DADOS (CSV, EXCEL, PDF)
     ========================================= */
     function obterIdsHistoricoSelecionados() {
         if (!tbodyHistorico) return [];
@@ -1007,7 +1107,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       11. PAUSAR / ATIVAR GRAVAÇÃO
+11. PAUSAR / ATIVAR GRAVAÇÃO
     ========================================= */
     function renderizarBadgeStatusPausa(estaPausado) {
         if (!badgeStatusPausaAtual) return;
@@ -1023,7 +1123,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    
+
     /* =========================================
     MODAL DE PAUSA DO HISTÓRICO DE USUÁRIOS
     ========================================= */
@@ -1148,7 +1248,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-        12. ORDENAÇÃO DO HISTÓRICO
+12. ORDENAÇÃO DO HISTÓRICO
     ========================================= */
     if (btnAbrirModalOrdenar && modalOrdenar) {
         btnAbrirModalOrdenar.addEventListener("click", function (e) {
@@ -1218,7 +1318,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-    13. FILTRAGEM DO HISTÓRICO (DATA E HORA)
+13. FILTRAGEM DO HISTÓRICO (DATA E HORA)
     ========================================= */
     if (btnAbrirModalFiltro && modalFiltro) {
         btnAbrirModalFiltro.addEventListener("click", function (e) {
@@ -1309,9 +1409,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       14. CLIQUE FORA PARA DESELECIONAR
+14. CLIQUE FORA PARA DESELECIONAR
     ========================================= */
     document.addEventListener("click", function (e) {
+        if (processandoSaidaUsuario) return;
+
         const clicouNaTabelaAtivos = e.target.closest("#tbodyUsuariosAtivos");
         const clicouNoBotaoSaida = e.target.closest("#btnGerarSaida");
         const clicouNoModalSaida = e.target.closest("#modalConfirmarSaida");
@@ -1383,7 +1485,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       15. PESQUISA DINÂMICA NAS TABELAS
+15. PESQUISA DINÂMICA NAS TABELAS
     ========================================= */
     function normalizarTexto(texto) {
         return (texto || "")
@@ -1492,7 +1594,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       16. EXPORTAÇÃO DE USUÁRIOS (EXCEL)
+16. EXPORTAÇÃO DE USUÁRIOS (EXCEL)
     ========================================= */
     if (btnAbrirModalExportarExcel && modalEscolhaExportarExcel) {
         btnAbrirModalExportarExcel.addEventListener("click", function () {
@@ -1528,7 +1630,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       17. EXPORTAÇÃO DE USUÁRIOS (PDF)
+17. EXPORTAÇÃO DE USUÁRIOS (PDF)
     ========================================= */
     if (btnAbrirModalExportarPdf && modalEscolhaExportarPdf) {
         btnAbrirModalExportarPdf.addEventListener("click", function () {
@@ -1563,5 +1665,4 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    
 });

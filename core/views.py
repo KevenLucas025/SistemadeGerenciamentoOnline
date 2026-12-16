@@ -1,72 +1,79 @@
 import html
-from django.shortcuts import render
+import json
+import logging
+import os
+import random
+import re
+import tempfile
+import urllib
+import uuid
+import zipfile
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from produtos.models import Produto
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from django.http import JsonResponse, HttpResponse
-import random
-import tempfile
-import zipfile
-import requests
-from django.shortcuts import get_object_or_404
-from django.template.loader import render_to_string
-from django.views.decorators.http import require_POST
-from clientes.models import Cliente, ClienteHistorico
-from django.utils import timezone
-from accounts.models import PerfilUsuario
-from accounts.tokens import localizar_token_planilha
-from groq import Groq
-from django.core.management import call_command
-from django.contrib import messages
-from django.conf import settings
-import json
-import re
-import os
-import urllib
-from .ia.conhecimento import CONHECIMENTO_SISTEMA
+from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
-from django.core.exceptions import ValidationError
-from django.db import transaction
-from django.views.decorators.http import require_POST, require_GET
-from datetime import datetime, date
-import logging
-import uuid
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.csrf import csrf_protect
-from accounts.models import TokenPlanilha
-from cadastrar_produtos_massa.views import validar_planilha_produtos
-from openpyxl import load_workbook
-from .models import AvaliacaoAssistenteIA
-from django.contrib.auth.password_validation import validate_password
+from django.core.management import call_command
+from django.db import IntegrityError, OperationalError, transaction
+from django.db.models.deletion import ProtectedError
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import NoReverseMatch, reverse
+from django.utils import timezone
 from django.utils.crypto import get_random_string
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
+from django.views.decorators.http import require_POST
+from groq import Groq
+from openpyxl import load_workbook
+
+from accounts.models import PerfilUsuario, TokenPlanilha
+from accounts.tokens import localizar_token_planilha
+from cadastrar_produtos_massa.views import validar_planilha_produtos
 from cadastrar_usuarios_massa.views import (
     carregar_dados_existentes,
-    verificar_duplicidade,
-    formatar_cpf,
+    formatar_cep,
     formatar_cnpj,
+    formatar_cpf,
     formatar_rg,
     formatar_telefone,
-    formatar_cep,
-    validar_email,
     somente_numeros,
+    validar_email,
+    verificar_duplicidade,
 )
-from .models import ChamadoSuporte, MensagemSuporte
-
-from django.shortcuts import redirect
+from clientes.models import Cliente, ClienteHistorico
 from configuracoes.models import PreferenciasUsuario
-from django.urls import reverse, NoReverseMatch
-from produtos.models import HistoricoProduto
+from produtos.models import HistoricoProduto, Produto
 
+from .ia.conhecimento import CONHECIMENTO_SISTEMA
+from .models import AvaliacaoAssistenteIA, ChamadoSuporte, MensagemSuporte
 
-def _localizar_sqlite(pasta):
-    for raiz, _, arquivos in os.walk(pasta):
-        for nome in arquivos:
-            if nome.lower().endswith((".db", ".sqlite", ".sqlite3")):
-                return os.path.join(raiz, nome)
-    return None
+CABECALHOS_USUARIOS_MASSA = [
+    "Nome",
+    "Usuário",
+    "CEP",
+    "Endereço",
+    "Número",
+    "Cidade",
+    "Bairro",
+    "Estado",
+    "Complemento",
+    "Telefone",
+    "E-mail",
+    "Data de Nascimento",
+    "RG",
+    "CPF",
+    "CNPJ",
+]
 
+CHAVE_LOTE_PRODUTOS_PREFIX = "lote_produtos_massa_"
 
 logger = logging.getLogger(__name__)
 
@@ -116,11 +123,10 @@ def _classificar_midia(nome_arquivo: str, content_type: str = ""):
 def _escapar_html_tg(valor: str) -> str:
     return html.escape(valor or "", quote=False)
 
+
 def _limpar_markdown_tg(texto: str) -> str:
-    # Remove negrito/itálico simples em markdown para não poluir o texto no Telegram
     limpo = re.sub(r"\*\*(.*?)\*\*", r"\1", texto or "")
     limpo = re.sub(r"__(.*?)__", r"\1", limpo)
-    # Normaliza espaços extras mantendo quebras de linha
     limpo = re.sub(r"[ \t]+\n", "\n", limpo)
     limpo = re.sub(r"\n{3,}", "\n\n", limpo)
     return limpo.strip()
@@ -267,7 +273,6 @@ def cadastrar_produtos(request):
                 status_saida=0
             )
 
-            # Resposta JSON tratada
             return JsonResponse({
                 "status": "ok",
                 "mensagem": "Produto cadastrado com sucesso!"
@@ -342,12 +347,10 @@ def apagar_produto(request, id):
 
             produto = Produto.objects.select_for_update().get(id=id)
 
-            # Remove todos os históricos vinculados ao produto
             HistoricoProduto.objects.filter(
                 produto=produto
             ).delete()
 
-            # Exclui o produto
             produto.delete()
 
         return JsonResponse({
@@ -424,9 +427,6 @@ def atualizar_tabela_produtos(request):
 
     produtos = Produto.objects.select_related("criado_por").all()
 
-    # ============================
-    # FILTRO
-    # ============================
     tipo = request.GET.get("tipo")
     valor = request.GET.get("valor")
 
@@ -457,9 +457,6 @@ def atualizar_tabela_produtos(request):
                 data_cadastro=valor
             )
 
-    # ============================
-    # ORDENAÇÃO
-    # ============================
     ordem = request.GET.get("ordem")
 
     if ordem == "asc":
@@ -490,7 +487,6 @@ def duplicar_produto(request, id):
         while Produto.objects.filter(codigo=novo_codigo).exists():
             novo_codigo = f"PRD-{random.randint(100000, 999999)}"
 
-        # Cria uma nova instância copiando os dados do original
         novo_produto = Produto.objects.create(
             nome=f"{produto_original.nome} (Cópia)",
             codigo=novo_codigo,
@@ -502,7 +498,7 @@ def duplicar_produto(request, id):
             total_sem_desconto=produto_original.total_sem_desconto,
             total_com_desconto=produto_original.total_com_desconto,
             valor_total=produto_original.valor_total,
-            imagem=produto_original.imagem,  # Copia a referência da imagem
+            imagem=produto_original.imagem,
             data_cadastro=produto_original.data_cadastro,
             criado_por=request.user,
             status_saida=produto_original.status_saida
@@ -617,7 +613,6 @@ def atualizar_usuario(request, usuario_id):
             eh_administrador = usuario_eh_administrador(solicitante)
             eh_proprio_usuario = solicitante.id == usuario.id
 
-            # Não permite que Administradores gerenciem Superusuários.
             if usuario.is_superuser and not eh_superusuario:
                 return JsonResponse({
                     "sucesso": False,
@@ -627,7 +622,6 @@ def atualizar_usuario(request, usuario_id):
                     )
                 }, status=403)
 
-            # Somente Administrador ou o próprio usuário pode editar.
             if not (eh_administrador or eh_proprio_usuario):
                 return JsonResponse({
                     "sucesso": False,
@@ -656,7 +650,6 @@ def atualizar_usuario(request, usuario_id):
                 != acesso_atual.casefold()
             )
 
-            # Impede alteração do próprio nível de acesso.
             if eh_proprio_usuario and alterou_acesso:
                 return JsonResponse({
                     "sucesso": False,
@@ -665,7 +658,6 @@ def atualizar_usuario(request, usuario_id):
                     )
                 }, status=403)
 
-            # Somente Administrador ou Superusuário altera perfis.
             if alterou_acesso and not eh_administrador:
                 return JsonResponse({
                     "sucesso": False,
@@ -675,7 +667,6 @@ def atualizar_usuario(request, usuario_id):
                     )
                 }, status=403)
 
-            # Aplica as regras de promoção e rebaixamento.
             if alterou_acesso:
                 aplicar_nivel_acesso(
                     usuario,
@@ -684,7 +675,6 @@ def atualizar_usuario(request, usuario_id):
                     solicitante_superuser=eh_superusuario
                 )
 
-            # Dados do usuário.
             usuario.first_name = request.POST.get("nome", "").strip()
             usuario.username = request.POST.get("username", "").strip()
             usuario.email = request.POST.get("email", "").strip()
@@ -696,7 +686,6 @@ def atualizar_usuario(request, usuario_id):
 
             usuario.save()
 
-            # Dados do perfil.
             perfil.cep = request.POST.get("cep", "").strip()
             perfil.endereco = request.POST.get("endereco", "").strip()
             perfil.numero = request.POST.get("numero", "").strip()
@@ -749,7 +738,7 @@ def atualizar_usuario(request, usuario_id):
             "mensagem": str(erro)
         }, status=400)
 
-    except Exception as erro:
+    except Exception:
         logger.exception("Erro ao atualizar usuário")
 
         return JsonResponse({
@@ -769,18 +758,10 @@ def cadastrar_usuario(request):
 
     try:
 
-        # =========================================
-        # DADOS DO USUÁRIO
-        # =========================================
-
         nome = request.POST.get("nome", "").strip()
         username = request.POST.get("username", "").strip()
         senha = request.POST.get("senha", "").strip()
         email = request.POST.get("email", "").strip()
-
-        # =========================================
-        # VALIDAÇÕES
-        # =========================================
 
         if not nome:
             return JsonResponse({
@@ -810,10 +791,6 @@ def cadastrar_usuario(request):
                 "mensagem": "Informe o e-mail."
             }, status=400)
 
-        # =========================================
-        # VERIFICA SE USERNAME JÁ EXISTE
-        # =========================================
-
         if User.objects.filter(username=username).exists():
 
             return JsonResponse({
@@ -822,10 +799,6 @@ def cadastrar_usuario(request):
                 "mensagem": "Este nome de usuário já está cadastrado."
             }, status=400)
 
-        # =========================================
-        # VERIFICA SE E-MAIL JÁ EXISTE
-        # =========================================
-
         if User.objects.filter(email=email).exists():
 
             return JsonResponse({
@@ -833,10 +806,6 @@ def cadastrar_usuario(request):
                 "campo": "email",
                 "mensagem": "Este e-mail já está cadastrado."
             }, status=400)
-
-        # =========================================
-        # AUTORIZAÇÃO DO PERFIL DE ACESSO
-        # =========================================
 
         acesso = request.POST.get(
             "acesso",
@@ -867,12 +836,7 @@ def cadastrar_usuario(request):
                 }, status=403)
 
         elif not eh_administrador:
-            if acesso.casefold() not in (
-                "usuário",
-                "usuario",
-                "usuário",
-                "usuario"
-            ):
+            if acesso.casefold() not in ("usuário", "usuario"):
                 return JsonResponse({
                     "sucesso": False,
                     "mensagem": (
@@ -881,10 +845,6 @@ def cadastrar_usuario(request):
                     )
                 }, status=403)
 
-        # =========================================
-        # CRIA O USER
-        # =========================================
-
         usuario = User.objects.create_user(
             username=username,
             email=email,
@@ -892,12 +852,7 @@ def cadastrar_usuario(request):
         )
 
         usuario.first_name = nome
-
         usuario.save()
-
-        # =========================================
-        # PERFIL
-        # =========================================
 
         perfil = usuario.perfil
 
@@ -914,31 +869,18 @@ def cadastrar_usuario(request):
         perfil.cpf = request.POST.get("cpf", "").strip()
         perfil.cnpj = request.POST.get("cnpj", "").strip()
 
-        # =========================================
-        # DATA DE NASCIMENTO
-        # =========================================
-
         data_nascimento = request.POST.get(
             "data_nascimento",
             ""
         ).strip()
 
         if data_nascimento:
-
-            from datetime import datetime
-
             perfil.data_nascimento = datetime.strptime(
                 data_nascimento,
                 "%Y-%m-%d"
             ).date()
-
         else:
-
             perfil.data_nascimento = None
-
-        # =========================================
-        # ACESSO
-        # =========================================
 
         acesso = request.POST.get(
             "acesso",
@@ -950,22 +892,10 @@ def cadastrar_usuario(request):
         else:
             perfil.acesso = "Usuário"
 
-        # =========================================
-        # FOTO
-        # =========================================
-
         if request.FILES.get("imagem"):
             perfil.imagem = request.FILES.get("imagem")
 
-        # =========================================
-        # SALVA PERFIL
-        # =========================================
-
         perfil.save()
-
-        # =========================================
-        # RESPOSTA
-        # =========================================
 
         return JsonResponse({
             "sucesso": True,
@@ -989,10 +919,8 @@ def verificar_username(request):
     if not username:
         return JsonResponse({'existe': False})
 
-    # Consulta se o nome de usuário já existe no banco
     query = User.objects.filter(username__iexact=username)
 
-    # Se estiver editando um usuário existente, ignora o próprio ID
     if usuario_id and usuario_id.isdigit():
         query = query.exclude(id=int(usuario_id))
 
@@ -1006,7 +934,6 @@ def atualizar_tabela_usuarios(request):
     try:
         usuarios = User.objects.select_related("perfil").all().order_by("-date_joined")
 
-        # Filtros
         tipo = request.GET.get("tipo")
         valor = request.GET.get("valor", "").strip()
 
@@ -1039,12 +966,11 @@ def atualizar_tabela_usuarios(request):
             "usuario_atual_id": request.user.id,
         }
 
-        # Verifique se o caminho do seu template está correto
-        html = render_to_string("cadastrar_usuarios/tabela_usuarios.html", contexto, request=request)
+        html_tabela = render_to_string("cadastrar_usuarios/tabela_usuarios.html", contexto, request=request)
 
         return JsonResponse({
             "sucesso": True,
-            "html": html
+            "html": html_tabela
         })
 
     except Exception as e:
@@ -1064,21 +990,18 @@ def apagar_usuario(request, usuario_id):
             "mensagem": "Você não pode apagar o próprio usuário enquanto estiver logado."
         }, status=400)
 
+    eh_superusuario = request.user.is_superuser
+    eh_administrador = eh_superusuario or usuario_eh_administrador(request.user)
+
+    if not eh_administrador:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Você não tem permissão para excluir usuários."
+        }, status=403)
+
     try:
         with transaction.atomic():
-            usuario = get_object_or_404(
-                User.objects.select_for_update(),
-                id=usuario_id
-            )
-
-            eh_superusuario = request.user.is_superuser
-            eh_administrador = usuario_eh_administrador(request.user)
-
-            if not eh_administrador:
-                return JsonResponse({
-                    "sucesso": False,
-                    "mensagem": "Você não tem permissão para excluir usuários."
-                }, status=403)
+            usuario = get_object_or_404(User, id=usuario_id)
 
             if usuario.is_superuser and not eh_superusuario:
                 return JsonResponse({
@@ -1093,9 +1016,28 @@ def apagar_usuario(request, usuario_id):
             "mensagem": "Usuário removido com sucesso."
         })
 
-    except Exception:
-        logger.exception("Erro ao apagar usuário")
+    except ProtectedError:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Não é possível apagar este usuário pois existem registros vinculados a ele."
+        }, status=400)
 
+    except OperationalError:
+        logger.exception("Banco ocupado ao apagar usuário %s", usuario_id)
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Banco de dados ocupado no momento. Tente novamente."
+        }, status=503)
+
+    except IntegrityError:
+        logger.exception("Erro de integridade ao apagar usuário %s", usuario_id)
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Conflito de integridade ao tentar apagar o usuário."
+        }, status=409)
+
+    except Exception:
+        logger.exception("Erro ao apagar usuário %s", usuario_id)
         return JsonResponse({
             "sucesso": False,
             "mensagem": "Erro interno ao apagar usuário."
@@ -1108,7 +1050,6 @@ def cadastrar_cliente(request):
     try:
         tipo_cliente = request.POST.get("tipo_cliente", "").strip()
 
-        # Identificação e Documentos
         nome = request.POST.get("nome", "").strip()
         razao_social = request.POST.get("razao_social", "").strip()
         cnpj = request.POST.get("cnpj", "").strip()
@@ -1116,13 +1057,11 @@ def cadastrar_cliente(request):
         cpf = request.POST.get("cpf", "").strip()
         email = request.POST.get("email", "").strip()
 
-        # CNH
         cnh = request.POST.get("cnh", "").strip() or None
         categoria_cnh = request.POST.get("categoria_cnh", "").strip() or None
         emissao_cnh = request.POST.get("emissao_cnh", "").strip() or None
         vencimento_cnh = request.POST.get("vencimento_cnh", "").strip() or None
 
-        # Contato e Endereço
         telefone = request.POST.get("telefone", "").strip()
         cep = request.POST.get("cep", "").strip()
         endereco = request.POST.get("endereco", "").strip()
@@ -1132,7 +1071,6 @@ def cadastrar_cliente(request):
         estado = request.POST.get("estado", "").strip()
         complemento = request.POST.get("complemento", "").strip() or None
 
-        # Controle
         status = request.POST.get("status", "").strip()
         categoria = request.POST.get("categoria", "").strip()
 
@@ -1216,7 +1154,6 @@ def cadastrar_cliente(request):
             )
         )
 
-        # CONVERSÃO PARA HORÁRIO LOCAL COM timezone.localtime
         data_inclusao_fmt = timezone.localtime(cliente.data_inclusao).strftime("%d/%m/%Y %H:%M") if cliente.data_inclusao else "-"
         data_atualizacao_fmt = timezone.localtime(cliente.ultima_atualizacao).strftime("%d/%m/%Y %H:%M") if cliente.ultima_atualizacao else "-"
 
@@ -1275,7 +1212,6 @@ def editar_cliente(request, cliente_id):
     try:
         cliente = get_object_or_404(Cliente, id=cliente_id)
 
-        # Guarda os dados originais antes da edição
         dados_originais = {
             "tipo_cliente": cliente.tipo_cliente,
             "nome": cliente.nome,
@@ -1306,16 +1242,10 @@ def editar_cliente(request, cliente_id):
 
         tipo_cliente = request.POST.get("tipo_cliente", "").strip()
 
-        # =========================================================
-        # 1. CAPTURA DOS CAMPOS SENSÍVEIS (NORMALIZADOS)
-        # =========================================================
-
-        # 1. Modo do Valor Gasto
         modo_post = request.POST.get("modo_valor_gasto", "").strip()
         modo_original = cliente.modo_valor_gasto or "Automático (somar produtos)"
         alterou_modo = bool(modo_post and modo_post != modo_original)
 
-        # 2. Valor Gasto Total
         valor_raw = (
             request.POST.get("valor_gasto", "")
             .replace("R$", "")
@@ -1338,7 +1268,6 @@ def editar_cliente(request, cliente_id):
             except Exception:
                 pass
 
-        # 3. Datas Sensíveis
         data_atualizacao_original_str = (
             timezone.localtime(cliente.ultima_atualizacao).strftime("%d/%m/%Y %H:%M")
             if cliente.ultima_atualizacao
@@ -1371,20 +1300,12 @@ def editar_cliente(request, cliente_id):
             and data_compra_post != data_compra_original_str
         )
 
-        # =========================================================
-        # 2. CHECK SE REALMENTE ALTEROU ALGUM DOS 4 SENSÍVEIS
-        # =========================================================
-
         alterou_dados_sensiveis = (
             alterou_modo
             or alterou_valor
             or alterou_data_atualizacao
             or alterou_data_compra
         )
-
-        # =========================================================
-        # 3. VALIDAÇÃO DE SENHA
-        # =========================================================
 
         if alterou_dados_sensiveis:
 
@@ -1410,10 +1331,6 @@ def editar_cliente(request, cliente_id):
                         "A alteração de dados sensíveis foi bloqueada."
                     )
                 }, status=403)
-
-        # =========================================================
-        # 4. ATUALIZAÇÃO DOS CAMPOS NORMAIS
-        # =========================================================
 
         cliente.tipo_cliente = tipo_cliente
         cliente.nome = request.POST.get("nome", "").strip()
@@ -1465,32 +1382,18 @@ def editar_cliente(request, cliente_id):
         cliente.status = request.POST.get("status", "").strip()
         cliente.categoria = request.POST.get("categoria", "").strip()
 
-        # =========================================================
-        # ATUALIZA DADOS SENSÍVEIS
-        # =========================================================
-
         if modo_post:
             cliente.modo_valor_gasto = modo_post
 
         if alterou_valor:
             cliente.valor_gasto = novo_valor_gasto
 
-        # =========================================================
-        # SALVA CLIENTE
-        # =========================================================
-
         cliente.save()
 
-        # Atualização automática do valor gasto
         if cliente.modo_valor_gasto == "Automático (somar produtos)":
             cliente.atualizar_valor_gasto_automatico()
 
-        # Recarrega os dados atualizados do banco
         cliente.refresh_from_db()
-
-        # =========================================================
-        # 5. IDENTIFICA OS CAMPOS ALTERADOS
-        # =========================================================
 
         campos_alterados = []
 
@@ -1569,10 +1472,6 @@ def editar_cliente(request, cliente_id):
         if dados_originais["ultima_compra"] != cliente.ultima_compra:
             campos_alterados.append("Última compra")
 
-        # =========================================================
-        # 6. REGISTRA HISTÓRICO DE EDIÇÃO
-        # =========================================================
-
         if campos_alterados:
 
             campos_formatados = ", ".join(campos_alterados)
@@ -1588,10 +1487,6 @@ def editar_cliente(request, cliente_id):
                     f"Campos alterados: {campos_formatados}."
                 )
             )
-
-        # =========================================================
-        # 7. RETORNO DOS DADOS FORMATADOS
-        # =========================================================
 
         data_inclusao_fmt = (
             timezone.localtime(cliente.data_inclusao).strftime(
@@ -1629,7 +1524,6 @@ def editar_cliente(request, cliente_id):
             else "-"
         )
 
-        # Formata com separador de milhar '.' e decimal ','
         valor_gasto_fmt = (
             f"{cliente.valor_gasto:,.2f}"
             .replace(",", "X")
@@ -1752,9 +1646,6 @@ def chat_ia(request):
                 "mensagem": "Digite uma pergunta."
             }, status=400)
 
-        # =================================================
-        # VERIFICA API KEY
-        # =================================================
         api_key = settings.GROQ_API_KEY
 
         if not api_key:
@@ -1764,16 +1655,10 @@ def chat_ia(request):
                 "mensagem": "A chave da API da Groq não está configurada."
             }, status=500)
 
-        # =================================================
-        # CLIENTE GROQ
-        # =================================================
         client = Groq(
             api_key=api_key
         )
 
-        # =================================================
-        # MONTA AS MENSAGENS COM O CONTEXTO DA CONVERSA
-        # =================================================
         mensagens = [
             {
                 "role": "system",
@@ -1827,9 +1712,6 @@ def chat_ia(request):
             "content": mensagem
         })
 
-        # =================================================
-        # SOLICITA RESPOSTA À IA
-        # =================================================
         resposta = client.chat.completions.create(
 
             model="openai/gpt-oss-120b",
@@ -1841,18 +1723,12 @@ def chat_ia(request):
             max_tokens=1000
         )
 
-        # =================================================
-        # PEGA A RESPOSTA
-        # =================================================
         resposta_texto = (
             resposta.choices[0]
             .message
             .content
         )
 
-        # =================================================
-        # RETORNA PARA O JAVASCRIPT
-        # =================================================
         return JsonResponse({
 
             "sucesso": True,
@@ -1881,7 +1757,6 @@ def chat_ia(request):
 @csrf_protect
 def avaliar_assistente_ia(request):
 
-    # Exige autenticação.
     if not request.user.is_authenticated:
         return JsonResponse(
             {
@@ -1891,7 +1766,6 @@ def avaliar_assistente_ia(request):
             status=401,
         )
 
-    # Lê o JSON enviado pelo JavaScript.
     try:
         dados = json.loads(request.body)
 
@@ -1904,7 +1778,6 @@ def avaliar_assistente_ia(request):
             status=400,
         )
 
-    # Valida o identificador da resposta.
     try:
         resposta_id = uuid.UUID(
             str(dados.get("resposta_id", ""))
@@ -1919,7 +1792,6 @@ def avaliar_assistente_ia(request):
             status=400,
         )
 
-    # Aceita somente os dois tipos de avaliação.
     avaliacao = dados.get("avaliacao")
 
     if avaliacao not in ("positiva", "negativa"):
@@ -1931,7 +1803,6 @@ def avaliar_assistente_ia(request):
             status=400,
         )
 
-    # Cria a avaliação ou atualiza a existente.
     registro, criado = (
         AvaliacaoAssistenteIA.objects.update_or_create(
             usuario=request.user,
@@ -1958,24 +1829,539 @@ def avaliar_assistente_ia(request):
     )
 
 
+# =========================================================
+# CADASTRO DE USUÁRIOS EM MASSA (INICIAR LOTE + ITEM A ITEM)
+# =========================================================
 @login_required
 @require_POST
-def processar_cadastro_produtos_massa(request):
-    """
-    Cadastra produtos em massa com validação individual.
-    Os dados são lidos diretamente do Excel original.
-    Produtos inválidos não impedem o processamento das demais linhas.
-    """
-    logger = logging.getLogger(__name__)
+def iniciar_cadastro_usuarios_massa(request):
+    arquivo = request.FILES.get("arquivo_planilha")
 
-    # =========================================
-    # RECEBE E VALIDA O ARQUIVO ORIGINAL
-    # =========================================
+    if not arquivo:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Selecione uma planilha para importar."
+        }, status=400)
 
+    if not arquivo.name.lower().endswith(".xlsx"):
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Envie uma planilha no formato .xlsx."
+        }, status=400)
+
+    try:
+        token_planilha = validar_planilha_usuarios(
+            arquivo,
+            request.user
+        )
+    except ValueError as erro:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": str(erro)
+        }, status=400)
+
+    agora = timezone.now()
+
+    token_consumido = TokenPlanilha.objects.filter(
+        pk=token_planilha.pk,
+        usuario=request.user.perfil,
+        tipo="usuario",
+        utilizado=False,
+        expira_em__gt=agora
+    ).update(
+        utilizado=True,
+        utilizado_em=agora
+    )
+
+    if token_consumido != 1:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Token expirado ou já utilizado. Baixe uma nova planilha."
+        }, status=400)
+
+    try:
+        arquivo.seek(0)
+
+        workbook = load_workbook(
+            arquivo,
+            read_only=True,
+            data_only=True
+        )
+
+        planilha = workbook.active
+
+        cabecalhos_recebidos = [
+            str(celula or "").strip()
+            for celula in next(
+                planilha.iter_rows(min_row=1, max_row=1, values_only=True)
+            )
+        ]
+
+        if cabecalhos_recebidos != CABECALHOS_USUARIOS_MASSA:
+            workbook.close()
+            return JsonResponse({
+                "sucesso": False,
+                "mensagem": (
+                    "Os cabeçalhos da planilha não correspondem "
+                    "ao modelo oficial de cadastro de usuários."
+                )
+            }, status=400)
+
+        linhas = list(
+            planilha.iter_rows(
+                min_row=2,
+                max_col=16,
+                values_only=True
+            )
+        )
+
+        if any(
+            any(valor is not None for valor in linha[15:])
+            for linha in linhas
+        ):
+            workbook.close()
+            return JsonResponse({
+                "sucesso": False,
+                "mensagem": "A planilha contém dados fora das colunas permitidas."
+            }, status=400)
+
+        linhas_com_dados = []
+        for numero_linha, linha in enumerate(linhas, start=2):
+            linha_15 = linha[:15]
+            if any(valor is not None and str(valor).strip() for valor in linha_15):
+                linha_serializada = []
+                for valor in linha_15:
+                    if isinstance(valor, (datetime, date)):
+                        linha_serializada.append(valor.strftime("%d/%m/%Y"))
+                    else:
+                        linha_serializada.append(valor)
+
+                linhas_com_dados.append({
+                    "linha": numero_linha,
+                    "valores": linha_serializada,
+                })
+
+        workbook.close()
+
+        if len(linhas_com_dados) > 500:
+            return JsonResponse({
+                "sucesso": False,
+                "mensagem": "O limite máximo é de 500 usuários por importação."
+            }, status=400)
+
+        if len(linhas_com_dados) == 0:
+            return JsonResponse({
+                "sucesso": False,
+                "mensagem": "A planilha não contém usuários para importar."
+            }, status=400)
+
+    except Exception:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Não foi possível ler a planilha. Verifique o arquivo."
+        }, status=400)
+
+    lote_id = str(uuid.uuid4())
+    cache_key = f"lote_usuarios_massa:{request.user.pk}:{lote_id}"
+    dados_existentes = carregar_dados_existentes()
+
+    estado_lote = {
+        "linhas": linhas_com_dados,
+        "existentes": {
+            "username": list(dados_existentes.get("username", set())),
+            "email": list(dados_existentes.get("email", set())),
+            "telefone": list(dados_existentes.get("telefone", set())),
+            "rg": list(dados_existentes.get("rg", set())),
+            "cpf": list(dados_existentes.get("cpf", set())),
+            "cnpj": list(dados_existentes.get("cnpj", set())),
+        },
+    }
+
+    cache.set(cache_key, estado_lote, timeout=900)
+
+    resposta = JsonResponse({
+        "sucesso": True,
+        "lote_id": lote_id,
+        "total": len(linhas_com_dados),
+    })
+    resposta["Cache-Control"] = "no-store, private"
+    return resposta
+
+
+@login_required
+@require_POST
+def processar_cadastro_usuario_massa_item(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except Exception:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Requisição inválida."
+        }, status=400)
+
+    lote_id = payload.get("lote_id")
+    indice = payload.get("indice")
+
+    if not lote_id or indice is None:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Lote ou índice do usuário não informado."
+        }, status=400)
+
+    cache_key = f"lote_usuarios_massa:{request.user.pk}:{lote_id}"
+    estado_lote = cache.get(cache_key)
+
+    if not estado_lote:
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Sessão de cadastro em massa expirada. Reimporte a planilha."
+        }, status=400)
+
+    linhas_com_dados = estado_lote["linhas"]
+    if not isinstance(indice, int) or indice < 0 or indice >= len(linhas_com_dados):
+        return JsonResponse({
+            "sucesso": False,
+            "mensagem": "Índice de linha inválido."
+        }, status=400)
+
+    item_lote = linhas_com_dados[indice]
+    numero_linha = item_lote["linha"]
+    linha = item_lote["valores"]
+
+    dados_existentes = {
+        k: set(v) for k, v in estado_lote["existentes"].items()
+    }
+    dados_linha = {k: set(v) for k, v in dados_existentes.items()}
+
+    try:
+        (
+            nome,
+            username,
+            cep,
+            endereco,
+            numero,
+            cidade,
+            bairro,
+            estado,
+            complemento,
+            telefone,
+            email,
+            data_nascimento,
+            rg,
+            cpf,
+            cnpj,
+        ) = linha
+
+        nome = str(nome or "").strip()
+        username = str(username or "").strip()
+        endereco = str(endereco or "").strip()
+        numero = str(numero or "").strip()
+        cidade = str(cidade or "").strip()
+        bairro = str(bairro or "").strip()
+        estado = str(estado or "").strip().upper()
+        complemento = str(complemento or "").strip()
+
+        if not nome:
+            raise ValueError("Nome não informado.")
+
+        if not username:
+            raise ValueError("Nome de usuário não informado.")
+
+        if not email:
+            raise ValueError("E-mail não informado.")
+
+        email = validar_email(email)
+        telefone = formatar_telefone(telefone)
+        cep = formatar_cep(cep)
+        cpf = formatar_cpf(cpf)
+        cnpj = formatar_cnpj(cnpj)
+        rg = formatar_rg(rg)
+
+        verificar_duplicidade("username", username, dados_linha)
+        verificar_duplicidade("email", email, dados_linha)
+        verificar_duplicidade("telefone", telefone, dados_linha)
+        verificar_duplicidade("rg", rg, dados_linha)
+        verificar_duplicidade("cpf", cpf, dados_linha)
+        verificar_duplicidade("cnpj", cnpj, dados_linha)
+
+        usuario_validacao = User(
+            username=username,
+            email=email,
+            first_name=nome
+        )
+
+        senha_temporaria = gerar_senha_temporaria(
+            usuario_validacao
+        )
+
+        if estado and len(estado) != 2:
+            raise ValueError("Estado deve possuir 2 caracteres.")
+
+        if data_nascimento:
+            if isinstance(data_nascimento, datetime):
+                data_nascimento = data_nascimento.date()
+            elif isinstance(data_nascimento, date):
+                pass
+            else:
+                data_nascimento = datetime.strptime(
+                    str(data_nascimento).strip(),
+                    "%d/%m/%Y"
+                ).date()
+
+        with transaction.atomic():
+            usuario = User.objects.create_user(
+                username=username,
+                email=email,
+                password=senha_temporaria,
+                first_name=nome
+            )
+
+            perfil = usuario.perfil
+            perfil.cep = cep
+            perfil.endereco = endereco
+            perfil.numero = numero
+            perfil.cidade = cidade
+            perfil.bairro = bairro
+            perfil.estado = estado
+            perfil.complemento = complemento
+            perfil.telefone = telefone
+            perfil.data_nascimento = data_nascimento
+            perfil.rg = rg
+            perfil.cpf = cpf
+            perfil.cnpj = cnpj
+            perfil.acesso = "Usuário"
+            perfil.save()
+
+        dados_existentes["username"].add(username.casefold())
+        dados_existentes["email"].add(email.casefold())
+        dados_existentes["telefone"].add(somente_numeros(telefone))
+
+        if rg:
+            dados_existentes["rg"].add(somente_numeros(rg))
+        if cpf:
+            dados_existentes["cpf"].add(somente_numeros(cpf))
+        if cnpj:
+            dados_existentes["cnpj"].add(somente_numeros(cnpj))
+
+        estado_lote["existentes"] = {
+            k: list(v) for k, v in dados_existentes.items()
+        }
+
+        if indice == len(linhas_com_dados) - 1:
+            cache.delete(cache_key)
+        else:
+            cache.set(cache_key, estado_lote, timeout=900)
+
+        resposta = JsonResponse({
+            "sucesso": True,
+            "linha": numero_linha,
+            "nome": nome,
+            "username": username,
+            "senha": senha_temporaria,
+            "status": "Cadastrado",
+        })
+        resposta["Cache-Control"] = "no-store, private"
+        return resposta
+
+    except ValueError as erro:
+        if indice == len(linhas_com_dados) - 1:
+            cache.delete(cache_key)
+        return JsonResponse({
+            "sucesso": False,
+            "linha": numero_linha,
+            "nome": str(linha[0] or ""),
+            "motivo": str(erro),
+        }, status=400)
+
+    except Exception:
+        if indice == len(linhas_com_dados) - 1:
+            cache.delete(cache_key)
+        logger.exception(
+            "Erro ao cadastrar usuário na linha %s",
+            numero_linha
+        )
+        return JsonResponse({
+            "sucesso": False,
+            "linha": numero_linha,
+            "nome": str(linha[0] or ""),
+            "motivo": "Erro interno ao cadastrar este usuário.",
+        }, status=500)
+
+
+# =========================================================
+# CADASTRO DE PRODUTOS EM MASSA (INICIAR LOTE + ITEM A ITEM)
+# =========================================================
+def _converter_data_produto(valor):
+    if not valor:
+        raise ValueError("A data de cadastro é obrigatória.")
+
+    if isinstance(valor, datetime):
+        return valor.date()
+
+    if isinstance(valor, date):
+        return valor
+
+    texto = str(valor).strip()
+    formatos = [
+        "%Y-%m-%d",
+        "%d/%m/%Y",
+        "%d-%m-%Y",
+        "%Y/%m/%d",
+        "%m/%d/%y",
+        "%m/%d/%Y",
+    ]
+
+    for formato in formatos:
+        try:
+            return datetime.strptime(texto, formato).date()
+        except ValueError:
+            continue
+
+    raise ValueError(
+        f"Data inválida: '{texto}'. Use DD/MM/AAAA ou uma data válida do Excel."
+    )
+
+
+def _converter_inteiro_produto(valor, campo):
+    texto = str(valor if valor is not None else "").strip()
+
+    if not texto:
+        raise ValueError(f"O campo {campo} é obrigatório.")
+
+    try:
+        numero_decimal = Decimal(texto)
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError(
+            f"O campo {campo} deve conter um número inteiro válido."
+        )
+
+    if not numero_decimal.is_finite():
+        raise ValueError(
+            f"O campo {campo} deve conter um número inteiro válido."
+        )
+
+    if numero_decimal != numero_decimal.to_integral_value():
+        raise ValueError(
+            f"O campo {campo} deve conter um número inteiro."
+        )
+
+    numero = int(numero_decimal)
+
+    if numero < 0:
+        raise ValueError(f"O campo {campo} não pode ser negativo.")
+
+    return numero
+
+
+def _montar_mapa_clientes_por_nome():
+    clientes_por_nome = {}
+    clientes = Cliente.objects.only("id", "nome").iterator(chunk_size=1000)
+
+    for cliente in clientes:
+        chave = (cliente.nome or "").strip().casefold()
+        if chave:
+            clientes_por_nome.setdefault(chave, []).append(cliente)
+
+    return clientes_por_nome
+
+
+def _processar_item_produto_massa(item, clientes_por_nome, usuario):
+    nome = str(item.get("nome") or "").strip()
+    descricao = str(item.get("descricao") or "").strip()
+    nome_cliente = str(item.get("cliente") or "").strip()
+
+    if not nome:
+        raise ValueError("O nome do produto é obrigatório.")
+
+    if len(nome) > 150:
+        raise ValueError("O nome do produto excede 150 caracteres.")
+
+    if len(descricao) > 65535:
+        raise ValueError("A descrição do produto é muito extensa.")
+
+    if not nome_cliente:
+        raise ValueError("A coluna Cliente não foi preenchida.")
+
+    clientes_encontrados = clientes_por_nome.get(nome_cliente.casefold(), [])
+
+    if not clientes_encontrados:
+        raise ValueError(
+            f"O cliente '{nome_cliente}' não está cadastrado no sistema."
+        )
+
+    if len(clientes_encontrados) > 1:
+        raise ValueError(
+            f"Mais de um cliente possui o nome '{nome_cliente}'. "
+            "Informe um identificador único para evitar vínculo incorreto."
+        )
+
+    cliente_obj = clientes_encontrados[0]
+    quantidade = _converter_inteiro_produto(item.get("quantidade"), "Quantidade")
+    valor_unitario = moeda_para_decimal(str(item.get("valor_unitario") or "").strip())
+    desconto_texto = str(item.get("desconto") or "").strip()
+
+    if not desconto_texto:
+        desconto = Decimal("0")
+    else:
+        try:
+            desconto = porcentagem_para_decimal(desconto_texto)
+        except (InvalidOperation, ValueError):
+            raise ValueError(
+                "Desconto inválido. Informe um número entre 0 e 100 "
+                "ou deixe a célula em branco."
+            )
+
+    if desconto < 0 or desconto > 100:
+        raise ValueError("Desconto inválido. Informe um número entre 0 e 100.")
+
+    data_cadastro = _converter_data_produto(item.get("data_cadastro"))
+
+    if valor_unitario < Decimal("0"):
+        raise ValueError("O valor unitário não pode ser negativo.")
+
+    total_sem_desconto = quantidade * valor_unitario
+    valor_desconto = total_sem_desconto * (desconto / Decimal("100"))
+    total_com_desconto = total_sem_desconto - valor_desconto
+    codigo = f"PROD-{uuid.uuid4().hex.upper()}"
+
+    produto = Produto(
+        nome=nome,
+        codigo=codigo,
+        descricao=descricao,
+        cliente=cliente_obj,
+        quantidade=quantidade,
+        valor_unitario=valor_unitario,
+        desconto=desconto,
+        valor_total=total_com_desconto,
+        total_sem_desconto=total_sem_desconto,
+        total_com_desconto=total_com_desconto,
+        data_cadastro=data_cadastro,
+        criado_por=usuario,
+        status_saida=0,
+    )
+
+    produto.full_clean(validate_unique=False)
+    
+    produto._silenciar_notificacao_estoque_baixo = True
+
+    with transaction.atomic():
+        produto.save()
+
+    return produto
+
+
+@login_required
+@require_POST
+def iniciar_cadastro_produtos_massa(request):
+    """
+    Valida o arquivo .xlsx e o token uma única vez, armazena o lote
+    temporariamente e retorna o total de produtos para acompanhamento em tempo real.
+    """
     arquivo_planilha = request.FILES.get("arquivo_planilha")
 
     if not arquivo_planilha:
         return JsonResponse({
+            "sucesso": False,
             "status": "erro",
             "mensagem": "O arquivo original da planilha não foi enviado."
         }, status=400)
@@ -1988,16 +2374,13 @@ def processar_cadastro_produtos_massa(request):
 
         if not token_planilha:
             return JsonResponse({
+                "sucesso": False,
                 "status": "erro",
                 "mensagem": (
                     "Planilha não reconhecida, expirada ou já utilizada. "
                     "Baixe um novo modelo oficial."
                 )
             }, status=400)
-
-        # =========================================
-        # CONSOME O TOKEN DE FORMA ATÔMICA
-        # =========================================
 
         agora = timezone.now()
 
@@ -2014,6 +2397,7 @@ def processar_cadastro_produtos_massa(request):
 
         if token_consumido != 1:
             return JsonResponse({
+                "sucesso": False,
                 "status": "erro",
                 "mensagem": (
                     "Esta planilha já foi utilizada ou seu token expirou. "
@@ -2021,17 +2405,8 @@ def processar_cadastro_produtos_massa(request):
                 )
             }, status=400)
 
-        # =========================================
-        # LÊ E VALIDA O EXCEL
-        # =========================================
-
         arquivo_planilha.seek(0)
-
-        workbook = load_workbook(
-            arquivo_planilha,
-            read_only=True,
-            data_only=True
-        )
+        workbook = load_workbook(arquivo_planilha, read_only=True, data_only=True)
 
         try:
             aba = workbook[workbook.sheetnames[0]]
@@ -2048,18 +2423,12 @@ def processar_cadastro_produtos_massa(request):
             ]
 
             cabecalhos_planilha = next(
-                aba.iter_rows(
-                    min_row=1,
-                    max_row=1,
-                    values_only=True
-                ),
+                aba.iter_rows(min_row=1, max_row=1, values_only=True),
                 None
             )
 
             if not cabecalhos_planilha:
-                raise ValueError(
-                    "A planilha não possui cabeçalhos."
-                )
+                raise ValueError("A planilha não possui cabeçalhos.")
 
             cabecalhos_planilha = [
                 str(valor or "").strip()
@@ -2072,25 +2441,10 @@ def processar_cadastro_produtos_massa(request):
                     "não correspondem ao modelo oficial de produtos."
                 )
 
-            # Verifica se existem colunas adicionais preenchidas.
-            if len(cabecalhos_planilha) != 8:
-                raise ValueError(
-                    "A estrutura de colunas da planilha é inválida."
-                )
-
-            linhas = aba.iter_rows(
-                min_row=2,
-                values_only=True
-            )
-
             produtos_recebidos = []
 
-            for numero_linha, linha in enumerate(linhas, start=2):
-
-                if not any(
-                    str(valor or "").strip()
-                    for valor in linha
-                ):
+            for numero_linha, linha in enumerate(aba.iter_rows(min_row=2, values_only=True), start=2):
+                if not any(str(valor or "").strip() for valor in linha):
                     continue
 
                 if len(linha) < 8:
@@ -2098,25 +2452,26 @@ def processar_cadastro_produtos_massa(request):
                         f"A linha {numero_linha} possui colunas incompletas."
                     )
 
-                # Impede dados preenchidos fora das oito colunas oficiais.
-                if any(
-                    str(valor or "").strip()
-                    for valor in linha[8:]
-                ):
+                if any(str(valor or "").strip() for valor in linha[8:]):
                     raise ValueError(
                         f"A linha {numero_linha} possui dados em "
                         "colunas não permitidas."
                     )
 
                 produtos_recebidos.append({
-                    "nome": linha[0],
-                    "quantidade": linha[1],
-                    "valor_unitario": linha[2],
-                    "desconto": linha[3],
-                    "data_cadastro": linha[4],
-                    "codigo": linha[5],
-                    "cliente": linha[6],
-                    "descricao": linha[7],
+                    "linha": numero_linha,
+                    "nome": "" if linha[0] is None else str(linha[0]),
+                    "quantidade": "" if linha[1] is None else str(linha[1]),
+                    "valor_unitario": "" if linha[2] is None else str(linha[2]),
+                    "desconto": "" if linha[3] is None else str(linha[3]),
+                    "data_cadastro": (
+                        linha[4].isoformat()
+                        if isinstance(linha[4], (datetime, date))
+                        else ("" if linha[4] is None else str(linha[4]))
+                    ),
+                    "codigo": "" if linha[5] is None else str(linha[5]),
+                    "cliente": "" if linha[6] is None else str(linha[6]),
+                    "descricao": "" if linha[7] is None else str(linha[7]),
                 })
 
                 if len(produtos_recebidos) > 500:
@@ -2130,22 +2485,33 @@ def processar_cadastro_produtos_massa(request):
 
         if not produtos_recebidos:
             return JsonResponse({
+                "sucesso": False,
                 "status": "erro",
                 "mensagem": "A planilha não contém produtos para cadastro."
             }, status=400)
 
+        lote_id = uuid.uuid4().hex
+        chave_cache = f"{CHAVE_LOTE_PRODUTOS_PREFIX}{request.user.id}_{lote_id}"
+        cache.set(chave_cache, produtos_recebidos, timeout=3600)
+
+        return JsonResponse({
+            "sucesso": True,
+            "status": "ok",
+            "lote_id": lote_id,
+            "total": len(produtos_recebidos)
+        })
+
     except ValueError as erro:
         return JsonResponse({
+            "sucesso": False,
             "status": "erro",
             "mensagem": str(erro)
         }, status=400)
 
     except Exception:
-        logger.exception(
-            "Erro ao ler a planilha de cadastro em massa."
-        )
-
+        logger.exception("Erro ao iniciar cadastro em massa de produtos.")
         return JsonResponse({
+            "sucesso": False,
             "status": "erro",
             "mensagem": (
                 "Não foi possível ler a planilha. "
@@ -2153,357 +2519,110 @@ def processar_cadastro_produtos_massa(request):
             )
         }, status=400)
 
-    # =========================================
-    # INICIALIZA RESULTADOS
-    # =========================================
 
-    resultados = []
-    cadastrados = 0
-    rejeitados = 0
+@login_required
+@require_POST
+def processar_cadastro_produto_massa_item(request):
+    """
+    Processa um único item do lote armazenado para o usuário atual.
+    """
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({
+            "sucesso": False,
+            "status": "erro",
+            "mensagem": "Requisição inválida."
+        }, status=400)
 
-    # =========================================
-    # CONVERSÃO DE DATA
-    # =========================================
+    lote_id = str(payload.get("lote_id") or "").strip()
+    indice = payload.get("indice")
 
-    def converter_data(valor):
-        if not valor:
-            raise ValueError(
-                "A data de cadastro é obrigatória."
-            )
+    if not lote_id or not isinstance(indice, int) or indice < 0:
+        return JsonResponse({
+            "sucesso": False,
+            "status": "erro",
+            "mensagem": "Parâmetros de processamento inválidos."
+        }, status=400)
 
-        if isinstance(valor, datetime):
-            return valor.date()
+    chave_cache = f"{CHAVE_LOTE_PRODUTOS_PREFIX}{request.user.id}_{lote_id}"
+    produtos_recebidos = cache.get(chave_cache)
 
-        if isinstance(valor, date):
-            return valor
+    if not produtos_recebidos or indice >= len(produtos_recebidos):
+        return JsonResponse({
+            "sucesso": False,
+            "status": "erro",
+            "mensagem": "Lote de importação não encontrado ou expirado."
+        }, status=400)
 
-        valor = str(valor).strip()
+    item = produtos_recebidos[indice]
+    numero_linha = item.get("linha", indice + 2)
+    nome_produto = str(item.get("nome") or "").strip()
+    codigo_planilha = str(item.get("codigo") or "").strip()
 
-        formatos = [
-            "%Y-%m-%d",
-            "%d/%m/%Y",
-            "%d-%m-%Y",
-            "%Y/%m/%d",
-            "%m/%d/%y",
-            "%m/%d/%Y",
-        ]
-
-        for formato in formatos:
-            try:
-                return datetime.strptime(
-                    valor,
-                    formato
-                ).date()
-            except ValueError:
-                continue
-
-        raise ValueError(
-            f"Data inválida: '{valor}'. "
-            "Use DD/MM/AAAA ou uma data válida do Excel."
+    try:
+        clientes_por_nome = _montar_mapa_clientes_por_nome()
+        produto = _processar_item_produto_massa(
+            item,
+            clientes_por_nome,
+            request.user
         )
 
-    # =========================================
-    # CONVERSÃO DE INTEIRO
-    # =========================================
+        item_resultado = {
+            "linha": numero_linha,
+            "status": "sucesso",
+            "produto": produto.nome,
+            "codigo": produto.codigo,
+            "cliente": produto.cliente.nome,
+            "mensagem": "Produto cadastrado com sucesso."
+        }
 
-    def converter_inteiro(valor, campo):
-        texto = str(
-            valor if valor is not None else ""
-        ).strip()
-
-        if not texto:
-            raise ValueError(
-                f"O campo {campo} é obrigatório."
-            )
-
-        try:
-            numero_decimal = Decimal(texto)
-        except (InvalidOperation, TypeError, ValueError):
-            raise ValueError(
-                f"O campo {campo} deve conter um número inteiro válido."
-            )
-
-        if not numero_decimal.is_finite():
-            raise ValueError(
-                f"O campo {campo} deve conter um número inteiro válido."
-            )
-
-        if numero_decimal != numero_decimal.to_integral_value():
-            raise ValueError(
-                f"O campo {campo} deve conter um número inteiro."
-            )
-
-        numero = int(numero_decimal)
-
-        if numero < 0:
-            raise ValueError(
-                f"O campo {campo} não pode ser negativo."
-            )
-
-        return numero
-
-    # =========================================
-    # PRÉ-CARREGA CLIENTES
-    # =========================================
-
-    clientes_por_nome = {}
-
-    clientes = Cliente.objects.only(
-        "id",
-        "nome"
-    ).iterator(chunk_size=1000)
-
-    for cliente in clientes:
-        chave = (
-            cliente.nome or ""
-        ).strip().casefold()
-
-        if chave:
-            clientes_por_nome.setdefault(
-                chave,
-                []
-            ).append(cliente)
-
-    # =========================================
-    # PROCESSAR PRODUTO INDIVIDUALMENTE
-    # =========================================
-
-    def processar_produto(item):
-
-        nome = str(
-            item.get("nome") or ""
-        ).strip()
-
-        descricao = str(
-            item.get("descricao") or ""
-        ).strip()
-
-        nome_cliente = str(
-            item.get("cliente") or ""
-        ).strip()
-
-        if not nome:
-            raise ValueError(
-                "O nome do produto é obrigatório."
-            )
-
-        if len(nome) > 150:
-            raise ValueError(
-                "O nome do produto excede 150 caracteres."
-            )
-
-        if len(descricao) > 65535:
-            raise ValueError(
-                "A descrição do produto é muito extensa."
-            )
-
-        if not nome_cliente:
-            raise ValueError(
-                "A coluna Cliente não foi preenchida."
-            )
-
-        clientes_encontrados = clientes_por_nome.get(
-            nome_cliente.casefold(),
-            []
-        )
-
-        if not clientes_encontrados:
-            raise ValueError(
-                f"O cliente '{nome_cliente}' não está cadastrado no sistema."
-            )
-
-        if len(clientes_encontrados) > 1:
-            raise ValueError(
-                f"Mais de um cliente possui o nome '{nome_cliente}'. "
-                "Informe um identificador único para evitar vínculo incorreto."
-            )
-
-        cliente_obj = clientes_encontrados[0]
-
-        quantidade = converter_inteiro(
-            item.get("quantidade"),
-            "Quantidade"
-        )
-
-        valor_unitario = moeda_para_decimal(
-            str(
-                item.get("valor_unitario") or ""
-            ).strip()
-        )
-
-        desconto_texto = str(
-            item.get("desconto") or ""
-        ).strip()
-
-        if not desconto_texto:
-            desconto = Decimal("0")
-        else:
-            try:
-                desconto = porcentagem_para_decimal(
-                    desconto_texto
-                )
-            except (InvalidOperation, ValueError):
-                raise ValueError(
-                    "Desconto inválido. Informe um número entre 0 e 100 "
-                    "ou deixe a célula em branco."
-                )
-
-        if desconto < 0 or desconto > 100:
-            raise ValueError(
-                "Desconto inválido. Informe um número entre 0 e 100."
-            )
-
-        data_cadastro = converter_data(
-            item.get("data_cadastro")
-        )
-
-        if valor_unitario < Decimal("0"):
-            raise ValueError(
-                "O valor unitário não pode ser negativo."
-            )
-
-        total_sem_desconto = (
-            quantidade * valor_unitario
-        )
-
-        valor_desconto = (
-            total_sem_desconto *
-            (desconto / Decimal("100"))
-        )
-
-        total_com_desconto = (
-            total_sem_desconto - valor_desconto
-        )
-
-        codigo = (
-            f"PROD-{uuid.uuid4().hex.upper()}"
-        )
-
-        produto = Produto(
-            nome=nome,
-            codigo=codigo,
-            descricao=descricao,
-            cliente=cliente_obj,
-            quantidade=quantidade,
-            valor_unitario=valor_unitario,
-            desconto=desconto,
-            valor_total=total_com_desconto,
-            total_sem_desconto=total_sem_desconto,
-            total_com_desconto=total_com_desconto,
-            data_cadastro=data_cadastro,
-            criado_por=request.user,
-            status_saida=0,
-        )
-
-        produto.full_clean(
-            validate_unique=False
-        )
-
-        with transaction.atomic():
-            produto.save()
-
-        return produto
-
-    # =========================================
-    # PROCESSAMENTO INDIVIDUAL DAS LINHAS
-    # =========================================
-
-    for indice, item in enumerate(
-        produtos_recebidos,
-        start=1
-    ):
-
-        nome_produto = str(
-            item.get("nome") or ""
-        ).strip()
-
-        codigo_planilha = str(
-            item.get("codigo") or ""
-        ).strip()
-
-        try:
-            produto = processar_produto(item)
-
-            cadastrados += 1
-
-            resultados.append({
-                "linha": indice + 1,
-                "status": "sucesso",
-                "produto": produto.nome,
-                "codigo": produto.codigo,
-                "cliente": produto.cliente.nome,
-                "mensagem": "Produto cadastrado com sucesso."
-            })
-
-        except (
-            ValueError,
-            InvalidOperation,
-            ValidationError
-        ) as erro:
-
-            rejeitados += 1
-
-            if isinstance(erro, ValidationError):
-
-                if hasattr(erro, "message_dict"):
-                    detalhes = []
-
-                    for campo, mensagens in erro.message_dict.items():
-                        detalhes.extend(
-                            f"{campo}: {mensagem}"
-                            for mensagem in mensagens
-                        )
-
-                    mensagem_erro = "; ".join(detalhes)
-
-                else:
-                    mensagem_erro = "; ".join(
-                        erro.messages
+    except (ValueError, InvalidOperation, ValidationError) as erro:
+        if isinstance(erro, ValidationError):
+            if hasattr(erro, "message_dict"):
+                detalhes = []
+                for campo, mensagens_campo in erro.message_dict.items():
+                    detalhes.extend(
+                        f"{campo}: {mensagem}"
+                        for mensagem in mensagens_campo
                     )
-
+                mensagem_erro = "; ".join(detalhes)
             else:
-                mensagem_erro = str(erro)
+                mensagem_erro = "; ".join(erro.messages)
+        else:
+            mensagem_erro = str(erro)
 
-            resultados.append({
-                "linha": indice + 1,
-                "status": "erro",
-                "produto": nome_produto,
-                "codigo": codigo_planilha,
-                "mensagem": mensagem_erro
-            })
+        item_resultado = {
+            "linha": numero_linha,
+            "status": "erro",
+            "produto": nome_produto,
+            "codigo": codigo_planilha,
+            "mensagem": mensagem_erro
+        }
 
-        except Exception:
-
-            rejeitados += 1
-
-            logger.exception(
-                "Erro inesperado no cadastro em massa. "
-                "Linha: %s | Produto: %s",
-                indice + 1,
-                nome_produto or "Sem nome"
+    except Exception:
+        logger.exception(
+            "Erro inesperado no cadastro em massa de produto. Linha: %s | Produto: %s",
+            numero_linha,
+            nome_produto or "Sem nome"
+        )
+        item_resultado = {
+            "linha": numero_linha,
+            "status": "erro",
+            "produto": nome_produto or "Produto sem nome",
+            "codigo": codigo_planilha,
+            "mensagem": (
+                "Erro interno ao cadastrar o produto. "
+                "Consulte os logs do servidor."
             )
+        }
 
-            resultados.append({
-                "linha": indice + 1,
-                "status": "erro",
-                "produto": nome_produto or "Produto sem nome",
-                "codigo": codigo_planilha,
-                "mensagem": (
-                    "Erro interno ao cadastrar o produto. "
-                    "Consulte os logs do servidor."
-                )
-            })
+    if indice == len(produtos_recebidos) - 1:
+        cache.delete(chave_cache)
 
-    # =========================================
-    # RETORNA RESULTADO DO PROCESSAMENTO
-    # =========================================
     return JsonResponse({
-        "status": "ok",
-        "mensagem": "Processamento concluído.",
-        "total_recebido": len(produtos_recebidos),
-        "cadastrados": cadastrados,
-        "rejeitados": rejeitados,
-        "resultados": resultados
+        "sucesso": True,
+        "item": item_resultado
     })
 
 
@@ -2567,325 +2686,6 @@ def validar_planilha_usuarios(arquivo, usuario):
 
     finally:
         arquivo.seek(0)
-
-
-@login_required
-@require_POST
-def processar_cadastro_usuarios_massa(request):
-
-    arquivo = request.FILES.get("arquivo_planilha")
-
-    if not arquivo:
-        return JsonResponse({
-            "sucesso": False,
-            "mensagem": "Selecione uma planilha para importar."
-        }, status=400)
-
-    if not arquivo.name.lower().endswith(".xlsx"):
-        return JsonResponse({
-            "sucesso": False,
-            "mensagem": "Envie uma planilha no formato .xlsx."
-        }, status=400)
-
-    try:
-        token_planilha = validar_planilha_usuarios(
-            arquivo,
-            request.user
-        )
-
-    except ValueError as erro:
-        return JsonResponse({
-            "sucesso": False,
-            "mensagem": str(erro)
-        }, status=400)
-
-    # Consome o token atomicamente para impedir reutilização.
-    agora = timezone.now()
-
-    token_consumido = TokenPlanilha.objects.filter(
-        pk=token_planilha.pk,
-        usuario=request.user.perfil,
-        tipo="usuario",
-        utilizado=False,
-        expira_em__gt=agora
-    ).update(
-        utilizado=True,
-        utilizado_em=agora
-    )
-
-    if token_consumido != 1:
-        return JsonResponse({
-            "sucesso": False,
-            "mensagem": "Token expirado ou já utilizado. Baixe uma nova planilha."
-        }, status=400)
-
-    try:
-        arquivo.seek(0)
-
-        workbook = load_workbook(
-            arquivo,
-            read_only=True,
-            data_only=True
-        )
-
-        planilha = workbook.active
-
-        cabecalhos_esperados = [
-            "Nome",
-            "Usuário",
-            "CEP",
-            "Endereço",
-            "Número",
-            "Cidade",
-            "Bairro",
-            "Estado",
-            "Complemento",
-            "Telefone",
-            "E-mail",
-            "Data de Nascimento",
-            "RG",
-            "CPF",
-            "CNPJ",
-        ]
-
-        cabecalhos_recebidos = [
-            str(celula or "").strip()
-            for celula in next(
-                planilha.iter_rows(min_row=1, max_row=1, values_only=True)
-            )
-        ]
-
-        if cabecalhos_recebidos != cabecalhos_esperados:
-            workbook.close()
-
-            return JsonResponse({
-                "sucesso": False,
-                "mensagem": (
-                    "Os cabeçalhos da planilha não correspondem "
-                    "ao modelo oficial de cadastro de usuários."
-                )
-            }, status=400)
-
-        # Verifica se existem dados fora das 17 colunas esperadas.
-        linhas = list(
-            planilha.iter_rows(
-                min_row=2,
-                max_col=16,
-                values_only=True
-            )
-        )
-
-        if any(
-            any(valor is not None for valor in linha[15:])
-            for linha in linhas
-        ):
-            workbook.close()
-
-            return JsonResponse({
-                "sucesso": False,
-                "mensagem": "A planilha contém dados fora das colunas permitidas."
-            }, status=400)
-
-        linhas_com_dados = [
-            linha[:15]
-            for linha in linhas
-            if any(
-                valor is not None and str(valor).strip()
-                for valor in linha[:15]
-            )
-        ]
-
-        if len(linhas_com_dados) > 500:
-            workbook.close()
-
-            return JsonResponse({
-                "sucesso": False,
-                "mensagem": "O limite máximo é de 500 usuários por importação."
-            }, status=400)
-
-        workbook.close()
-
-    except Exception:
-        return JsonResponse({
-            "sucesso": False,
-            "mensagem": "Não foi possível ler a planilha. Verifique o arquivo."
-        }, status=400)
-
-    dados_existentes = carregar_dados_existentes()
-
-    cadastrados = []
-    rejeitados = []
-
-    for numero_linha, linha in enumerate(linhas_com_dados, start=2):
-
-        dados_linha = dados_existentes.copy()
-
-        try:
-            (
-                nome,
-                username,
-                cep,
-                endereco,
-                numero,
-                cidade,
-                bairro,
-                estado,
-                complemento,
-                telefone,
-                email,
-                data_nascimento,
-                rg,
-                cpf,
-                cnpj,
-            ) = linha
-
-            # Normalização dos campos textuais.
-            nome = str(nome or "").strip()
-            username = str(username or "").strip()
-            endereco = str(endereco or "").strip()
-            numero = str(numero or "").strip()
-            cidade = str(cidade or "").strip()
-            bairro = str(bairro or "").strip()
-            estado = str(estado or "").strip().upper()
-            complemento = str(complemento or "").strip()
-
-            if not nome:
-                raise ValueError("Nome não informado.")
-
-            if not username:
-                raise ValueError("Nome de usuário não informado.")
-
-            if not email:
-                raise ValueError("E-mail não informado.")
-
-            email = validar_email(email)
-
-            telefone = formatar_telefone(telefone)
-            cep = formatar_cep(cep)
-
-            cpf = formatar_cpf(cpf)
-            cnpj = formatar_cnpj(cnpj)
-            rg = formatar_rg(rg)
-
-            # Verifica duplicidades no banco e na própria planilha.
-            verificar_duplicidade("username", username, dados_linha)
-            verificar_duplicidade("email", email, dados_linha)
-            verificar_duplicidade("telefone", telefone, dados_linha)
-            verificar_duplicidade("rg", rg, dados_linha)
-            verificar_duplicidade("cpf", cpf, dados_linha)
-            verificar_duplicidade("cnpj", cnpj, dados_linha)
-
-            # Valida a senha conforme AUTH_PASSWORD_VALIDATORS.
-            usuario_validacao = User(
-                username=username,
-                email=email,
-                first_name=nome
-            )
-
-            senha_temporaria = gerar_senha_temporaria(
-                usuario_validacao
-            )
-
-            # Validação dos demais campos.
-            if estado and len(estado) != 2:
-                raise ValueError("Estado deve possuir 2 caracteres.")
-
-            if data_nascimento:
-                if isinstance(data_nascimento, datetime):
-                    data_nascimento = data_nascimento.date()
-
-                elif isinstance(data_nascimento, date):
-                    pass
-
-                else:
-                    data_nascimento = datetime.strptime(
-                        str(data_nascimento).strip(),
-                        "%d/%m/%Y"
-                    ).date()
-
-            # Criação do usuário e perfil em uma única transação.
-            with transaction.atomic():
-
-                usuario = User.objects.create_user(
-                    username=username,
-                    email=email,
-                    password=senha_temporaria,
-                    first_name=nome
-                )
-
-                perfil = usuario.perfil
-
-                perfil.cep = cep
-                perfil.endereco = endereco
-                perfil.numero = numero
-                perfil.cidade = cidade
-                perfil.bairro = bairro
-                perfil.estado = estado
-                perfil.complemento = complemento
-                perfil.telefone = telefone
-                perfil.data_nascimento = data_nascimento
-                perfil.rg = rg
-                perfil.cpf = cpf
-                perfil.cnpj = cnpj
-
-                # Todos começam com acesso de usuário.
-                perfil.acesso = "Usuário"
-
-                perfil.save()
-
-            # Reserva os valores somente após o cadastro concluído.
-            dados_existentes["username"].add(username.casefold())
-            dados_existentes["email"].add(email.casefold())
-            dados_existentes["telefone"].add(somente_numeros(telefone))
-
-            if rg:
-                dados_existentes["rg"].add(somente_numeros(rg))
-
-            if cpf:
-                dados_existentes["cpf"].add(somente_numeros(cpf))
-
-            if cnpj:
-                dados_existentes["cnpj"].add(somente_numeros(cnpj))
-
-            cadastrados.append({
-                "linha": numero_linha,
-                "nome": nome,
-                "username": username,
-                "senha": senha_temporaria,
-                "status": "Cadastrado"
-            })
-
-        except ValueError as erro:
-            rejeitados.append({
-                "linha": numero_linha,
-                "nome": str(linha[0] or ""),
-                "motivo": str(erro)
-            })
-
-        except Exception as erro:
-            logger.exception(
-                "Erro ao cadastrar usuário na linha %s",
-                numero_linha
-            )
-
-            rejeitados.append({
-                "linha": numero_linha,
-                "nome": str(linha[0] or ""),
-                "motivo": "Erro interno ao cadastrar este usuário."
-            })
-
-    resposta = JsonResponse({
-        "sucesso": True,
-        "total_recebido": len(linhas_com_dados),
-        "cadastrados": len(cadastrados),
-        "rejeitados": len(rejeitados),
-        "resultados": cadastrados,
-        "erros": rejeitados,
-    })
-
-    resposta["Cache-Control"] = "no-store, private"
-
-    return resposta
 
 
 def gerar_senha_temporaria(usuario):
@@ -3082,7 +2882,6 @@ def telegram_webhook(request):
             if not msg:
                 return HttpResponse("OK", status=200)
 
-            # Garante que apenas mensagens do seu chat autorizado sejam aceitas
             chat_id = str(msg.get("chat", {}).get("id", ""))
             print("DEBUG TELEGRAM CHAT_ID:", chat_id, "THREAD_ID:", msg.get("message_thread_id"))
             chat_esperado = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
@@ -3090,9 +2889,6 @@ def telegram_webhook(request):
                 return HttpResponse("OK", status=200)
 
             texto_resposta = (msg.get("text") or "").strip()
-            foto_lista = msg.get("photo") or []
-            imagem_url = None
-
             foto_lista = msg.get("photo") or []
             video_obj = msg.get("video") or msg.get("animation") or {}
             doc_obj = msg.get("document") or {}
@@ -3161,35 +2957,6 @@ def telegram_webhook(request):
                             else midia_url
                         )
 
-            if not texto_resposta and foto_lista:
-                token = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
-                file_id = foto_lista[-1].get("file_id")
-                if token and file_id:
-                    info_req = urllib.request.Request(
-                        f"https://api.telegram.org/bot{token}/getFile?file_id={file_id}"
-                    )
-                    with urllib.request.urlopen(info_req, timeout=10) as resp:
-                        file_info = json.loads(resp.read().decode("utf-8"))
-                    file_path = file_info.get("result", {}).get("file_path", "")
-                    if file_path:
-                        ext = os.path.splitext(file_path)[1] or ".jpg"
-                        arq_req = urllib.request.Request(
-                            f"https://api.telegram.org/file/bot{token}/{file_path}"
-                        )
-                        with urllib.request.urlopen(arq_req, timeout=15) as arq_resp:
-                            conteudo_img = arq_resp.read()
-                        nome_salvo = default_storage.save(
-                            f"suporte/tg_{msg.get('message_id')}{ext}",
-                            ContentFile(conteudo_img),
-                        )
-                        imagem_url = f"{settings.MEDIA_URL.rstrip('/')}/{nome_salvo.lstrip('/')}"
-                        legenda = (msg.get("caption") or "").strip()
-                        texto_resposta = (
-                            f"{legenda}\n{imagem_url}".strip()
-                            if legenda
-                            else imagem_url
-                        )
-
             if not texto_resposta:
                 return HttpResponse("OK", status=200)
 
@@ -3200,7 +2967,6 @@ def telegram_webhook(request):
             reply_msg_id = msg.get("reply_to_message", {}).get("message_id")
             chamado = None
 
-            # 1. Identifica o chamado pela mensagem que você respondeu (reply) no Telegram
             if reply_msg_id:
                 msg_origem = (
                     MensagemSuporte.objects
@@ -3211,7 +2977,6 @@ def telegram_webhook(request):
                 if msg_origem:
                     chamado = msg_origem.chamado
 
-            # 2. Fallback: prefixo "#12 texto" ou último chamado ativo
             if not chamado:
                 match = re.match(r"^#(\d+)\s+(.+)$", texto_resposta, re.DOTALL)
                 if match:
@@ -3233,7 +2998,6 @@ def telegram_webhook(request):
                 enviar_telegram_suporte("⚠️ Não há nenhum chamado ativo no momento.")
                 return HttpResponse("OK", status=200)
 
-            # Comando rápido para encerrar o atendimento direto pelo Telegram
             if texto_resposta.lower() in ("/encerrar", "encerrar"):
                 chamado.status = "encerrado"
                 chamado.encerrado_em = timezone.now()
@@ -3247,7 +3011,6 @@ def telegram_webhook(request):
                 enviar_telegram_suporte(f"🔒 Chamado #{chamado.id} encerrado.")
                 return HttpResponse("OK", status=200)
 
-            # Registra a resposta para aparecer no chat do SIGO
             chamado.status = "em_atendimento"
             chamado.save(update_fields=["status", "atualizado_em"])
 
@@ -3407,7 +3170,6 @@ def suporte_enviar(request):
         _montar_bloco_historico_tg(historico_bruto) if novo_chamado else ""
     )
 
-    # Legenda de mídia no Telegram tem limite de 1024 caracteres; em texto livre vai junto
     legenda_midia = (
         f"{cabecalho_linhas[0]}\n👤 {usuario_nome}\n{mensagem_texto}".strip()[:1024]
     )
@@ -3512,7 +3274,7 @@ def suporte_mensagens(request):
 
     ativo = chamado.status in ("aberto", "em_atendimento")
     qs = MensagemSuporte.objects.filter(chamado=chamado, id__gt=ultimo_id).order_by("id")
-    mensagens = [
+    mensagens_lista = [
         {
             "id": m.id,
             "remetente": m.remetente,
@@ -3526,7 +3288,7 @@ def suporte_mensagens(request):
         "sucesso": True,
         "ativo": ativo,
         "chamado_id": chamado.id,
-        "mensagens": mensagens,
+        "mensagens": mensagens_lista,
     })
 
 
@@ -3603,6 +3365,7 @@ def _enviar_multipart_telegram(
     legenda: str = "",
     reply_markup: dict | None = None,
     timeout: int = 30,
+    message_thread_id: int | str | None = None,
 ):
     token = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
@@ -3613,6 +3376,10 @@ def _enviar_multipart_telegram(
     linhas = [
         f'--{boundary}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{int(chat_id)}\r\n'.encode("utf-8")
     ]
+    if message_thread_id:
+        linhas.append(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="message_thread_id"\r\n\r\n{int(message_thread_id)}\r\n'.encode("utf-8")
+        )
     if legenda:
         linhas.append(
             f'--{boundary}\r\nContent-Disposition: form-data; name="caption"\r\n\r\n{legenda}\r\n'.encode("utf-8")
@@ -3654,9 +3421,17 @@ def enviar_foto_telegram_suporte(
     nome_arquivo: str,
     legenda: str = "",
     reply_markup: dict | None = None,
+    message_thread_id: int | str | None = None,
 ):
     return _enviar_multipart_telegram(
-        "sendPhoto", "photo", conteudo_bytes, nome_arquivo, legenda, reply_markup, timeout=20
+        "sendPhoto",
+        "photo",
+        conteudo_bytes,
+        nome_arquivo,
+        legenda,
+        reply_markup,
+        timeout=20,
+        message_thread_id=message_thread_id,
     )
 
 
@@ -3665,9 +3440,17 @@ def enviar_video_telegram_suporte(
     nome_arquivo: str,
     legenda: str = "",
     reply_markup: dict | None = None,
+    message_thread_id: int | str | None = None,
 ):
     return _enviar_multipart_telegram(
-        "sendVideo", "video", conteudo_bytes, nome_arquivo, legenda, reply_markup, timeout=45
+        "sendVideo",
+        "video",
+        conteudo_bytes,
+        nome_arquivo,
+        legenda,
+        reply_markup,
+        timeout=45,
+        message_thread_id=message_thread_id,
     )
 
 
@@ -3676,11 +3459,20 @@ def enviar_documento_telegram_suporte(
     nome_arquivo: str,
     legenda: str = "",
     reply_markup: dict | None = None,
+    message_thread_id: int | str | None = None,
 ):
     return _enviar_multipart_telegram(
-        "sendDocument", "document", conteudo_bytes, nome_arquivo, legenda, reply_markup, timeout=30
+        "sendDocument",
+        "document",
+        conteudo_bytes,
+        nome_arquivo,
+        legenda,
+        reply_markup,
+        timeout=30,
+        message_thread_id=message_thread_id,
     )
-    
+
+
 def criar_topico_telegram_chamado(chamado_id: int, titulo_usuario: str = "") -> str | None:
     token = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
@@ -3714,7 +3506,8 @@ def criar_topico_telegram_chamado(chamado_id: int, titulo_usuario: str = "") -> 
     except Exception as erro:
         print(f"Erro createForumTopic Telegram: {erro}")
         return None
-    
+
+
 def _localizar_sqlite_na_pasta(pasta):
     for raiz, _, arquivos in os.walk(pasta):
         for nome in arquivos:
@@ -3820,10 +3613,3 @@ def migrar_dados_desktop(request):
             f"Erro ao migrar dados do desktop: {exc}",
             status=500,
         )
-
-'''@login_required
-def listar_produtos(request):
-    
-    produtos = Produto.objects.all().order_by("-id")
-    
-    return render(request, "modais/modal_tabela_produtos.html", {"produtos":produtos})'''

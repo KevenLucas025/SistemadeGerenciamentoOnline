@@ -25,22 +25,8 @@ def formatar_cpf(valor):
     if not cpf:
         return ""
 
-    if len(cpf) != 11 or cpf == cpf[0] * 11:
-        raise ValueError("CPF inválido.")
-
-    soma = sum(int(cpf[i]) * (10 - i) for i in range(9))
-    digito1 = (soma * 10) % 11
-    digito1 = 0 if digito1 == 10 else digito1
-
-    if digito1 != int(cpf[9]):
-        raise ValueError("CPF inválido.")
-
-    soma = sum(int(cpf[i]) * (11 - i) for i in range(10))
-    digito2 = (soma * 10) % 11
-    digito2 = 0 if digito2 == 10 else digito2
-
-    if digito2 != int(cpf[10]):
-        raise ValueError("CPF inválido.")
+    if len(cpf) != 11:
+        raise ValueError("CPF deve conter exatamente 11 dígitos.")
 
     return f"{cpf[:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:]}"
 

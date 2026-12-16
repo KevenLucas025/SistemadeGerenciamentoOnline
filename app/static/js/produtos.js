@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
     const elementoPreferenciaExclusao = document.getElementById(
@@ -8,11 +7,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const confirmarExclusaoAtiva = elementoPreferenciaExclusao
         ? JSON.parse(elementoPreferenciaExclusao.textContent)
         : true;
-    
+
     console.log(
         "Preferência Confirmar Exclusões:",
         confirmarExclusaoAtiva
     );
+
+    const LIMITE_SPINNER_QUANTIDADE = 5;
+    const ATRASO_SPINNER_MS = 3000;
 
     const btnAdicionar = document.getElementById("btnAdicionarProduto");
     const btnSalvar = document.getElementById("btnSalvarProduto");
@@ -26,6 +28,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const btnRemover = document.getElementById("btnRemoverImagem");
     const formulario = document.getElementById("formCadastroProduto");
     const modalSemImagem = document.getElementById("modalSemImagem");
+
+    const boxCarregandoExclusaoProdutos = document.getElementById(
+        "carregandoExclusaoProdutos"
+    );
+    const textoCarregandoExclusaoProdutos = document.getElementById(
+        "textoCarregandoExclusaoProdutos"
+    );
 
     // =========================================
     // ELEMENTOS DA TABELA E SELEÇÃO
@@ -619,12 +628,42 @@ document.addEventListener("DOMContentLoaded", function () {
     inicializarEventosTabela();
 
     // =========================================
+    // HELPERS DO SPINNER DE EXCLUSÃO DE PRODUTOS
+    // =========================================
+    function alternarEstadoCarregandoExclusaoProdutos(ativo, atual = 0, total = 0) {
+        if (boxCarregandoExclusaoProdutos) {
+            boxCarregandoExclusaoProdutos.style.display = ativo ? "flex" : "none";
+        }
+        if (textoCarregandoExclusaoProdutos && ativo) {
+            textoCarregandoExclusaoProdutos.textContent =
+                total > 0
+                    ? `Excluindo ${atual} de ${total} produtos...`
+                    : "Excluindo produtos...";
+        }
+    }
+
+    function definirBloqueioBotoesExclusaoProdutos(bloqueado) {
+        const btnConfirmar = document.getElementById("btnConfirmarApagarProduto");
+        const btnCancelar = document.querySelector(
+            "#modalApagarProduto .btn-cancelar-apagar-produtos"
+        );
+        const btnFechar = document.querySelector(
+            "#modalApagarProduto .btn-modal-fechar-apagar-produtos"
+        );
+
+        if (btnConfirmar) btnConfirmar.disabled = bloqueado;
+        if (btnApagarProduto) btnApagarProduto.disabled = bloqueado;
+        if (btnCancelar) btnCancelar.disabled = bloqueado;
+        if (btnFechar) btnFechar.disabled = bloqueado;
+    }
+
+    // =========================================
     // APAGAR PRODUTOS SELECIONADOS
     // =========================================
     const btnApagarProduto = document.getElementById("btnApagarProduto");
 
     if (btnApagarProduto) {
-        btnApagarProduto.addEventListener("click", function () {
+        btnApagarProduto.addEventListener("click", async function () {
             const selecionados = getProdutosSelecionados();
 
             if (selecionados.length === 0) {
@@ -647,9 +686,30 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            const qtdEl = document.getElementById("qtdProdutosApagarModal");
+            if (qtdEl) {
+                qtdEl.textContent =
+                    produtosParaApagar.length === 1
+                        ? "1 produto"
+                        : `${produtosParaApagar.length} produtos`;
+            }
+
             // Se a confirmação estiver desativada, exclui diretamente
             if (!confirmarExclusaoAtiva) {
-                excluirProdutosSelecionados();
+                if (produtosParaApagar.length > LIMITE_SPINNER_QUANTIDADE) {
+                    const modalElemento = document.getElementById("modalApagarProduto");
+                    if (modalElemento) {
+                        if (!document.querySelector(".backdrop-confirmacao")) {
+                            const backdrop = document.createElement("div");
+                            backdrop.className = "backdrop-confirmacao";
+                            document.body.appendChild(backdrop);
+                        }
+                        bootstrap.Modal
+                            .getOrCreateInstance(modalElemento, { backdrop: false })
+                            .show();
+                    }
+                }
+                await excluirProdutosSelecionados();
                 return;
             }
 
@@ -683,16 +743,30 @@ document.addEventListener("DOMContentLoaded", function () {
             "[name=csrfmiddlewaretoken]"
         );
 
-        const btnConfirmarApagarProduto = document.getElementById(
-            "btnConfirmarApagarProduto"
-        );
+        const totalProdutos = produtosParaApagar.length;
+        let spinnerVisivel = totalProdutos > LIMITE_SPINNER_QUANTIDADE;
+        let concluido = false;
+        let processados = 0;
+        let timerSpinner = null;
+
+        definirBloqueioBotoesExclusaoProdutos(true);
+        alternarEstadoCarregandoExclusaoProdutos(spinnerVisivel, 0, totalProdutos);
+
+        if (!spinnerVisivel) {
+            timerSpinner = setTimeout(function () {
+                if (!concluido) {
+                    spinnerVisivel = true;
+                    alternarEstadoCarregandoExclusaoProdutos(
+                        true,
+                        processados,
+                        totalProdutos
+                    );
+                }
+            }, ATRASO_SPINNER_MS);
+        }
 
         const linhasApagadas = [];
         const erros = [];
-
-        if (btnConfirmarApagarProduto) {
-            btnConfirmarApagarProduto.disabled = true;
-        }
 
         try {
             for (const linha of produtosParaApagar) {
@@ -716,6 +790,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     if (!response.ok || data.status !== "ok") {
                         erros.push(id);
+                        processados += 1;
+                        if (spinnerVisivel) {
+                            alternarEstadoCarregandoExclusaoProdutos(
+                                true,
+                                processados,
+                                totalProdutos
+                            );
+                        }
                         continue;
                     }
 
@@ -729,6 +811,20 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     erros.push(id);
                 }
+
+                processados += 1;
+                if (spinnerVisivel) {
+                    alternarEstadoCarregandoExclusaoProdutos(
+                        true,
+                        processados,
+                        totalProdutos
+                    );
+                }
+            }
+
+            concluido = true;
+            if (timerSpinner) {
+                clearTimeout(timerSpinner);
             }
 
             linhasApagadas.forEach(linha => linha.remove());
@@ -768,9 +864,12 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
         } finally {
-            if (btnConfirmarApagarProduto) {
-                btnConfirmarApagarProduto.disabled = false;
+            concluido = true;
+            if (timerSpinner) {
+                clearTimeout(timerSpinner);
             }
+            alternarEstadoCarregandoExclusaoProdutos(false);
+            definirBloqueioBotoesExclusaoProdutos(false);
         }
     }
 
@@ -793,8 +892,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (modalApagarElemento) {
         modalApagarElemento.addEventListener(
+            "hide.bs.modal",
+            function (event) {
+                if (btnConfirmarApagarProduto && btnConfirmarApagarProduto.disabled) {
+                    event.preventDefault();
+                }
+            }
+        );
+
+        modalApagarElemento.addEventListener(
             "hidden.bs.modal",
             function () {
+                alternarEstadoCarregandoExclusaoProdutos(false);
                 document
                     .querySelector(".backdrop-confirmacao")
                     ?.remove();
@@ -1256,7 +1365,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    
     /* =========================================
     ABRIR MODAL DE ORDENAÇÃO DE PRODUTOS
     ========================================= */
@@ -1304,7 +1412,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         );
     }
-
 
     const btnExecutarOrdenacao = document.getElementById("btnExecutarOrdenacao");
 
@@ -1619,7 +1726,6 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     }
 
-    
     // =========================================
     // VISUALIZAR IMAGEM DO PRODUTO
     // =========================================
@@ -1706,11 +1812,8 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     }
 
-    });
+});
 
-
-   
-    
 // =========================================
 // HELPERS UTILITÁRIOS
 // =========================================

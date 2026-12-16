@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     Atenção! Atualmente existem <strong>${dados.total} produtos</strong> com estoque
                     menor ou igual ao limite mínimo definido (<strong>${dados.limite}</strong>).
                 </p>
-                <small class="text-muted">
+                <small class="small-acessar-tela">
                     Acesse a tela de estoque para visualizar todos os itens críticos e realizar a reposição.
                 </small>
             `;

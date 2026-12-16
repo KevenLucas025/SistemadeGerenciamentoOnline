@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 {% load static %}
 
@@ -47,12 +46,18 @@
 
         <div class="actions-group">
 
-            <button type="button" class="btn-action btn-primary-action" id="btnCadastroMassaUsuarios" data-url="{% url 'processar_cadastro_usuarios_massa' %}">
+            <button
+                type="button"
+                class="btn-action btn-primary-action"
+                id="btnCadastroMassaUsuarios"
+                data-url-iniciar="{% url 'iniciar_cadastro_usuarios_massa' %}"
+                data-url-item="{% url 'processar_cadastro_usuario_massa_item' %}"
+            >
                 <i class="fa-solid fa-cloud-arrow-up"></i>
                 <span>Fazer o cadastro em massa</span>
             </button>
 
-             <button
+            <button
                 type="button"
                 class="btn-action btn-secondary-action"
                 id="btnAbrirPlanilha"
@@ -91,7 +96,7 @@
                 class="btn-action btn-secondary-action"
                 id="btnEditarusuario"
                 data-url="{% url 'usuarios' %}"
-                >
+            >
                 <i class="fa-solid fa-pen-to-square"></i>
                 <span>Editar usuario</span>
             </button>
@@ -129,7 +134,7 @@
 
     </section>
 
-    <!-- TABELA DE usuarios -->
+    <!-- TABELA DE USUÁRIOS -->
     <section
         class="usuarios-card"
         aria-label="usuarios cadastrados"
@@ -163,41 +168,21 @@
                     {% for usuario in usuarios %}
 
                     <tr>
-                        <td>
-                            {{ usuario.nome|default:"—" }}
-                        </td>
-
-                        <td>
-                            {{ usuario.quantidade|default:"—" }}
-                        </td>
-
-                        <td>
-                            R$ {{ usuario.valor|floatformat:2 }}
-                        </td>
-
-                        <td>
-                            R$ {{ usuario.desconto|floatformat:2 }}
-                        </td>
-
-                        <td class="col-valor-total">
-                            R$ {{ usuario.valor_total|floatformat:2 }}
-                        </td>
-
-                        <td>
-                            {{ usuario.data_cadastro|date:"d/m/Y"|default:"—" }}
-                        </td>
-
-                        <td>
-                            {{ usuario.codigo|default:"—" }}
-                        </td>
-
-                        <td>
-                            {{ usuario.cliente|default:"—" }}
-                        </td>
-
-                        <td>
-                            {{ usuario.descricao|default:"—" }}
-                        </td>
+                        <td>{{ usuario.nome|default:"—" }}</td>
+                        <td>{{ usuario.username|default:"—" }}</td>
+                        <td>{{ usuario.cep|default:"—" }}</td>
+                        <td>{{ usuario.endereco|default:"—" }}</td>
+                        <td>{{ usuario.numero|default:"—" }}</td>
+                        <td>{{ usuario.cidade|default:"—" }}</td>
+                        <td>{{ usuario.bairro|default:"—" }}</td>
+                        <td>{{ usuario.estado|default:"—" }}</td>
+                        <td>{{ usuario.complemento|default:"—" }}</td>
+                        <td>{{ usuario.telefone|default:"—" }}</td>
+                        <td>{{ usuario.email|default:"—" }}</td>
+                        <td>{{ usuario.data_nascimento|default:"—" }}</td>
+                        <td>{{ usuario.rg|default:"—" }}</td>
+                        <td>{{ usuario.cpf|default:"—" }}</td>
+                        <td>{{ usuario.cnpj|default:"—" }}</td>
                     </tr>
 
                     {% empty %}
@@ -225,9 +210,6 @@
     </section>
 
 </main>
-
-
-
 
 
 <!-- MODAL: AJUDA SOBRE A PLANILHA -->
@@ -260,7 +242,7 @@
                     data-bs-dismiss="modal"
                     aria-label="Fechar"
                 >
-                <i class="fa-solid fa-xmark"></i>
+                    <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
@@ -762,5 +744,13 @@
     </div>
 </div>
 
+<script>
+document.addEventListener("hide.bs.modal", function (event) {
+    const modal = event.target;
+    if (modal && modal.contains(document.activeElement)) {
+        document.activeElement.blur();
+    }
+});
+</script>
 
 {% endblock %}

@@ -1,6 +1,6 @@
 {% if usuarios %}
     {% for usuario in usuarios %}
-    <tr>
+    <tr class="linha-usuario-ativo" data-usuario-id="{{ usuario.id }}">
         <td><strong>{{ usuario.get_full_name|default:usuario.username }}</strong></td>
         <td>{{ usuario.username }}</td>
         <td>{{ usuario.perfil.cep|default:"Não informado" }}</td>

@@ -315,12 +315,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            if (!resposta.ok) {
-                console.error(
-                    "Erro ao atualizar presença:",
-                    resposta.status,
-                    await resposta.text()
-                );
+            const contentType = resposta.headers.get("content-type") || "";
+            if (!resposta.ok || !contentType.includes("application/json")) {
                 return;
             }
 
@@ -328,7 +324,7 @@ document.addEventListener("DOMContentLoaded", function () {
             console.log("Presença atualizada:", resultado.status);
 
         } catch (erro) {
-            console.error("Erro ao atualizar presença:", erro);
+            // Silencia erro quando o servidor está inativo
         }
     }
 

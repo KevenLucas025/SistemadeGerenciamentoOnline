@@ -558,7 +558,7 @@ html{
 
 .modal-estoque-baixo-header {
     background: #0f172a;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid #374151 !important;
     padding: 16px 20px;
     display: flex;
     align-items: center;
@@ -585,13 +585,16 @@ html{
     color: #cecfd2;
 }
 
+.small-acessar-tela{
+    color: #cecfd2;
+}
 
 .modal-estoque-baixo-footer {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
     padding: 14px 20px;
-    border-top: 1px solid #374151;
+    border-top: 1px solid #374151 !important;
     background: #0f172a !important;
 }
 
@@ -6445,7 +6448,14 @@ html[data-theme="claro"] .select-custom-options::-webkit-scrollbar-thumb:hover {
     background: #ffffff !important;
 }
 
+:root[data-theme="claro"] .carregando-exclusao-usuarios {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+}
 
+:root[data-theme="claro"] .texto-carregando-exclusao {
+    color: #1e293b;
+}
 
 /* ==========================================================
    TRANSIÇÃO

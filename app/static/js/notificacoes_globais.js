@@ -105,7 +105,8 @@ document.addEventListener("DOMContentLoaded", function () {
     async function checarNotificacoes() {
         try {
             const resp = await fetch(urlBuscar);
-            if (!resp.ok) return;
+            const contentType = resp.headers.get("content-type") || "";
+            if (!resp.ok || !contentType.includes("application/json")) return;
 
             const data = await resp.json();
             const naoLidas = (data.notificacoes || []).filter(n => !n.lida);

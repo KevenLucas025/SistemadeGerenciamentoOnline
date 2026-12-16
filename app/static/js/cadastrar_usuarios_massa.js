@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
     // =========================================
@@ -38,6 +37,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let planilhaImportada = false;
     let arquivoPlanilhaSelecionado = null;
+    let totalUsuariosPlanilha = 0;
     let inicioImportacao = 0;
 
     const tabela = document.querySelector(".usuarios-table");
@@ -79,7 +79,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            // Abre o Explorer para selecionar o arquivo.
             inputPlanilha.click();
         });
 
@@ -152,6 +151,47 @@ document.addEventListener("DOMContentLoaded", function () {
         if (tempoRestante > 0) {
             await aguardar(tempoRestante);
         }
+    }
+
+    function iniciarAnimacaoCadastroMassa(totalEstimado) {
+
+        const total = Math.max(1, Number(totalEstimado) || 1);
+        const inicio = performance.now();
+        // Estimativa suave: ~140ms por usuário para lotes médios, limitando o avanço antes da resposta.
+        const duracaoEstimadaMs = Math.min(25000, Math.max(2500, total * 140));
+        let percentualAtual = 10;
+
+        atualizarProgresso(
+            percentualAtual,
+            `Enviando dados para o servidor...`
+        );
+
+        const intervalo = setInterval(function () {
+
+            const decorrido = performance.now() - inicio;
+            const fracao = Math.min(1, decorrido / duracaoEstimadaMs);
+
+            // Avança de 10% até no máximo 90% enquanto aguarda o servidor responder.
+            const alvo = 10 + (1 - Math.pow(1 - fracao, 1.6)) * 80;
+            percentualAtual = Math.max(percentualAtual, Math.min(90, alvo));
+
+            const estimativaProcessados = Math.min(
+                total,
+                Math.max(1, Math.round(((percentualAtual - 10) / 80) * total))
+            );
+
+            const mensagem =
+                percentualAtual >= 90
+                    ? "Finalizando validações e salvando no servidor..."
+                    : `Enviando dados para o servidor...`;
+
+            atualizarProgresso(percentualAtual, mensagem);
+
+        }, 180);
+
+        return function pararAnimacao() {
+            clearInterval(intervalo);
+        };
     }
 
     function normalizarCabecalho(valor) {
@@ -392,6 +432,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         planilhaImportada = false;
         arquivoPlanilhaSelecionado = null;
+        totalUsuariosPlanilha = 0;
 
         if (tabela) {
 
@@ -799,6 +840,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 arquivoPlanilhaSelecionado = arquivo;
+                totalUsuariosPlanilha = dados.length;
                 planilhaImportada = true;
 
                 if (btnCadastroMassa) {
@@ -881,7 +923,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const lista = document.createElement("ul");
 
-        // Usuários cadastrados
         (resultado.resultados || []).forEach(function (item) {
 
             const linha = document.createElement("li");
@@ -895,7 +936,6 @@ document.addEventListener("DOMContentLoaded", function () {
             lista.appendChild(linha);
         });
 
-        // Usuários rejeitados
         (resultado.erros || []).forEach(function (item) {
 
             const linha = document.createElement("li");
@@ -923,27 +963,66 @@ document.addEventListener("DOMContentLoaded", function () {
     // 17. ENVIAR CADASTRO EM MASSA
     // =========================================
 
+    function extrairUsuariosDaTabela() {
+        if (!tabela) return [];
+
+        const cabecalhos = Array.from(tabela.querySelectorAll("thead th")).map(th =>
+            normalizarCabecalho(th.textContent)
+        );
+
+        const idx = (nome) => cabecalhos.indexOf(normalizarCabecalho(nome));
+
+        const linhas = Array.from(
+            tabela.querySelectorAll("tbody tr:not(.sem-registros-usuarios)")
+        );
+
+        return linhas.map((tr, indice) => {
+            const celulas = Array.from(tr.querySelectorAll("td")).map(td =>
+                td.textContent.trim()
+            );
+
+            return {
+                linha: indice + 2, // Considerando linha 1 como cabeçalho da planilha
+                nome: celulas[idx("Nome")] || "",
+                username: celulas[idx("Usuário")] || "",
+                cep: celulas[idx("CEP")] || "",
+                endereco: celulas[idx("Endereço")] || "",
+                numero: celulas[idx("Número")] || "",
+                cidade: celulas[idx("Cidade")] || "",
+                bairro: celulas[idx("Bairro")] || "",
+                estado: celulas[idx("Estado")] || "",
+                complemento: celulas[idx("Complemento")] || "",
+                telefone: celulas[idx("Telefone")] || "",
+                email: celulas[idx("E-mail")] || "",
+                data_nascimento: celulas[idx("Data de Nascimento")] || "",
+                rg: celulas[idx("RG")] || "",
+                cpf: celulas[idx("CPF")] || "",
+                cnpj: celulas[idx("CNPJ")] || ""
+            };
+        });
+    }
+
+    // =========================================
+    // 17. ENVIAR CADASTRO EM MASSA (POR USUÁRIO)
+    // =========================================
+
     if (btnCadastroMassa) {
 
         btnCadastroMassa.addEventListener("click", async function () {
 
             if (!planilhaImportada) {
-
                 mostrarAlerta(
                     "Importe uma planilha de usuários antes de realizar o cadastro em massa.",
                     "erro"
                 );
-
                 return;
             }
 
             if (!arquivoPlanilhaSelecionado) {
-
                 mostrarAlerta(
                     "Não foi possível localizar o arquivo original. Importe novamente a planilha.",
                     "erro"
                 );
-
                 return;
             }
 
@@ -978,12 +1057,11 @@ document.addEventListener("DOMContentLoaded", function () {
             iniciarProgresso();
 
             atualizarProgresso(
-                10,
-                "Enviando usuários para o servidor..."
+                5,
+                "Validando planilha e preparando lote..."
             );
 
             try {
-
                 const csrfToken = document.cookie
                     .split("; ")
                     .find(cookie => cookie.startsWith("csrftoken="))
@@ -991,67 +1069,155 @@ document.addEventListener("DOMContentLoaded", function () {
                     .slice(1)
                     .join("=");
 
-                const formulario = new FormData();
+                const urlIniciar =
+                    btnCadastroMassa.dataset.urlIniciar ||
+                    btnCadastroMassa.dataset.url;
+                const urlItem = btnCadastroMassa.dataset.urlItem;
 
+                if (!urlItem) {
+                    throw new Error(
+                        "URL de cadastro por item não configurada no botão."
+                    );
+                }
+
+                const formulario = new FormData();
                 formulario.append(
                     "arquivo_planilha",
                     arquivoPlanilhaSelecionado
                 );
 
-                const resposta = await fetch(
-                    btnCadastroMassa.dataset.url,
-                    {
-                        method: "POST",
-                        credentials: "same-origin",
-                        headers: {
-                            "X-CSRFToken": csrfToken || ""
-                        },
-                        body: formulario
-                    }
-                );
-
-                const resultado = await resposta.json();
-
-                console.log("Importação processada:", {
-                    total: resultado.total_recebido,
-                    cadastrados: resultado.cadastrados,
-                    rejeitados: resultado.rejeitados
+                const respInicio = await fetch(urlIniciar, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "X-CSRFToken": csrfToken || ""
+                    },
+                    body: formulario
                 });
 
-                // Exibe os motivos das rejeições.
-                if (resultado.erros && resultado.erros.length > 0) {
+                const dadosInicio = await respInicio.json();
 
+                if (!respInicio.ok || !dadosInicio.sucesso) {
+                    throw new Error(
+                        dadosInicio.mensagem ||
+                        "O servidor não conseguiu iniciar o cadastro em massa."
+                    );
+                }
+
+                const { lote_id, total } = dadosInicio;
+
+                const agregado = {
+                    total_recebido: total,
+                    cadastrados: 0,
+                    rejeitados: 0,
+                    resultados: [],
+                    erros: []
+                };
+
+                for (let indice = 0; indice < total; indice++) {
+                    const numeroAtual = indice + 1;
+
+                    atualizarProgresso(
+                        (indice / total) * 100,
+                        `Enviando dados para o servidor...`
+                    );
+
+                    try {
+                        const respItem = await fetch(urlItem, {
+                            method: "POST",
+                            credentials: "same-origin",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "X-CSRFToken": csrfToken || ""
+                            },
+                            body: JSON.stringify({
+                                lote_id,
+                                indice
+                            })
+                        });
+
+                        const textoItem = await respItem.text();
+                        let dadosItem = null;
+
+                        try {
+                            dadosItem = JSON.parse(textoItem);
+                        } catch (e) {
+                            agregado.rejeitados += 1;
+                            agregado.erros.push({
+                                linha: indice + 2,
+                                nome: "",
+                                motivo: `Resposta inválida do servidor (HTTP ${respItem.status}).`
+                            });
+                        }
+
+                        if (dadosItem) {
+                            if (respItem.ok && dadosItem.sucesso) {
+                                agregado.cadastrados += 1;
+                                agregado.resultados.push({
+                                    linha: dadosItem.linha,
+                                    nome: dadosItem.nome,
+                                    username: dadosItem.username,
+                                    senha: dadosItem.senha,
+                                    status: dadosItem.status || "Cadastrado"
+                                });
+                            } else {
+                                agregado.rejeitados += 1;
+                                agregado.erros.push({
+                                    linha: dadosItem.linha || (indice + 2),
+                                    nome: dadosItem.nome || "",
+                                    motivo: dadosItem.motivo || dadosItem.mensagem || "Registro rejeitado."
+                                });
+                            }
+                        }
+
+                    } catch (erroItem) {
+                        console.error(
+                            `Erro ao cadastrar usuário de índice ${indice}:`,
+                            erroItem
+                        );
+                        agregado.rejeitados += 1;
+                        agregado.erros.push({
+                            linha: indice + 2,
+                            nome: "",
+                            motivo: "Falha de comunicação com o servidor."
+                        });
+                    }
+
+                    // Atualiza a porcentagem real após cada usuário processado
+                    atualizarProgresso(
+                        (numeroAtual / total) * 100,
+                        `Processado ${numeroAtual} de ${total} usuários...`
+                    );
+                }
+
+                console.log("Importação processada:", {
+                    total: agregado.total_recebido,
+                    cadastrados: agregado.cadastrados,
+                    rejeitados: agregado.rejeitados
+                });
+
+                if (agregado.erros.length > 0) {
                     console.group("Motivos das rejeições");
-
                     console.table(
-                        resultado.erros.map(erro => ({
+                        agregado.erros.map(erro => ({
                             Linha: erro.linha,
                             Nome: erro.nome,
                             Motivo: erro.motivo
                         }))
                     );
-
                     console.groupEnd();
-                }
-
-                if (!resposta.ok) {
-
-                    throw new Error(
-                        resultado.mensagem ||
-                        "O servidor não conseguiu processar o cadastro."
-                    );
                 }
 
                 atualizarProgresso(
                     100,
-                    `Concluído: ${resultado.cadastrados} cadastrado(s), ` +
-                    `${resultado.rejeitados} rejeitado(s).`
+                    `Concluído: ${agregado.cadastrados} cadastrado(s), ` +
+                    `${agregado.rejeitados} rejeitado(s).`
                 );
 
-                exibirRelatorioCadastro(resultado);
+                exibirRelatorioCadastro(agregado);
 
                 exibirModalCredenciais(
-                    (resultado.resultados || []).filter(item =>
+                    agregado.resultados.filter(item =>
                         item.senha && item.username
                     )
                 );

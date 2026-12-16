@@ -1,12 +1,13 @@
 import gzip
-import io
-import re
 import hashlib
+import io
 import json
+import re
+import sys
+import time
+import django
 from django.apps import apps
 from django.conf import settings
-import django
-import sys
 from django.contrib import messages
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth import logout
@@ -20,7 +21,6 @@ from django.shortcuts import redirect, render
 from django.urls import resolve, reverse
 from django.urls.exceptions import Resolver404
 from django.utils import timezone
-from datetime import time
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .context_processors import ATALHOS_PADRAO
@@ -39,7 +39,11 @@ MODELOS_IGNORAR_BACKUP = {
     "admin.logentry",
 }
 
-
+CAMPOS_SISTEMA_SEM_NOTIFICACAO_GLOBAL = {
+    "tempo_inatividade_sessao",
+    "intervalo_alerta_estoque_valor",
+    "intervalo_alerta_estoque_unidade",
+}
 
 
 def _resolver_conflitos_instancia(instancia):
@@ -162,7 +166,13 @@ def configuracoes(request):
 
         if preferencias_validas and sistema_valido:
 
-            sistema_alterado = request.user.is_staff and sistema_form.has_changed()
+            campos_sistema_alterados = (
+                set(sistema_form.changed_data) if request.user.is_staff else set()
+            )
+            campos_relevantes_notificacao = (
+                campos_sistema_alterados - CAMPOS_SISTEMA_SEM_NOTIFICACAO_GLOBAL
+            )
+            sistema_alterado = bool(campos_relevantes_notificacao)
 
             with transaction.atomic():
 
@@ -174,7 +184,7 @@ def configuracoes(request):
             preferencias.refresh_from_db()
             configuracoes_sistema.refresh_from_db()
 
-            # Dispara notificação interna se houver alteração nas regras globais do sistema
+            # Dispara notificação interna apenas se houver alteração fora dos campos excluídos
             if sistema_alterado:
                 registrar_notificacao(
                     tipo="alteracao",
@@ -224,7 +234,7 @@ def configuracoes(request):
     )
 
     abrir_modal_migrar_desktop = request.session.pop("abrir_modal_migrar_desktop", False)
-    
+
     engine = settings.DATABASES["default"]["ENGINE"].split(".")[-1]
     banco_nome = {
         "sqlite3": "SQLite 3",
@@ -561,8 +571,8 @@ def restaurar_backup_sistema(request):
             "sucesso": False,
             "mensagem": f"Falha ao restaurar backup: {str(erro)}"
         }, status=500)
-        
-        
+
+
 @require_GET
 def status_sistema_saude(request):
     try:

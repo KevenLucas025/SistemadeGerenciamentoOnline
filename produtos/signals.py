@@ -24,6 +24,9 @@ def guardar_quantidade_anterior(sender, instance, **kwargs):
 
 @receiver(post_save, sender=Produto)
 def notificar_estoque_baixo_signal(sender, instance, created, **kwargs):
+    if getattr(instance, "_silenciar_notificacao_estoque_baixo", False):
+        return
+
     config = ConfiguracoesSistema.obter_configuracoes()
     if not config.alertar_estoque_baixo:
         return

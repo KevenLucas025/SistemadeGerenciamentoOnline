@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
     // =========================================
@@ -53,7 +52,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            // Abre o seletor de arquivos diretamente pelo clique do usuário.
             inputPlanilha.click();
         });
     } else {
@@ -277,7 +275,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            // Limpa totalmente qualquer importação prévia.
             limparPlanilhaAnterior();
 
             if (btnAbrirPlanilha) {
@@ -286,7 +283,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             try {
 
-                // 10.1. VALIDAR ARQUIVO
                 if (!arquivo.name.toLowerCase().endsWith(".xlsx")) {
                     throw new Error(
                         "Selecione um arquivo Excel no formato .xlsx."
@@ -305,14 +301,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     );
                 }
 
-                // 10.2. INICIAR PROGRESSO
                 iniciarProgresso();
                 await aguardarRenderizacao();
 
                 atualizarProgresso(10, "Lendo o arquivo selecionado...");
                 await aguardarRenderizacao();
 
-                // 10.3. LER ARQUIVO EXCEL
                 const buffer = await arquivo.arrayBuffer();
 
                 atualizarProgresso(25, "Interpretando a planilha...");
@@ -347,7 +341,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 atualizarProgresso(45, "Validando as colunas...");
                 await aguardarRenderizacao();
 
-                // 10.4. VALIDAR CABEÇALHOS
                 const cabecalhos = linhas[0].map(function (valor) {
                     return String(valor ?? "").trim();
                 });
@@ -387,7 +380,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     );
                 }
 
-                // 10.5. FILTRAR E ORGANIZAR DADOS
                 const linhasDados = linhas.slice(1).filter(function (linha) {
                     return linha.some(
                         valor => String(valor ?? "").trim() !== ""
@@ -416,7 +408,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     indicesColunas
                 );
 
-                // 10.6. PREPARAR TABELA EM MEMÓRIA
                 atualizarProgresso(93, "Preparando a tabela...");
                 await aguardarRenderizacao();
 
@@ -425,13 +416,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     dados
                 );
 
-                // 10.7. DURAÇÃO MÍNIMA
                 atualizarProgresso(97, "Finalizando a importação...");
                 await aguardarRenderizacao();
 
                 await garantirDuracaoMinima();
 
-                // 10.8. RENDERIZAR OS NOVOS DADOS
                 atualizarProgresso(100, "Importação concluída!");
                 await aguardarRenderizacao();
 
@@ -558,8 +547,34 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     }
 
+    function obterCsrfToken() {
+        const inputToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value;
+        if (inputToken) {
+            return inputToken;
+        }
+
+        return document.cookie
+            .split("; ")
+            .find(cookie => cookie.startsWith("csrftoken="))
+            ?.split("=")
+            .slice(1)
+            .join("=") || "";
+    }
+
+    async function lerJsonSeguro(resposta, contextoErro) {
+        const texto = await resposta.text();
+        try {
+            return JSON.parse(texto);
+        } catch (e) {
+            console.error(`${contextoErro} — resposta não-JSON:`, texto);
+            throw new Error(
+                `${contextoErro} (HTTP ${resposta.status}).`
+            );
+        }
+    }
+
     // =========================================
-    // 12. CADASTRO EM MASSA
+    // 12. CADASTRO EM MASSA COM PORCENTAGEM REAL
     // =========================================
     if (btnCadastroMassa) {
 
@@ -585,6 +600,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            const urlIniciar =
+                btnCadastroMassa.dataset.urlIniciar ||
+                "/cadastrar_produtos_massa/iniciar/";
+            const urlItem =
+                btnCadastroMassa.dataset.urlItem ||
+                "/cadastrar_produtos_massa/item/";
+
             const confirmar = await confirmarAcao(
                 "Deseja cadastrar os produtos da planilha?\n\n" +
                 "Os produtos com dados inválidos ou clientes não cadastrados " +
@@ -599,82 +621,116 @@ document.addEventListener("DOMContentLoaded", function () {
                 relatorioCadastroMassa.hidden = true;
             }
 
-            atualizarProgresso(
-                0,
-                "Enviando produtos para o servidor..."
-            );
+            atualizarProgresso(0, "Validando planilha e iniciando lote...");
 
             btnCadastroMassa.disabled = true;
+            if (btnAbrirPlanilha) {
+                btnAbrirPlanilha.disabled = true;
+            }
+            if (btnLimparTabela) {
+                btnLimparTabela.disabled = true;
+            }
 
             try {
-
-                const csrfToken = document.cookie
-                    .split("; ")
-                    .find(cookie => cookie.startsWith("csrftoken="))
-                    ?.split("=")
-                    .slice(1)
-                    .join("=");
-
-                console.log(
-                    "Arquivo Excel enviado:",
-                    arquivoPlanilhaSelecionado.name
-                );
+                const csrfToken = obterCsrfToken();
 
                 const formulario = new FormData();
+                formulario.append("arquivo_planilha", arquivoPlanilhaSelecionado);
 
-                formulario.append(
-                    "arquivo_planilha",
-                    arquivoPlanilhaSelecionado
+                const respInicio = await fetch(urlIniciar, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "X-CSRFToken": csrfToken
+                    },
+                    body: formulario
+                });
+
+                const dadosInicio = await lerJsonSeguro(
+                    respInicio,
+                    "Resposta inesperada ao iniciar o cadastro em massa"
                 );
 
-                const resposta = await fetch(
-                    btnCadastroMassa.dataset.url,
-                    {
-                        method: "POST",
-                        credentials: "same-origin",
-                        headers: {
-                            "X-CSRFToken": csrfToken || ""
-                        },
-                        body: formulario
-                    }
-                );
-
-                const resultado = await resposta.json();
-
-                console.log("Resultado completo do servidor:", resultado);
-                console.log("Total recebido:", resultado.total_recebido);
-                console.log("Cadastrados:", resultado.cadastrados);
-                console.log("Rejeitados:", resultado.rejeitados);
-                console.table(resultado.resultados);
-
-                console.log("Primeiros 20 erros do cadastro:");
-
-                console.table(
-                    (resultado.resultados || [])
-                        .filter(item => item.status === "erro")
-                        .slice(0, 20)
-                        .map(item => ({
-                            linha: item.linha,
-                            produto: item.produto,
-                            codigo: item.codigo,
-                            mensagem: item.mensagem
-                        }))
-                );
-
-                if (!resposta.ok) {
+                if (!respInicio.ok || !dadosInicio.sucesso || !dadosInicio.lote_id) {
                     throw new Error(
-                        resultado.mensagem ||
-                        "O servidor não conseguiu processar o cadastro."
+                        dadosInicio.mensagem ||
+                        "O servidor não conseguiu iniciar o cadastro em massa."
                     );
                 }
 
+                const total = Number(dadosInicio.total || 0);
+                const loteId = dadosInicio.lote_id;
+
+                if (total <= 0) {
+                    throw new Error("Nenhum produto encontrado para processar.");
+                }
+
+                let cadastrados = 0;
+                let rejeitados = 0;
+                const resultados = [];
+
+                for (let indice = 0; indice < total; indice++) {
+                    const respItem = await fetch(urlItem, {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "X-CSRFToken": csrfToken,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            lote_id: loteId,
+                            indice: indice
+                        })
+                    });
+
+                    const dadosItem = await lerJsonSeguro(
+                        respItem,
+                        `Resposta inesperada ao processar o produto ${indice + 1}`
+                    );
+
+                    if (!respItem.ok || !dadosItem.sucesso || !dadosItem.item) {
+                        throw new Error(
+                            dadosItem.mensagem ||
+                            `Falha ao processar o produto ${indice + 1} de ${total}.`
+                        );
+                    }
+
+                    const itemResultado = dadosItem.item;
+                    resultados.push(itemResultado);
+
+                    if (itemResultado.status === "sucesso") {
+                        cadastrados += 1;
+                    } else {
+                        rejeitados += 1;
+                    }
+
+                    const processados = indice + 1;
+                    const percentual = (processados / total) * 100;
+
+                    atualizarProgresso(
+                        percentual,
+                        `Enviando dados para o servidor...`
+                    );
+                }
+
+                const resultadoFinal = {
+                    status: "ok",
+                    mensagem: "Processamento concluído.",
+                    total_recebido: total,
+                    cadastrados: cadastrados,
+                    rejeitados: rejeitados,
+                    resultados: resultados
+                };
+
+                console.log("Resultado completo do cadastro em massa:", resultadoFinal);
+                console.table(resultados);
+
                 atualizarProgresso(
                     100,
-                    `Concluído: ${resultado.cadastrados} cadastrado(s), ` +
-                    `${resultado.rejeitados} rejeitado(s).`
+                    `Concluído: ${cadastrados} cadastrado(s), ${rejeitados} rejeitado(s).`
                 );
 
-                exibirRelatorioCadastro(resultado);
+                exibirRelatorioCadastro(resultadoFinal);
 
             } catch (erro) {
 
@@ -682,15 +738,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 mostrarAlerta(
                     erro.message ||
-                    "Ocorreu um erro ao enviar os produtos para cadastro."
+                    "Ocorreu um erro ao enviar os produtos para cadastro.",
+                    "erro"
                 );
 
             } finally {
 
-                btnCadastroMassa.disabled = false;
+                if (btnCadastroMassa) {
+                    btnCadastroMassa.disabled = false;
+                    btnCadastroMassa.removeAttribute("disabled");
+                }
 
                 if (btnAbrirPlanilha) {
                     btnAbrirPlanilha.disabled = false;
+                }
+
+                if (btnLimparTabela) {
+                    btnLimparTabela.disabled = false;
                 }
             }
         });

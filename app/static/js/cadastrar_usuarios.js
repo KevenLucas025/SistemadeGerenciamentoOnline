@@ -18,6 +18,9 @@ document.addEventListener("DOMContentLoaded", function () {
        ELEMENTOS E INSTÂNCIA DO BOOTSTRAP
     ========================================= */
     const LIMITE_CARACTERES_USERNAME = 11;
+    const LIMITE_SPINNER_QUANTIDADE = 5;
+    const ATRASO_SPINNER_MS = 3000;
+
     const modalElement = document.getElementById("modalTabelaUsuarios");
     const btnEditar = document.getElementById("btnEditarUsuario");
     const btnFecharModal = document.getElementById("fecharModalUsuarios");
@@ -29,7 +32,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const btnAtualizarTabela = document.getElementById("btnAtualizarTabelaModal");
     const tabela = document.getElementById("tabelaModalUsuarios");
     const btnConfirmarApagar = document.getElementById("btnConfirmarApagarUsuario");
+    const btnCancelarApagar = document.getElementById("btnCancelarApagarUsuario");
     const btnSairEdicao = document.getElementById("btnSairEdicao");
+    const boxCarregandoExclusao = document.getElementById("carregandoExclusaoUsuarios");
+    const textoCarregandoExclusao = document.getElementById("textoCarregandoExclusao");
 
     let usuarioParaApagarId = null;
     let usuarioEmEdicao = null;
@@ -329,68 +335,71 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-
     /* =========================================
        SELEÇÃO DAS LINHAS E CHECKBOX MASTER
     ========================================= */
 
+    function obterMasterCheckboxUsuarios() {
+        return (
+            document.getElementById("checkboxMasterUsuarios") ||
+            checkboxMasterUsuarios
+        );
+    }
+
+    function obterContainerTabelaUsuarios() {
+        return document.getElementById("tabelaModalUsuarios") || tabelaUsuarios;
+    }
+
     function obterLinhasUsuarios() {
-        return tabelaUsuarios
-            ? tabelaUsuarios.querySelectorAll("tr[data-usuario-id]")
-            : [];
+        const container = obterContainerTabelaUsuarios();
+        if (!container) return [];
+        return container.querySelectorAll("tbody tr[data-usuario-id], tr[data-usuario-id]");
     }
 
-    // Retorna somente os checkboxes dos usuários
     function obterCheckboxesUsuarios() {
-        return tabelaUsuarios
-            ? tabelaUsuarios.querySelectorAll(
-                'input[name="usuario_selecionado"]'
-            )
-            : [];
+        const container = obterContainerTabelaUsuarios();
+        if (!container) return [];
+        return container.querySelectorAll(
+            'tbody input[name="usuario_selecionado"], input[name="usuario_selecionado"]'
+        );
     }
 
-    // Sincroniza o checkbox master com as seleções individuais
     function atualizarCheckboxMasterUsuarios() {
-        if (!checkboxMasterUsuarios) return;
+        const master = obterMasterCheckboxUsuarios();
+        if (!master) return;
 
-        const checkboxes = Array.from(obterCheckboxesUsuarios());
-
+        const checkboxes = Array.from(obterCheckboxesUsuarios()).filter(cb => !cb.disabled);
         const total = checkboxes.length;
-        const selecionados = checkboxes.filter(
-            checkbox => checkbox.checked
-        ).length;
+        const selecionados = checkboxes.filter(checkbox => checkbox.checked).length;
 
-        checkboxMasterUsuarios.checked =
-            total > 0 && selecionados === total;
-
-        checkboxMasterUsuarios.indeterminate =
-            selecionados > 0 && selecionados < total;
+        master.checked = total > 0 && selecionados === total;
+        master.indeterminate = selecionados > 0 && selecionados < total;
     }
 
-    // Selecionar ou desmarcar todos os usuários
-    if (checkboxMasterUsuarios) {
-        checkboxMasterUsuarios.addEventListener("change", function () {
+    const masterInicial = obterMasterCheckboxUsuarios();
+    if (masterInicial) {
+        masterInicial.addEventListener("change", function (event) {
+            event.stopPropagation();
+
+            const marcado = Boolean(this.checked);
             const checkboxes = obterCheckboxesUsuarios();
 
             checkboxes.forEach(function (checkbox) {
-                checkbox.checked = checkboxMasterUsuarios.checked;
+                if (checkbox.disabled) return;
 
+                checkbox.checked = marcado;
                 const linha = checkbox.closest("tr");
 
                 if (linha) {
-                    linha.classList.toggle(
-                        "usuario-selecionado",
-                        checkbox.checked
-                    );
+                    linha.classList.toggle("usuario-selecionado", marcado);
                 }
             });
 
-            checkboxMasterUsuarios.indeterminate = false;
+            this.indeterminate = false;
             atualizarQuantidadeUsuariosApagar();
         });
     }
 
-    // Eventos individuais das linhas
     function registrarEventosLinhas() {
         obterLinhasUsuarios().forEach(function (linha) {
             const checkbox = linha.querySelector(
@@ -403,7 +412,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             linha.dataset.eventoSelecaoRegistrado = "true";
 
-            // Clique diretamente no checkbox
             checkbox.addEventListener("change", function () {
                 linha.classList.toggle(
                     "usuario-selecionado",
@@ -414,11 +422,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 atualizarQuantidadeUsuariosApagar();
             });
 
-            // Clique no restante da linha
             linha.addEventListener("click", function (event) {
                 if (event.target.closest("input, button, a, label")) {
                     return;
                 }
+
+                if (checkbox.disabled) return;
 
                 checkbox.checked = !checkbox.checked;
 
@@ -437,15 +446,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
     registrarEventosLinhas();
 
-
     /* =======================================================
        1. CARREGAR DADOS DO MODAL PARA O FORMULÁRIO (VIA API)
     ======================================================= */
     if (btnAtualizarUsuarioModal) {
         btnAtualizarUsuarioModal.addEventListener("click", async function () {
-            if (!tabelaUsuarios) return;
+            const container = obterContainerTabelaUsuarios();
+            if (!container) return;
 
-            const selecionados = tabelaUsuarios.querySelectorAll(
+            const selecionados = container.querySelectorAll(
                 'input[name="usuario_selecionado"]:checked'
             );
 
@@ -476,6 +485,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             checkbox.checked = false;
             linha.classList.remove("usuario-selecionado");
+            atualizarCheckboxMasterUsuarios();
+            atualizarQuantidadeUsuariosApagar();
             fecharModalUsuarios();
         });
     }
@@ -607,10 +618,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 mostrarAlerta("Usuário atualizado com sucesso!", "sucesso");
 
-                // LIMPA OS CAMPOS E ENCERRA O MODO DE EDIÇÃO
                 sairModoEdicaoUsuario(true);
 
-                // Atualiza o snapshot para não acusar alteração indevida
                 dadosOriginais = {
                     nome: (campoNome?.value || "").trim(),
                     username: (campoUsername?.value || "").trim(),
@@ -860,7 +869,6 @@ document.addEventListener("DOMContentLoaded", function () {
         dadosOriginais = {};
         imagemOriginal = "";
 
-        // Remove o parâmetro ?id= da URL sem recarregar a tela
         window.history.replaceState({}, document.title, window.location.pathname);
 
         if (document.body) {
@@ -896,7 +904,6 @@ document.addEventListener("DOMContentLoaded", function () {
             previewEmpty.style.display = "flex";
         }
 
-        // Só exibe o alerta se NÃO for chamado após uma atualização com sucesso
         if (!silencioso) {
             mostrarAlerta(
                 "Modo edição encerrado. Você pode cadastrar um novo usuário.",
@@ -988,7 +995,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       QUANTIDADE DE USUÁRIOS PARA EXCLUSÃO
+       QUANTIDADE E SPINNER DE EXCLUSÃO
     ========================================= */
 
     const qtdUsuariosApagarModal = document.getElementById(
@@ -996,15 +1003,33 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
     function atualizarQuantidadeUsuariosApagar() {
+        const container = obterContainerTabelaUsuarios();
+        if (!qtdUsuariosApagarModal || !container) return;
 
-        if (!qtdUsuariosApagarModal || !tabelaUsuarios) return;
-
-        const quantidade = tabelaUsuarios.querySelectorAll(
+        const quantidade = container.querySelectorAll(
             'input[name="usuario_selecionado"]:checked'
         ).length;
 
         qtdUsuariosApagarModal.textContent =
             `${quantidade} ${quantidade === 1 ? "usuário" : "usuários"}`;
+    }
+
+    function alternarEstadoCarregandoExclusao(ativo, atual = 0, total = 0) {
+        if (boxCarregandoExclusao) {
+            boxCarregandoExclusao.style.display = ativo ? "flex" : "none";
+        }
+        if (textoCarregandoExclusao && ativo) {
+            textoCarregandoExclusao.textContent =
+                total > 0
+                    ? `Excluindo ${atual} de ${total} usuários...`
+                    : "Excluindo usuários...";
+        }
+    }
+
+    function definirBloqueioBotoesExclusao(bloqueado) {
+        if (btnConfirmarApagar) btnConfirmarApagar.disabled = bloqueado;
+        if (btnApagarUsuarioModal) btnApagarUsuarioModal.disabled = bloqueado;
+        if (btnCancelarApagar) btnCancelarApagar.disabled = bloqueado;
     }
 
     /* =========================================
@@ -1014,9 +1039,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const btnApagarUsuarioModal = document.getElementById("btnApagarUsuarioModal");
 
     async function executarExclusaoUsuarios() {
-        const selecionados = tabelaUsuarios
+        const container = obterContainerTabelaUsuarios();
+        const selecionados = container
             ? Array.from(
-                tabelaUsuarios.querySelectorAll(
+                container.querySelectorAll(
                     'input[name="usuario_selecionado"]:checked'
                 )
             )
@@ -1033,67 +1059,109 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const csrfToken = csrfInput ? csrfInput.value : "";
 
-        // Guarda os dados de todos os usuários selecionados.
         const usuariosParaApagar = selecionados.map(checkbox => ({
             id: checkbox.closest("tr")?.dataset.usuarioId || checkbox.value,
             linha: checkbox.closest("tr")
         }));
 
-        // Impede cliques duplicados durante o processamento.
-        if (btnConfirmarApagar) btnConfirmarApagar.disabled = true;
-        if (btnApagarUsuarioModal) btnApagarUsuarioModal.disabled = true;
+        const totalUsuarios = usuariosParaApagar.length;
+        let spinnerVisivel = totalUsuarios > LIMITE_SPINNER_QUANTIDADE;
+        let concluido = false;
+        let processados = 0;
+        let timerSpinner = null;
+
+        definirBloqueioBotoesExclusao(true);
+        alternarEstadoCarregandoExclusao(spinnerVisivel, 0, totalUsuarios);
+
+        if (!spinnerVisivel) {
+            timerSpinner = setTimeout(function () {
+                if (!concluido) {
+                    spinnerVisivel = true;
+                    alternarEstadoCarregandoExclusao(true, processados, totalUsuarios);
+                }
+            }, ATRASO_SPINNER_MS);
+        }
 
         try {
-            const resultados = await Promise.all(
-                usuariosParaApagar.map(async usuario => {
-                    try {
-                        const response = await fetch(
-                            `/usuarios/apagar/${usuario.id}/`,
-                            {
-                                method: "POST",
-                                headers: {
-                                    "X-CSRFToken": csrfToken,
-                                    "Content-Type": "application/json"
-                                }
+            const resultados = [];
+
+            for (const usuario of usuariosParaApagar) {
+                try {
+                    const response = await fetch(
+                        `/usuarios/apagar/${usuario.id}/`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "X-CSRFToken": csrfToken,
+                                "Content-Type": "application/json"
                             }
-                        );
-
-                        const data = await response.json();
-
-                        if (!response.ok || !data.sucesso) {
-                            return {
-                                sucesso: false,
-                                id: usuario.id,
-                                mensagem: data.mensagem || "Erro ao apagar usuário."
-                            };
                         }
+                    );
 
-                        return {
-                            sucesso: true,
-                            id: usuario.id,
-                            linha: usuario.linha
-                        };
+                    const textoResposta = await response.text();
+                    let data = null;
 
-                    } catch (error) {
-                        console.error(
-                            `Erro ao apagar usuário ${usuario.id}:`,
-                            error
-                        );
-
-                        return {
+                    try {
+                        data = JSON.parse(textoResposta);
+                    } catch (parseErr) {
+                        resultados.push({
                             sucesso: false,
                             id: usuario.id,
-                            mensagem: "Falha na comunicação com o servidor."
-                        };
+                            mensagem: `Resposta inesperada do servidor (HTTP ${response.status}).`
+                        });
+                        processados += 1;
+                        if (spinnerVisivel) {
+                            alternarEstadoCarregandoExclusao(true, processados, totalUsuarios);
+                        }
+                        continue;
                     }
-                })
-            );
 
-            // Separa os usuários excluídos dos que apresentaram erro.
+                    if (!response.ok || !data.sucesso) {
+                        resultados.push({
+                            sucesso: false,
+                            id: usuario.id,
+                            mensagem: data.mensagem || "Erro ao apagar usuário."
+                        });
+                        processados += 1;
+                        if (spinnerVisivel) {
+                            alternarEstadoCarregandoExclusao(true, processados, totalUsuarios);
+                        }
+                        continue;
+                    }
+
+                    resultados.push({
+                        sucesso: true,
+                        id: usuario.id,
+                        linha: usuario.linha
+                    });
+
+                } catch (error) {
+                    console.error(
+                        `Erro ao apagar usuário ${usuario.id}:`,
+                        error
+                    );
+
+                    resultados.push({
+                        sucesso: false,
+                        id: usuario.id,
+                        mensagem: "Falha na comunicação com o servidor."
+                    });
+                }
+
+                processados += 1;
+                if (spinnerVisivel) {
+                    alternarEstadoCarregandoExclusao(true, processados, totalUsuarios);
+                }
+            }
+
+            concluido = true;
+            if (timerSpinner) {
+                clearTimeout(timerSpinner);
+            }
+
             const excluidos = resultados.filter(item => item.sucesso);
             const erros = resultados.filter(item => !item.sucesso);
 
-            // Remove somente as linhas dos usuários excluídos.
             excluidos.forEach(usuario => {
                 usuario.linha?.remove();
             });
@@ -1101,7 +1169,6 @@ document.addEventListener("DOMContentLoaded", function () {
             atualizarCheckboxMasterUsuarios();
             atualizarQuantidadeUsuariosApagar();
 
-            // Fecha o modal caso esteja aberto.
             const modalElemento = document.getElementById(
                 "modalApagarUsuario"
             );
@@ -1116,7 +1183,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             document.querySelector(".backdrop-confirmacao")?.remove();
 
-            // Apresenta o resultado da operação.
             if (excluidos.length > 0 && erros.length === 0) {
                 mostrarAlerta(
                     `${excluidos.length} ${excluidos.length === 1 ? "usuário apagado" : "usuários apagados"} com sucesso.`,
@@ -1139,6 +1205,10 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
         } catch (error) {
+            concluido = true;
+            if (timerSpinner) {
+                clearTimeout(timerSpinner);
+            }
             console.error("Erro durante a exclusão:", error);
 
             mostrarAlerta(
@@ -1146,8 +1216,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 "erro"
             );
         } finally {
-            if (btnConfirmarApagar) btnConfirmarApagar.disabled = false;
-            if (btnApagarUsuarioModal) btnApagarUsuarioModal.disabled = false;
+            concluido = true;
+            if (timerSpinner) {
+                clearTimeout(timerSpinner);
+            }
+            alternarEstadoCarregandoExclusao(false);
+            definirBloqueioBotoesExclusao(false);
         }
     }
 
@@ -1158,8 +1232,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (btnApagarUsuarioModal) {
         btnApagarUsuarioModal.addEventListener("click", async function () {
-            const selecionados = tabelaUsuarios
-                ? tabelaUsuarios.querySelectorAll(
+            const container = obterContainerTabelaUsuarios();
+            const selecionados = container
+                ? container.querySelectorAll(
                     'input[name="usuario_selecionado"]:checked'
                 )
                 : [];
@@ -1169,8 +1244,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            // Se a preferência estiver desmarcada, apaga direto sem abrir o modal
             if (!confirmarExclusaoAtiva) {
+                if (selecionados.length > LIMITE_SPINNER_QUANTIDADE) {
+                    atualizarQuantidadeUsuariosApagar();
+                    const modalElemento = document.getElementById("modalApagarUsuario");
+                    if (modalElemento) {
+                        if (!document.querySelector(".backdrop-confirmacao")) {
+                            const backdrop = document.createElement("div");
+                            backdrop.className = "backdrop-confirmacao";
+                            document.body.appendChild(backdrop);
+                        }
+                        bootstrap.Modal
+                            .getOrCreateInstance(modalElemento, { backdrop: false })
+                            .show();
+                    }
+                }
                 await executarExclusaoUsuarios();
                 return;
             }
@@ -1209,7 +1297,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* =========================================
-       REMOVER BACKDROP AO FECHAR O MODAL
+       REMOVER BACKDROP E IMPEDIR FECHAR DURANTE EXCLUSÃO
     ========================================= */
 
     const modalApagarUsuarioElemento = document.getElementById(
@@ -1218,8 +1306,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (modalApagarUsuarioElemento) {
         modalApagarUsuarioElemento.addEventListener(
+            "hide.bs.modal",
+            function (event) {
+                if (btnConfirmarApagar && btnConfirmarApagar.disabled) {
+                    event.preventDefault();
+                }
+            }
+        );
+
+        modalApagarUsuarioElemento.addEventListener(
             "hidden.bs.modal",
             function () {
+                alternarEstadoCarregandoExclusao(false);
                 document.querySelector(".backdrop-confirmacao")?.remove();
             }
         );
@@ -1276,7 +1374,6 @@ document.addEventListener("DOMContentLoaded", function () {
             const modalElemento = document.getElementById("modalFiltrarUsuarios");
             if (!modalElemento) return;
 
-            // Cria o backdrop personalizado
             const backdropExistente = document.querySelector(".backdrop-filtro-usuarios");
 
             if (!backdropExistente) {
@@ -1285,7 +1382,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.body.appendChild(backdrop);
             }
 
-            // Abre o modal sem o backdrop padrão do Bootstrap
             bootstrap.Modal
                 .getOrCreateInstance(modalElemento, { backdrop: false })
                 .show();
@@ -1294,7 +1390,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Remove o backdrop ao fechar o modal
     const modalFiltroUsuarios = document.getElementById("modalFiltrarUsuarios");
 
     if (modalFiltroUsuarios) {
@@ -1399,13 +1494,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error(resultado.mensagem || "Não foi possível realizar o filtro.");
             }
 
-            const tabela = document.getElementById("tabelaModalUsuarios");
+            const tabelaAlvo = document.getElementById("tabelaModalUsuarios");
 
-            if (!tabela) {
+            if (!tabelaAlvo) {
                 throw new Error("Tabela de usuários não encontrada.");
             }
 
-            tabela.innerHTML = resultado.html;
+            tabelaAlvo.innerHTML = resultado.html;
 
             inicializarEventosTabelaUsuarios();
             registrarEventosLinhas();
@@ -1442,9 +1537,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function desmarcarTodasLinhasUsuarios() {
-        if (!tabelaUsuarios) return;
+        const container = obterContainerTabelaUsuarios();
+        if (!container) return;
 
-        tabelaUsuarios.querySelectorAll('input[name="usuario_selecionado"]').forEach(function (checkbox) {
+        container.querySelectorAll('input[name="usuario_selecionado"]').forEach(function (checkbox) {
             checkbox.checked = false;
             const linha = checkbox.closest("tr");
             if (linha) {
@@ -1457,12 +1553,17 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     document.addEventListener("click", function (event) {
-        if (!tabelaUsuarios) return;
+        const container = obterContainerTabelaUsuarios();
+        if (!container) return;
 
-        const clicouNaLinha = event.target.closest("#tabelaModalUsuarios tr");
-        const clicouNasAcoesTabela = event.target.closest(".acoes-tabela-usuarios");
+        const clicouNoMaster = Boolean(
+            event.target.closest("#checkboxMasterUsuarios") ||
+            event.target.closest("thead")
+        );
+        const clicouNaLinha = Boolean(event.target.closest("#tabelaModalUsuarios tr"));
+        const clicouNasAcoesTabela = Boolean(event.target.closest(".acoes-tabela-usuarios"));
 
-        if (!clicouNaLinha && !clicouNasAcoesTabela) {
+        if (!clicouNoMaster && !clicouNaLinha && !clicouNasAcoesTabela) {
             desmarcarTodasLinhasUsuarios();
         }
     });
@@ -1480,7 +1581,6 @@ document.addEventListener("DOMContentLoaded", function () {
             const modalElemento = document.getElementById("modalOrdenarUsuarios");
             if (!modalElemento) return;
 
-            // Cria o backdrop personalizado
             const backdropExistente = document.querySelector(".backdrop-ordenacao-usuarios");
 
             if (!backdropExistente) {
@@ -1489,14 +1589,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.body.appendChild(backdrop);
             }
 
-            // Abre o modal sem o backdrop padrão do Bootstrap
             bootstrap.Modal
                 .getOrCreateInstance(modalElemento, { backdrop: false })
                 .show();
         });
     }
 
-    // Remove o backdrop ao fechar o modal
     const modalOrdenarUsuarios = document.getElementById("modalOrdenarUsuarios");
 
     if (modalOrdenarUsuarios) {
@@ -1581,7 +1679,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Remove o backdrop ao fechar o modal
     const modalVisualizarImagemUsuario = document.getElementById("modalVisualizarImagemUsuario");
 
     if (modalVisualizarImagemUsuario) {
@@ -1597,21 +1694,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function exportarTabelaParaExcelUsuario() {
         const modalTabela = document.getElementById("modalTabelaUsuarios");
-        const tabela = modalTabela ? modalTabela.querySelector("table") : null;
+        const tabelaAlvo = modalTabela ? modalTabela.querySelector("table") : null;
 
-        if (!tabela) {
+        if (!tabelaAlvo) {
             mostrarAlerta("Tabela de usuários não encontrada.", "erro");
             return;
         }
 
-        const linhas = tabela.querySelectorAll("tbody tr");
+        const linhas = tabelaAlvo.querySelectorAll("tbody tr");
 
-        if (linhas.length === 0 || tabela.querySelector(".linha-vazia")) {
+        if (linhas.length === 0 || tabelaAlvo.querySelector(".linha-vazia")) {
             mostrarAlerta("Não há usuário na tabela para exportar.", "erro");
             return;
         }
 
-        const cabecalhos = Array.from(tabela.querySelectorAll("thead th")).map(th => th.innerText.trim().toLowerCase());
+        const cabecalhos = Array.from(tabelaAlvo.querySelectorAll("thead th")).map(th => th.innerText.trim().toLowerCase());
 
         function getIndex(nomeColuna) {
             return cabecalhos.findIndex(c => c.includes(nomeColuna.toLowerCase()));
@@ -1738,12 +1835,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const u = dados.usuario;
 
-            // 1. Seta a variável global com o ID e marca o body/botão
             usuarioEmEdicao = u.id;
             if (btnEditar) btnEditar.dataset.usuarioId = u.id;
             if (document.body) document.body.dataset.usuarioEditando = u.id;
 
-            // 2. Preenche os campos do formulário
             if (campoNome) campoNome.value = u.nome || "";
             if (campoUsername) campoUsername.value = u.username || "";
             if (campoCep) campoCep.value = u.cep || "";
@@ -1761,7 +1856,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (campoCnpj) campoCnpj.value = u.cnpj || "";
             if (campoPerfil) campoPerfil.value = u.acesso || u.perfil || "";
 
-            // 3. Trata foto do usuário
             const fotoUrl = u.foto_url || u.imagem || "";
             imagemOriginal = fotoUrl;
 
@@ -1779,7 +1873,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             }
 
-            // 4. Salva o snapshot dos dados originais
             dadosOriginais = {
                 nome: (u.nome || "").trim(),
                 username: (u.username || "").trim(),
@@ -1799,13 +1892,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 acesso: (u.acesso || u.perfil || "").trim()
             };
 
-            // 5. Oculta os campos de senha e exibe o aviso
             alternarVisibilidadeSenha(true);
-
-            // 6. Aplica a regra do Plano PRO no campo @usuário durante a edição
             sincronizarRegraUsernameEdicao(true);
 
-            // 7. Habilita os botões de ação do modo edição
             if (btnAtualizar) btnAtualizar.disabled = false;
             if (btnSairEdicao) btnSairEdicao.disabled = false;
 
@@ -1828,7 +1917,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
 
-        // Garante que o valor exista entre os <option> (case-insensitive)
         const opcoes = Array.from(selectEl.options);
         const opcaoEncontrada = opcoes.find(
             opt => opt.value.trim().toLowerCase() === valorFinal.toLowerCase()
@@ -1843,13 +1931,11 @@ document.addEventListener("DOMContentLoaded", function () {
             ? opcaoEncontrada.textContent.trim()
             : "";
 
-        // Atualiza o botão visível (.select-custom-trigger)
         const triggerSpan = wrapper.querySelector(".select-custom-trigger span");
         if (triggerSpan && textoExibicao) {
             triggerSpan.textContent = textoExibicao;
         }
 
-        // Marca o item correspondente dentro de .select-custom-options
         wrapper.querySelectorAll(".select-custom-options > *").forEach(item => {
             const valItem = (item.dataset.value ?? item.getAttribute("value") ?? item.textContent).trim();
             const ativo = selectEl.value !== "" && (

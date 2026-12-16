@@ -47,7 +47,13 @@
 
         <div class="actions-group">
 
-            <button type="button" class="btn-action btn-primary-action" id="btnCadastroMassa" data-url="{% url 'processar_cadastro_produtos_massa' %}">
+            <button
+                type="button"
+                id="btnCadastroMassa"
+                class="btn btn-primary"
+                data-url-iniciar="{% url 'iniciar_cadastro_produtos_massa' %}"
+                data-url-item="{% url 'processar_cadastro_produto_massa_item' %}"
+            >   
                 <i class="fa-solid fa-cloud-arrow-up"></i>
                 <span>Fazer o cadastro em massa</span>
             </button>

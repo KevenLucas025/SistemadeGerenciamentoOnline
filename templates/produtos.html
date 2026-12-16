@@ -142,6 +142,21 @@
                 <button type="button" class="btn-cancelar-apagar-produtos" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" id="btnConfirmarApagarProduto" class="btn-confirmar-apagar-produtos"><i class="fa-solid fa-trash"></i> Apagar</button>
             </div>
+
+            <!-- ESTADO DE CARREGAMENTO (EXIBIDO SE > 5 OU > 3s) -->
+            <div
+                id="carregandoExclusaoProdutos"
+                class="carregando-exclusao-produtos"
+                style="display: none;"
+                aria-live="polite"
+            >
+                <div class="spinner-border text-danger spinner-exclusao-produtos" role="status">
+                    <span class="visually-hidden">Excluindo produtos...</span>
+                </div>
+                <div id="textoCarregandoExclusaoProdutos" class="texto-carregando-exclusao-produtos">
+                    Excluindo produtos...
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -195,6 +210,7 @@
                             {% include "tabela_body.html" %}
                         </tbody>
                     </table>
+                    
                 </div>
             </div>
         </div>

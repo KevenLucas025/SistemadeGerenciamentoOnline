@@ -650,7 +650,6 @@
                 <p class="modal-confirmar-apagar-usuarios-descricao">
                     Esta ação é <strong>irreversível</strong>. Os usuários selecionados
                     serão removidos permanentemente da base de dados do sistema.
-                    <br>
                 </p>
 
                 <!-- QUANTIDADE SELECIONADA -->
@@ -669,6 +668,21 @@
 
                 </div>
 
+                <!-- ESTADO DE CARREGAMENTO (EXIBIDO SE > 5 OU > 3s) -->
+                <div
+                    id="carregandoExclusaoUsuarios"
+                    class="carregando-exclusao-usuarios"
+                    style="display: none;"
+                    aria-live="polite"
+                >
+                    <div class="spinner-border text-danger spinner-exclusao-usuarios" role="status">
+                        <span class="visually-hidden">Excluindo usuários...</span>
+                    </div>
+                    <div id="textoCarregandoExclusao" class="texto-carregando-exclusao">
+                        Excluindo usuários...
+                    </div>
+                </div>
+
             </div>
 
             <!-- RODAPÉ -->
@@ -676,6 +690,7 @@
 
                 <button
                     type="button"
+                    id="btnCancelarApagarUsuario"
                     class="btn btn-secondary"
                     data-bs-dismiss="modal"
                 >

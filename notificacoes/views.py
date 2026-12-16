@@ -1,12 +1,10 @@
 from datetime import timedelta
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse,HttpResponse
+from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
-from .models import Notificacao
 from configuracoes.models import PreferenciasUsuario
-
-
+from .models import Notificacao
 
 
 @login_required
@@ -26,28 +24,18 @@ def listar_notificacoes(request):
         {
             "id": n.id,
             "tipo": n.tipo,
-            "titulo": n.titulo,
+            "titulo": n.titulo or "Notificação do sistema",
             "mensagem": n.mensagem,
             "url_destino": n.url_destino or "",
             "lida": n.lida,
-            "criado_em": timezone.localtime(n.criado_em).strftime("%d/%m/%Y %H:%M"),
+            "criado_em": (
+                timezone.localtime(n.criado_em).strftime("%d/%m/%Y %H:%M")
+                if n.criado_em
+                else "-"
+            ),
         }
         for n in notificacoes
     ]
-    for notificacao in notificacoes:
-        dados.append({
-            "id": notificacao.id,
-            "titulo": notificacao.titulo or "Notificação do sistema",
-            "mensagem": notificacao.mensagem,
-            "tipo": notificacao.tipo,
-            "url_destino": notificacao.url_destino,
-            "lida": notificacao.lida,
-            "criado_em": (
-                timezone.localtime(notificacao.criado_em).strftime("%d/%m/%Y %H:%M")
-                if notificacao.criado_em
-                else "-"
-            ),
-        })
 
     return JsonResponse({
         "sucesso": True,
@@ -104,31 +92,21 @@ def historico_notificacoes(request):
     dados = [
         {
             "id": n.id,
-            "tipo": n.tipo,
-            "titulo": n.titulo,
+            "tipo": getattr(n, "tipo", "info"),
+            "titulo": n.titulo or "Notificação do sistema",
             "mensagem": n.mensagem,
             "url_destino": n.url_destino or "",
             "lida": n.lida,
-            "criado_em": timezone.localtime(n.criado_em).strftime("%d/%m/%Y %H:%M"),
+            "criado_em": (
+                timezone.localtime(n.criado_em).strftime("%d/%m/%Y %H:%M")
+                if n.criado_em
+                else "-"
+            ),
         }
         for n in notificacoes
     ]
-    for notificacao in notificacoes:
-        dados.append({
-            "id": notificacao.id,
-            "mensagem": notificacao.mensagem,
-            "tipo": getattr(notificacao, "tipo", "info"),
-            "lida": notificacao.lida,
-            "criado_em": (
-                timezone.localtime(notificacao.criado_em).strftime("%d/%m/%Y %H:%M")
-                if notificacao.criado_em
-                else "-"
-            ),
-        })
 
     return JsonResponse({
         "sucesso": True,
         "notificacoes": dados,
     })
-    
-    
