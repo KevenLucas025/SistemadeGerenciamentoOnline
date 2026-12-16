@@ -4,39 +4,48 @@ from typing import cast
 import os
 import dj_database_url
 
-
-
-
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
 # ==================================================
-# TELEGRAM CLOUD API (SUPORTE HUMANO)
+# AMBIENTE E SEGURANÇA
 # ==================================================
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+DEBUG = os.environ.get("DEBUG", "True").lower() == "true"
 
+SECRET_KEY = os.environ.get(
+    "SECRET_KEY",
+    "django-insecure-*xo7w6j)#5zjetv&31l!=c9&6&qr5ex+98cg1659_v_n*7_s#t"
+)
 
-EMAIL_BACKEND = "anymail.backends.sendgrid.EmailBackend"
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+    if host.strip()
+]
 
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
 
 SITE_NAME = "Sistema de Gerenciamento Online"
-
-
-SECRET_KEY = 'django-insecure-*xo7w6j)#5zjetv&31l!=c9&6&qr5ex+98cg1659_v_n*7_s#t'
-
-DEBUG = True
-
-ALLOWED_HOSTS = ["*"]
 
 LOGIN_URL = '/accounts/login/'
 LOGOUT_REDIRECT_URL = 'login'
 LOGIN_REDIRECT_URL = 'pagina_inicial'
 
-# Application definition
+# ==================================================
+# INTEGRAÇÕES EXTERNAS
+# ==================================================
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+
+# ==================================================
+# APPLICATION DEFINITION
+# ==================================================
 INSTALLED_APPS = [
     'daphne',
 
@@ -49,6 +58,7 @@ INSTALLED_APPS = [
     'django.contrib.humanize',
 
     'channels',
+    'anymail',
 
     'core',
     'accounts',
@@ -72,10 +82,9 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    "configuracoes.middleware.ControleInatividadeMiddleware",
+    'configuracoes.middleware.ControleInatividadeMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -94,34 +103,43 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                "configuracoes.context_processors.preferencias_usuario",
+                'configuracoes.context_processors.preferencias_usuario',
                 'configuracoes.context_processors.atalhos_usuario',
-                "configuracoes.context_processors.configuracoes_globais",
-                "configuracoes.context_processors.permissoes_menu",
+                'configuracoes.context_processors.configuracoes_globais',
+                'configuracoes.context_processors.permissoes_menu',
             ],
         },
     },
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
-
 ASGI_APPLICATION = 'config.asgi.application'
 
-
-# Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
-
-DATABASES = {
+# ==================================================
+# DATABASE
+# ==================================================
+DATABASES: dict[str, dict[str, object]] = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
 
+DATABASE_URL = os.environ.get("DATABASE_URL")
 
-# Password validation
-# https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
+if DATABASE_URL:
+    DATABASES['default'] = cast(
+        dict[str, object],
+        dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=True,
+        )
+    )
 
+# ==================================================
+# PASSWORD VALIDATION
+# ==================================================
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
@@ -137,22 +155,19 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
-
+# ==================================================
+# INTERNATIONALIZATION
+# ==================================================
 LANGUAGE_CODE = 'pt-br'
-
 TIME_ZONE = 'America/Sao_Paulo'
 
 USE_I18N = True
-
 USE_TZ = True
 
-
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.2/howto/static-files/
-
+# ==================================================
+# STATIC / MEDIA
+# ==================================================
 STATIC_URL = '/static/'
-
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 STORAGES = {
@@ -171,27 +186,41 @@ STATICFILES_DIRS = [
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
-
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-
-# =========================================================
+# ==================================================
 # WEBSOCKET / CHANNELS
-# =========================================================
+# ==================================================
+REDIS_URL = os.environ.get("REDIS_URL", "").strip()
 
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer",
-    },
-}
-
-
-
+if REDIS_URL:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {
+                "hosts": [REDIS_URL],
+            },
+        },
+    }
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels.layers.InMemoryChannelLayer",
+        },
+    }
 
 # ==================================================
-# E-MAIL - GMAIL SMTP
+# PRODUCTION SECURITY
+# ==================================================
+if not DEBUG:
+    X_FRAME_OPTIONS = 'DENY'
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# ==================================================
+# E-MAIL
 # ==================================================
 EMAIL_BACKEND = os.getenv(
     "EMAIL_BACKEND",
@@ -200,15 +229,17 @@ EMAIL_BACKEND = os.getenv(
 
 EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
-
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
-
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() == "true"
+
+SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY", "").strip()
+if SENDGRID_API_KEY:
+    ANYMAIL = {
+        "SENDGRID_API_KEY": SENDGRID_API_KEY,
+    }
 
 DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
     EMAIL_HOST_USER
 )
-
-
