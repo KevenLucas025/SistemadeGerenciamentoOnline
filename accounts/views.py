@@ -63,6 +63,7 @@ def login_view(request):
 
 
 
+
 def register(request):
     if request.method == 'POST':
         nome_completo = request.POST.get('nome_completo', '').strip()
@@ -88,19 +89,17 @@ def register(request):
             return redirect(f"{reverse('login')}?register")
 
         usuario = User.objects.create_user(
-            username=username, 
-            email=email, 
-            password=password, 
+            username=username,
+            email=email,
+            password=password,
             first_name=nome_completo
         )
-        PerfilUsuario.objects.create(
-            usuario=usuario,
-            senha_visivel=password
-        )
+
         messages.success(request, 'Conta criada com sucesso!')
         return redirect(f"{reverse('login')}?cadastro")
 
     return redirect('login')
+
 
 
 @login_required
