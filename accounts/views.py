@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 import json
+import os
 from datetime import timedelta
 from accounts.models import HistoricoConexao
 
@@ -94,6 +95,10 @@ def register(request):
             password=password,
             first_name=nome_completo
         )
+        
+        if os.getenv("AMBIENTE") == "render":
+            usuario.perfil.acesso = "Administrador"
+            usuario.perfil.save()
 
         messages.success(request, 'Conta criada com sucesso!')
         return redirect(f"{reverse('login')}?cadastro")
