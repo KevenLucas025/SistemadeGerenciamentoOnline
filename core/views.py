@@ -110,6 +110,10 @@ CABECALHOS_USUARIOS = [
     "CNPJ",
 ]
 
+def _log_tg(msg: str):
+    sys.stderr.write(f"[TELEGRAM] {msg}\n")
+    sys.stderr.flush()
+
 
 def _classificar_midia(nome_arquivo: str, content_type: str = ""):
     ext = os.path.splitext(nome_arquivo or "")[1].lower()
@@ -2920,10 +2924,23 @@ def enviar_telegram_suporte(
             data = json.loads(resp.read().decode("utf-8"))
             if data.get("ok"):
                 return str(data.get("result", {}).get("message_id", ""))
-            print(f"Erro ao enviar Telegram: {data}")
+            _log_tg(f"Falha sendMessage payload={payload} resp={data}")
+            if parse_mode:
+                payload_sem_html = {k: v for k, v in payload.items() if k != "parse_mode"}
+                req2 = urllib.request.Request(
+                    url,
+                    data=json.dumps(payload_sem_html).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req2, timeout=10) as resp2:
+                    data2 = json.loads(resp2.read().decode("utf-8"))
+                    if data2.get("ok"):
+                        return str(data2.get("result", {}).get("message_id", ""))
+                    _log_tg(f"Falha fallback sem HTML resp={data2}")
             return None
     except Exception as erro:
-        print(f"Erro ao enviar Telegram: {erro}")
+        _log_tg(f"Exceção sendMessage: {type(erro).__name__}: {erro}")
         return None
 
 
@@ -3262,11 +3279,21 @@ def suporte_enviar(request):
     legenda_midia = (
         f"{cabecalho_linhas[0]}\n👤 {usuario_nome}\n{mensagem_texto}".strip()[:1024]
     )
-    texto_telegram_html = (
-        f"{cabecalho_html}{corpo_msg_html}{bloco_historico_html}".strip()
-    )
-    if len(texto_telegram_html) > 4050:
-        texto_telegram_html = texto_telegram_html[:4047] + "..."
+
+    # Evita cortar tags HTML no meio ao limitar o tamanho da mensagem
+    texto_base_html = f"{cabecalho_html}{corpo_msg_html}".strip()
+    limite_total = 4050
+    if len(texto_base_html) + len(bloco_historico_html) <= limite_total:
+        texto_telegram_html = f"{texto_base_html}{bloco_historico_html}".strip()
+    else:
+        espaco_hist = limite_total - len(texto_base_html) - 40
+        if espaco_hist > 120 and bloco_historico_html:
+            bloco_cortado = bloco_historico_html[:espaco_hist].rsplit("\n", 1)[0]
+            texto_telegram_html = (
+                f"{texto_base_html}{bloco_cortado}\n\n<i>(histórico resumido)</i>"
+            )
+        else:
+            texto_telegram_html = texto_base_html[:limite_total]
 
     teclado_encerrar = None
     if novo_chamado:
@@ -3280,6 +3307,19 @@ def suporte_enviar(request):
                 ]
             ]
         }
+
+    def _log_suporte_tg(detalhe: str):
+        logger.error("[SUPORTE_TG] Chamado #%s | %s", chamado.id, detalhe)
+        print(f"[SUPORTE_TG] Chamado #{chamado.id} | {detalhe}", flush=True)
+
+    token_tg = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id_tg = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
+    if not token_tg or not chat_id_tg:
+        _log_suporte_tg(
+            f"Config ausente: token_ok={bool(token_tg)} chat_id_ok={bool(chat_id_tg)}"
+        )
+
+    msg_id_telegram = None
 
     if conteudo_arq is not None:
         if tipo_midia == "imagem":
@@ -3307,10 +3347,42 @@ def suporte_enviar(request):
                 message_thread_id=thread_id,
             )
 
+        if not msg_id_telegram and thread_id:
+            _log_suporte_tg(f"Falha mídia no tópico {thread_id}, tentando sem thread_id")
+            if tipo_midia == "imagem":
+                msg_id_telegram = enviar_foto_telegram_suporte(
+                    conteudo_bytes=conteudo_arq,
+                    nome_arquivo=nome_arquivo_salvo,
+                    legenda=legenda_midia,
+                    reply_markup=teclado_encerrar,
+                    message_thread_id=None,
+                )
+            elif tipo_midia == "video":
+                msg_id_telegram = enviar_video_telegram_suporte(
+                    conteudo_bytes=conteudo_arq,
+                    nome_arquivo=nome_arquivo_salvo,
+                    legenda=legenda_midia,
+                    reply_markup=teclado_encerrar,
+                    message_thread_id=None,
+                )
+            else:
+                msg_id_telegram = enviar_documento_telegram_suporte(
+                    conteudo_bytes=conteudo_arq,
+                    nome_arquivo=nome_arquivo_salvo,
+                    legenda=legenda_midia,
+                    reply_markup=teclado_encerrar,
+                    message_thread_id=None,
+                )
+            if msg_id_telegram:
+                thread_id = None
+
         if bloco_historico_html:
-            msg_hist_html = (
-                f"📌 <b>Chamado #{chamado.id}</b>{bloco_historico_html}"[:4050]
-            )
+            msg_hist_html = f"📌 <b>Chamado #{chamado.id}</b>{bloco_historico_html}"
+            if len(msg_hist_html) > limite_total:
+                msg_hist_html = (
+                    msg_hist_html[: limite_total - 30].rsplit("\n", 1)[0]
+                    + "\n<i>(histórico resumido)</i>"
+                )
             enviar_telegram_suporte(
                 msg_hist_html,
                 parse_mode="HTML",
@@ -3324,12 +3396,42 @@ def suporte_enviar(request):
             message_thread_id=thread_id,
         )
 
+        # Fallback 1: se falhou com thread_id (tópico inválido/inexistente), tenta no chat principal
+        if not msg_id_telegram and thread_id:
+            _log_suporte_tg(f"Falha no tópico {thread_id}, tentando sem thread_id")
+            msg_id_telegram = enviar_telegram_suporte(
+                texto_telegram_html,
+                reply_markup=teclado_encerrar,
+                parse_mode="HTML",
+                message_thread_id=None,
+            )
+            if msg_id_telegram:
+                thread_id = None
+
+        # Fallback 2: se falhou por HTML/entidades, envia texto limpo sem parse_mode
+        if not msg_id_telegram:
+            _log_suporte_tg("Falha com HTML, tentando texto puro sem parse_mode")
+            texto_puro = _limpar_markdown_tg(
+                re.sub(r"<[^>]+>", "", texto_telegram_html)
+            )[:4000]
+            msg_id_telegram = enviar_telegram_suporte(
+                texto_puro,
+                reply_markup=teclado_encerrar,
+                parse_mode=None,
+                message_thread_id=thread_id,
+            )
+
     if msg_id_telegram:
         msg_usuario.whatsapp_message_id = msg_id_telegram
         msg_usuario.save(update_fields=["whatsapp_message_id"])
+    else:
+        _log_suporte_tg(
+            f"Entrega final falhou (thread_id={thread_id}, novo_chamado={novo_chamado})"
+        )
 
     return JsonResponse({
         "sucesso": True,
+        "entregue_telegram": bool(msg_id_telegram),
         "chamado_id": chamado.id,
         "mensagem_id": msg_usuario.id,
         "novo_chamado": novo_chamado,
