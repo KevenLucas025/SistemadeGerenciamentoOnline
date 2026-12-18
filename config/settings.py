@@ -38,7 +38,11 @@ LOGIN_REDIRECT_URL = 'pagina_inicial'
 
 # ==================================================
 # INTEGRAÇÕES EXTERNAS
-# ==================================================
+# ================================================== 
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+
+
 AMBIENTE = os.getenv("AMBIENTE", "local").strip().lower()
 
 TELEGRAM_WEBHOOK_BASE_URL = os.getenv(
