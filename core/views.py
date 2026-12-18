@@ -2981,9 +2981,14 @@ def telegram_webhook(request):
             if not msg:
                 return HttpResponse("OK", status=200)
 
-            chat_id = str(msg.get("chat", {}).get("id", ""))
-            print("DEBUG TELEGRAM CHAT_ID:", chat_id, "THREAD_ID:", msg.get("message_thread_id"))
+            chat_id = str(msg.get("chat", {}).get("id", "")).strip()
+            thread_id = msg.get("message_thread_id")
             chat_esperado = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
+            sys.stderr.write(
+                f"[TG_WEBHOOK] chat_id={chat_id} esperado={chat_esperado} thread_id={thread_id}\n"
+            )
+            sys.stderr.flush()
+
             if chat_esperado and chat_id != chat_esperado:
                 return HttpResponse("OK", status=200)
 
