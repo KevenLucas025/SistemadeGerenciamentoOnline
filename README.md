@@ -10,11 +10,13 @@ Este projeto representa a evolução do sistema desenvolvido anteriormente, mant
 
 ## 🚧 Status do Projeto
 
-⚠️ **Projeto em desenvolvimento**
+⚠️ **Em desenvolvimento ativo** — as principais funcionalidades já estão implementadas e o sistema recebe melhorias, ajustes e novos recursos continuamente.
 
-O sistema já possui suas principais funcionalidades implementadas e continua recebendo melhorias, correções e novos recursos.
+- 🌐 **Acesso para testes:** [Sistema de Gerenciamento Online (Render)](https://sistemadegerenciamentoonline.onrender.com)
+- 🧪 **Disponibilidade:** ambiente aberto para testes durante o ciclo de evolução.
 
-> 🛠️ O projeto pode ser testado durante seu desenvolvimento, conforme novas funcionalidades são disponibilizadas. A disponibilidade de testes em ambiente online depende da publicação/hospedagem no Render.
+> **Observação:** por estar em desenvolvimento ativo, inconsistências visuais, de dados ou de comportamento podem ocorrer.
+
 
 ---
 
@@ -29,6 +31,7 @@ O sistema já possui suas principais funcionalidades implementadas e continua re
 - 🐘 **PostgreSQL** — Banco de dados para ambiente online
 - 📄 **ReportLab / FPDF** — Geração de relatórios em PDF
 - 📊 **CSV / Planilhas** — Importação e exportação de dados
+- 🤖 **Telegram Bot API** — Encaminhamento de chamados para atendimento humano
 
 O sistema também utiliza **APIs externas**, como a consulta automática de CEP para preenchimento de informações de endereço.
 
@@ -45,6 +48,7 @@ O sistema também utiliza **APIs externas**, como a consulta automática de CEP 
 - 📜 Registro automático de histórico de ações nas abas do sistema (exceto Cadastros em Massa e Relatórios)
 - 📄 Geração de relatórios
 - 📊 Importação e exportação de dados
+- 💬 Assistente **SIGO - IA** com encaminhamento para atendimento humano via Telegram
 
 ---
 
@@ -52,6 +56,7 @@ O sistema também utiliza **APIs externas**, como a consulta automática de CEP 
 
 ### Inteligência Artificial e Suporte
 - **SIGO - IA:** assistente de inteligência artificial integrado para auxiliar no uso e na navegação pelo sistema.
+- **Escalonamento para humano via Telegram:** quando o usuário solicita falar com um atendente humano, o chamado é direcionado para o **Telegram**, chegando diretamente no celular pessoal do administrador *(configuração atual)*.
 
 ### Relatórios e Análise de Dados
 - **Módulo de Relatórios:** relatórios dedicados para **Clientes Físicos**, **Clientes Jurídicos** e **Usuários**.
@@ -75,6 +80,12 @@ O sistema também utiliza **APIs externas**, como a consulta automática de CEP 
 ---
 
 ## 📦 Módulos do Sistema
+
+### 🤖 SIGO - IA e Atendimento Humano (Telegram)
+Mantém o assistente **SIGO - IA** integrado para dúvidas operacionais e navegação no sistema, com rota de transbordo para atendimento humano:
+- 📲 **Direcionamento de chamados:** solicitações para falar com humano são enviadas ao **Telegram**.
+- 📱 **Recebimento atual:** as mensagens caem diretamente no celular pessoal do responsável pela manutenção/suporte.
+- ⚙️ **Status da configuração:** configuração inicial ativa; evoluções futuras (como fila, SLA ou múltiplos agentes) ainda não estão consolidadas no README.
 
 ### 📜 Sistema de Histórico
 Registra automaticamente ações relevantes realizadas no sistema, incluindo:
@@ -103,7 +114,7 @@ Permite importar dados em lotes a partir de arquivos compatíveis, com planilhas
 ## 🔄 Evolução do Projeto: Desktop vs. Online
 
 - **Versão Desktop:** desenvolvida com Python, PySide6, SQLite3, Pandas, ReportLab/FPDF e CSV.
-- **Versão Online:** construída com Python, Django, HTML5, CSS3, JavaScript, PostgreSQL/SQLite3 e integração com APIs externas, acessível pelo navegador.
+- **Versão Online:** construída com Python, Django, HTML5, CSS3, JavaScript, PostgreSQL/SQLite3, integração com APIs externas e encaminhamento de chamados via Telegram, acessível pelo navegador.
 
 ---
 
@@ -146,7 +157,7 @@ Relatórios de Clientes Físicos, Jurídicos e Usuários, além da visão de BI 
 
 <img width="1911" height="926" alt="Relatório 1" src="https://github.com/user-attachments/assets/9b715fea-1cc4-4207-b447-91283b3d2f45" />
 <img width="1908" height="923" alt="Relatório 2" src="https://github.com/user-attachments/assets/57f43fcb-ebd9-4c1e-8961-36e8f28e7c79" />
-<img width="1912" height="925" alt="Relatório 3" src="https://github.com/user-attachments/assets/0520e1a2-c96c-42e3-af6a-278b9621abc6" />
+<img width="1912" height="925" alt="Relatório 3" src="https://github.com/user-attachments/assets/0520e1a2-c96c-4e3-af6a-278b9621abc6" />
 <img width="1917" height="929" alt="Relatório 4" src="https://github.com/user-attachments/assets/9406e93a-801b-4971-a220-a78e4b1f0336" />
 <img width="1913" height="922" alt="Relatório 5" src="https://github.com/user-attachments/assets/d24037f1-f3ae-48fc-a28c-148b09e543f7" />
 
@@ -164,6 +175,6 @@ Relatórios de Clientes Físicos, Jurídicos e Usuários, além da visão de BI 
 
 **Desenvolvido por Keven Lucas**
 
-🐍 Python • 🌐 Django • 🐘 PostgreSQL • 🗄️ SQLite3 • 🎨 HTML/CSS • ⚡ JavaScript
+🐍 Python • 🌐 Django • 🐘 PostgreSQL • 🗄️ SQLite3 • 🎨 HTML/CSS • ⚡ JavaScript • 🤖 Telegram
 
 </div>
