@@ -10,11 +10,13 @@ Este projeto representa a evolução do sistema desenvolvido anteriormente, mant
 
 ## 🚧 Status do Projeto
 
-⚠️ **Projeto em desenvolvimento**
+⚠️ **Em desenvolvimento ativo** — as principais funcionalidades já estão implementadas e o sistema recebe melhorias, ajustes e novos recursos continuamente.
 
-O sistema já possui suas principais funcionalidades implementadas e continua recebendo melhorias, correções e novos recursos.
+- 🌐 **Acesso para testes:** [Sistema de Gerenciamento Online (Render)](https://sistemadegerenciamentoonline.onrender.com)
+- 🧪 **Disponibilidade:** ambiente aberto para testes durante o ciclo de evolução.
 
-> 🛠️ O projeto pode ser testado durante seu desenvolvimento, conforme novas funcionalidades são disponibilizadas. A disponibilidade de testes em ambiente online depende da publicação/hospedagem no Render.
+> **Observação:** por estar em desenvolvimento ativo, inconsistências visuais, de dados ou de comportamento podem ocorrer.
+
 
 ---
 
