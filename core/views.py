@@ -12,7 +12,7 @@ import uuid
 import zipfile
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-
+import sys
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -1721,7 +1721,11 @@ def chat_ia(request):
                 "mensagem": "Digite uma pergunta."
             }, status=400)
 
-        api_key = settings.GROQ_API_KEY
+        api_key = (
+            os.getenv("GROQ_API_KEY")
+            or getattr(settings, "GROQ_API_KEY", "")
+            or ""
+        ).strip()
 
         if not api_key:
 
@@ -1787,16 +1791,33 @@ def chat_ia(request):
             "content": mensagem
         })
 
-        resposta = client.chat.completions.create(
+        modelos_candidatos = [
+            getattr(settings, "GROQ_MODEL", "openai/gpt-oss-120b"),
+            "llama-3.3-70b-versatile",
+            "llama-3.1-8b-instant",
+        ]
 
-            model="openai/gpt-oss-120b",
+        resposta = None
+        ultimo_erro = None
 
-            messages=mensagens,
+        for modelo in modelos_candidatos:
+            try:
+                resposta = client.chat.completions.create(
+                    model=modelo,
+                    messages=mensagens,
+                    temperature=0.2,
+                    max_tokens=1000,
+                )
+                break
+            except Exception as exc_modelo:
+                ultimo_erro = exc_modelo
+                sys.stderr.write(
+                    f"[CHAT_IA] Modelo {modelo} falhou: {type(exc_modelo).__name__}: {exc_modelo}\n"
+                )
+                sys.stderr.flush()
 
-            temperature=0.2,
-
-            max_tokens=1000
-        )
+        if resposta is None:
+            raise ultimo_erro or RuntimeError("Falha ao consultar a API da Groq.")
 
         resposta_texto = (
             resposta.choices[0]
@@ -1814,9 +1835,10 @@ def chat_ia(request):
 
     except Exception as erro:
 
-        print(
-            f"Erro no Assistente IA: {erro}"
-        )
+        tb = traceback.format_exc()
+        sys.stderr.write(f"[CHAT_IA_500] {type(erro).__name__}: {erro}\n{tb}\n")
+        sys.stderr.flush()
+        logger.exception("Erro no Assistente IA (/api/chat-ia/)")
 
         return JsonResponse({
 
