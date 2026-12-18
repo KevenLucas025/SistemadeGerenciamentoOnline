@@ -39,9 +39,14 @@ LOGIN_REDIRECT_URL = 'pagina_inicial'
 # ==================================================
 # INTEGRAÇÕES EXTERNAS
 # ==================================================
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+AMBIENTE = os.getenv("AMBIENTE", "local").strip().lower()
+TELEGRAM_WEBHOOK_BASE_URL = os.getenv("TELEGRAM_WEBHOOK_BASE_URL", "").strip().rstrip("/")
+if not TELEGRAM_WEBHOOK_BASE_URL:
+    if AMBIENTE == "render":
+        TELEGRAM_WEBHOOK_BASE_URL = "https://sistemadegerenciamentoonline.onrender.com"
+    else:
+        TELEGRAM_WEBHOOK_BASE_URL = "https://nk77zcdt-8000.brs.devtunnels.ms"
+TELEGRAM_WEBHOOK_URL = f"{TELEGRAM_WEBHOOK_BASE_URL}/api/telegram/webhook/"
 
 # ==================================================
 # APPLICATION DEFINITION

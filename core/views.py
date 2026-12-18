@@ -5,7 +5,9 @@ import os
 import random
 import re
 import tempfile
+import traceback
 import urllib
+import urllib.request
 import uuid
 import zipfile
 from datetime import date, datetime
@@ -166,6 +168,79 @@ def _montar_bloco_historico_tg(historico_lista: list) -> str:
     )
 
     return cabecalho_hist + "\n\n".join(blocos_turnos)
+
+
+def obter_url_webhook_telegram_por_ambiente() -> str:
+    """Resolve a URL do webhook conforme AMBIENTE (render vs localhost/devtunnel)."""
+    url_configurada = getattr(settings, "TELEGRAM_WEBHOOK_URL", "").strip()
+    if url_configurada:
+        return url_configurada
+
+    ambiente = (
+        getattr(settings, "AMBIENTE", "")
+        or os.getenv("AMBIENTE", "local")
+    ).strip().lower()
+
+    if ambiente == "render":
+        base = os.getenv(
+            "TELEGRAM_WEBHOOK_BASE_URL",
+            "https://sistemadegerenciamentoonline.onrender.com",
+        ).strip().rstrip("/")
+    else:
+        base = os.getenv(
+            "TELEGRAM_WEBHOOK_BASE_URL",
+            "https://nk77zcdt-8000.brs.devtunnels.ms",
+        ).strip().rstrip("/")
+
+    return f"{base}/api/telegram/webhook/"
+
+
+def sincronizar_webhook_telegram(forcar: bool = False) -> dict:
+    """
+    Atualiza o setWebhook no Telegram respeitando AMBIENTE.
+    Em AMBIENTE=render, aponta para a URL pública do Render.
+    Em localhost, só altera se forcar=True para não derrubar o webhook de produção.
+    """
+    token = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        return {"ok": False, "motivo": "TELEGRAM_BOT_TOKEN não configurado."}
+
+    ambiente = (
+        getattr(settings, "AMBIENTE", "")
+        or os.getenv("AMBIENTE", "local")
+    ).strip().lower()
+    url_webhook = obter_url_webhook_telegram_por_ambiente()
+
+    if ambiente != "render" and not forcar:
+        return {
+            "ok": False,
+            "pulado": True,
+            "ambiente": ambiente,
+            "url": url_webhook,
+            "motivo": "Sincronização automática bloqueada fora do Render; use forcar=True para localhost.",
+        }
+
+    endpoint = f"https://api.telegram.org/bot{token}/setWebhook"
+    payload = {
+        "url": url_webhook,
+        "drop_pending_updates": ambiente == "render",
+    }
+
+    try:
+        req = urllib.request.Request(
+            endpoint,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            resultado = json.loads(resp.read().decode("utf-8"))
+            resultado["ambiente"] = ambiente
+            resultado["url_aplicada"] = url_webhook
+            return resultado
+    except Exception as erro:
+        logger.exception("Erro ao sincronizar webhook do Telegram")
+        return {"ok": False, "ambiente": ambiente, "erro": str(erro)}
 
 
 def moeda_para_decimal(valor):
@@ -2341,7 +2416,7 @@ def _processar_item_produto_massa(item, clientes_por_nome, usuario):
     )
 
     produto.full_clean(validate_unique=False)
-    
+
     produto._silenciar_notificacao_estoque_baixo = True
 
     with transaction.atomic():
@@ -2353,10 +2428,6 @@ def _processar_item_produto_massa(item, clientes_por_nome, usuario):
 @login_required
 @require_POST
 def iniciar_cadastro_produtos_massa(request):
-    """
-    Valida o arquivo .xlsx e o token uma única vez, armazena o lote
-    temporariamente e retorna o total de produtos para acompanhamento em tempo real.
-    """
     arquivo_planilha = request.FILES.get("arquivo_planilha")
 
     if not arquivo_planilha:
@@ -2523,9 +2594,6 @@ def iniciar_cadastro_produtos_massa(request):
 @login_required
 @require_POST
 def processar_cadastro_produto_massa_item(request):
-    """
-    Processa um único item do lote armazenado para o usuário atual.
-    """
     try:
         payload = json.loads(request.body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -2627,11 +2695,6 @@ def processar_cadastro_produto_massa_item(request):
 
 
 def validar_planilha_usuarios(arquivo, usuario):
-    """
-    Confere se a planilha é uma planilha oficial de usuários
-    e localiza o token correspondente ao usuário logado.
-    """
-
     if not arquivo:
         raise ValueError("Nenhuma planilha foi enviada.")
 
@@ -2744,9 +2807,6 @@ def pagina_inicial_usuario(request):
 
 
 def usuario_eh_administrador(usuario):
-    """
-    Administrador do Sistema ou Superusuário Django.
-    """
     if usuario.is_superuser:
         return True
 
@@ -2961,10 +3021,17 @@ def telegram_webhook(request):
                 return HttpResponse("OK", status=200)
 
             if texto_resposta == "/start":
-                enviar_telegram_suporte("✅ Bot do SIGO conectado! As respostas aqui aparecerão no chat do sistema.")
+                ambiente_atual = (
+                    getattr(settings, "AMBIENTE", "")
+                    or os.getenv("AMBIENTE", "local")
+                ).strip().lower()
+                enviar_telegram_suporte(
+                    f"✅ Bot do SIGO conectado ({ambiente_atual})! "
+                    "As respostas aqui aparecerão no chat do sistema."
+                )
                 return HttpResponse("OK", status=200)
 
-            reply_msg_id = msg.get("reply_to_message", {}).get("message_id")
+            reply_msg_id = (msg.get("reply_to_message") or {}).get("message_id")
             chamado = None
 
             if reply_msg_id:
@@ -3021,8 +3088,8 @@ def telegram_webhook(request):
                 whatsapp_message_id=str(msg.get("message_id", "")),
             )
 
-        except Exception as erro:
-            print(f"Erro no telegram_webhook: {erro}")
+        except Exception:
+            print(traceback.format_exc())
 
         return HttpResponse("OK", status=200)
 
@@ -3318,7 +3385,6 @@ def suporte_encerrar(request):
 
 
 def encerrar_chamado_telegram(chamado):
-    """Encerra o chamado no banco, registra mensagem de sistema e avisa no Telegram."""
     if chamado.status == "encerrado":
         enviar_telegram_suporte(f"ℹ️ Chamado #{chamado.id} já estava encerrado.")
         return
