@@ -231,56 +231,111 @@
 }
 
 /* =====================================================
-   INPUT
+   INPUT (ESTILO COMPOSER / CARD)
 ===================================================== */
 
 .chat-ia-input {
-    padding: 12px;
-    border-top: 1px solid #374151;
-    background: #111827;
+    position: relative;
     display: flex;
-    gap: 8px;
-}
-
-.chat-ia-input input {
-    flex: 1;
-    height: 42px;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 12px 12px;
+    padding: 10px 12px 8px;
     border: 1px solid #374151;
-    border-radius: 8px;
-    padding: 0 12px;
-    outline: none;
+    border-radius: 16px;
     background: #1f2937;
-    color: #cecfd2;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.chat-ia-input input::placeholder {
+.chat-ia-input:focus-within {
+    border-color: #7c3aed;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16);
+}
+
+.chat-ia-input textarea,
+.chat-ia-input textarea:focus,
+.chat-ia-input textarea:disabled {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.chat-ia-input textarea,
+.chat-ia-input input[type="text"] {
+    width: 100%;
+    min-height: 36px;
+    max-height: 148px;
+    border: none;
+    outline: none;
+    padding: 2px 4px 2px 0;
+    background: #1f2937;
+    color: #cecfd2;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    box-sizing: border-box;
+    resize: none;
+    overflow-y: auto;
+    overflow-wrap: anywhere; /* evita "aaaa..." estourar ou travar */
+    scrollbar-gutter: stable;
+}
+
+.chat-ia-input textarea::placeholder,
+.chat-ia-input input[type="text"]::placeholder {
     color: #9ca3af;
 }
 
-.chat-ia-input input:focus {
-    border-color: #7c3aed !important;
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15) !important;
+.chat-ia-input textarea::-webkit-scrollbar {
+    width: 6px;
 }
 
-.chat-ia-input button {
-    width: 42px;
-    height: 42px;
+.chat-ia-input textarea::-webkit-scrollbar-thumb {
+    background: rgba(156, 163, 175, 0.45);
+    border-radius: 999px;
+}
+
+.chat-ia-input textarea::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.chat-ia-input-acoes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.chat-ia-input-acoes button {
+    width: 36px;
+    height: 36px;
     border: none;
-    border-radius: 8px;
-    background: #7c3aed;
-    color: #cecfd2;
+    border-radius: 999px;
+    background: transparent;
+    color: #cbd5e1;
     cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-.chat-ia-input button:hover {
+.chat-ia-input-acoes button:hover {
+    background: rgba(124, 58, 237, 0.22);
+    color: #ffffff;
+}
+
+#btnEnviarChatIA {
+    background: #7c3aed;
+    color: #f8fafc;
+}
+
+#btnEnviarChatIA:hover {
     background: #1d4ed8;
-    transform: scale(1.05);
+    transform: scale(1.04);
 }
 
-.chat-ia-input button:active {
-    transform: scale(0.92);
+#btnEnviarChatIA:active {
+    transform: scale(0.94);
 }
 
 /* =====================================================

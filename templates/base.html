@@ -606,53 +606,50 @@
 
     </div>
 
-   <!-- PRÉVIA DA MÍDIA / ARQUIVO ANEXADO OU COLADO -->
+    <!-- PRÉVIA DA MÍDIA / ARQUIVO ANEXADO OU COLADO -->
     <div id="previewImagemChatIA"
          style="display:none;padding:6px 10px;font-size:12px;background:#0f172a;color:#f8fafc;border-top:1px solid #334155;">
     </div>
 
     <!-- CAMPO DE MENSAGEM -->
-    <footer class="chat-ia-input" style="position:relative;">
+    <footer class="chat-ia-input">
 
-        <input type="file" id="inputImagemChatIA" style="display:none;" />
+    <input type="file" id="inputImagemChatIA" style="display:none;" />
 
+    <div id="menuAnexoChatIA" class="menu-anexo-chat-ia">
+        <button type="button" data-tipo-anexo="imagem">
+            <i class="fa-solid fa-image icone-imagem"></i>
+            <span>Imagem (máx. 30 MB)</span>
+        </button>
+
+        <button type="button" data-tipo-anexo="video">
+            <i class="fa-solid fa-video icone-video"></i>
+            <span>Vídeo (máx. 50 MB)</span>
+        </button>
+
+        <button type="button" data-tipo-anexo="arquivo">
+            <i class="fa-solid fa-file-lines icone-arquivo"></i>
+            <span>Arquivo PDF, Word, Excel... (25 MB)</span>
+        </button>
+    </div>
+
+    <textarea
+        id="inputChatIA"
+        rows="1"
+        placeholder="Digite sua pergunta..."
+        autocomplete="off"></textarea>
+
+    <div class="chat-ia-input-acoes">
         <button type="button" id="btnAnexarImagemIA" title="Anexar imagem, vídeo ou arquivo (ou colar print com Ctrl+V)">
             <i class="fa-solid fa-paperclip"></i>
         </button>
 
-        <div id="menuAnexoChatIA" class="menu-anexo-chat-ia">
-                <button type="button" data-tipo-anexo="imagem">
-                    <i class="fa-solid fa-image icone-imagem"></i>
-                    <span>Imagem (máx. 30 MB)</span>
-                </button>
-
-                <button type="button" data-tipo-anexo="video">
-                    <i class="fa-solid fa-video icone-video"></i>
-                    <span>Vídeo (máx. 50 MB)</span>
-                </button>
-
-                <button type="button" data-tipo-anexo="arquivo">
-                    <i class="fa-solid fa-file-lines icone-arquivo"></i>
-                    <span>Arquivo PDF, Word, Excel... (25 MB)</span>
-                </button>
-
-            </div>
-        <input
-            type="text"
-            id="inputChatIA"
-            placeholder="Digite sua pergunta..."
-            autocomplete="off">
-
-        <button
-            type="button"
-            id="btnEnviarChatIA"
-            title="Enviar">
-
+        <button type="button" id="btnEnviarChatIA" title="Enviar">
             <i class="fa-solid fa-paper-plane"></i>
-
         </button>
+    </div>
 
-    </footer>
+</footer>
 
 </div>
 

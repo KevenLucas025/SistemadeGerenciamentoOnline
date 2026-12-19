@@ -3376,8 +3376,9 @@ def suporte_enviar(request):
     titulo_chamado = (
         f"🆕 <b>Novo Chamado #{chamado.id}</b>"
         if novo_chamado
-        else f"💬 <b>Chamado #{chamado.id}</b>"
+        else ""
     )
+    
     cabecalho_linhas = [
         titulo_chamado,
         f"👤 <b>Usuário:</b> {usuario_nome} <code>(@{usuario_login})</code>",

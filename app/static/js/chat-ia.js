@@ -23,6 +23,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const CHAVE_HISTORICO_IA = "chat_ia_historico_sessao";
     const CHAVE_ESTADO_ABERTO_IA = "chat_ia_aberto_sessao";
 
+    const ALTURA_MIN_INPUT_IA = 36;
+    const ALTURA_MAX_INPUT_IA = 148;
+
     const LIMITES_MB = {
         imagem: 30,
         video: 50,
@@ -43,6 +46,40 @@ document.addEventListener("DOMContentLoaded", function () {
     let arquivoPendente = null;
     let tipoArquivoPendente = null;
     let tentativaRetencaoFeita = false;
+
+
+    /* =================================================
+       AUTO-RESIZE E SCROLL DO INPUT / TEXTAREA
+    ================================================= */
+
+    function ajustarAlturaInputChatIA() {
+        if (!inputChatIA) return;
+
+        inputChatIA.style.height = "auto";
+        const alturaDesejada = Math.min(
+            Math.max(inputChatIA.scrollHeight, ALTURA_MIN_INPUT_IA),
+            ALTURA_MAX_INPUT_IA
+        );
+        inputChatIA.style.height = `${alturaDesejada}px`;
+        inputChatIA.style.overflowY =
+            inputChatIA.scrollHeight > ALTURA_MAX_INPUT_IA ? "auto" : "hidden";
+
+        const containerInput = inputChatIA.closest(".chat-ia-input");
+        if (containerInput) {
+            containerInput.classList.toggle(
+                "expandido",
+                inputChatIA.scrollHeight > ALTURA_MIN_INPUT_IA + 12
+            );
+        }
+    }
+
+    inputChatIA?.addEventListener("input", ajustarAlturaInputChatIA);
+
+    window.resetarAlturaInputChatIA = function () {
+        if (!inputChatIA) return;
+        inputChatIA.value = "";
+        ajustarAlturaInputChatIA();
+    };
 
 
     /* =================================================
@@ -123,6 +160,7 @@ document.addEventListener("DOMContentLoaded", function () {
         chatIA.classList.add("aberto");
         sessionStorage.setItem(CHAVE_ESTADO_ABERTO_IA, "true");
 
+        ajustarAlturaInputChatIA();
         inputChatIA?.focus();
     });
 
@@ -276,6 +314,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 break;
             }
         }
+        requestAnimationFrame(ajustarAlturaInputChatIA);
     });
 
 
@@ -636,6 +675,8 @@ document.addEventListener("DOMContentLoaded", function () {
             chatIA.classList.add("aberto");
             chatIAMensagens.scrollTop = chatIAMensagens.scrollHeight;
         }
+
+        ajustarAlturaInputChatIA();
     }
 
     restaurarConversaSalva();
@@ -924,6 +965,13 @@ document.addEventListener("DOMContentLoaded", function () {
        ENVIAR MENSAGEM
     ================================================= */
 
+    function liberarInputAposEnvio() {
+        btnEnviarChatIA.disabled = false;
+        inputChatIA.disabled = false;
+        ajustarAlturaInputChatIA();
+        inputChatIA.focus();
+    }
+
     async function enviarMensagem() {
         const pergunta = inputChatIA.value.trim();
         const arquivoAtual = arquivoPendente;
@@ -937,6 +985,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!arquivoAtual && pergunta.toLowerCase() === "limpar conversa") {
             inputChatIA.value = "";
+            ajustarAlturaInputChatIA();
             tentativaRetencaoFeita = false;
             limparConversa();
             return;
@@ -945,6 +994,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const textoExibicaoUsuario = pergunta || "";
         adicionarMensagem(textoExibicaoUsuario, "usuario");
         inputChatIA.value = "";
+        ajustarAlturaInputChatIA();
         limparArquivoPendente();
 
         btnEnviarChatIA.disabled = true;
@@ -960,9 +1010,7 @@ document.addEventListener("DOMContentLoaded", function () {
             try {
                 await enviarParaSuporte(pergunta, arquivoAtual, false);
             } finally {
-                btnEnviarChatIA.disabled = false;
-                inputChatIA.disabled = false;
-                inputChatIA.focus();
+                liberarInputAposEnvio();
             }
             return;
         }
@@ -1022,9 +1070,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         pergunta
                     );
                 } finally {
-                    btnEnviarChatIA.disabled = false;
-                    inputChatIA.disabled = false;
-                    inputChatIA.focus();
+                    liberarInputAposEnvio();
                 }
                 return;
             }
@@ -1033,9 +1079,7 @@ document.addEventListener("DOMContentLoaded", function () {
             try {
                 await enviarParaSuporte(pergunta, arquivoAtual, false);
             } finally {
-                btnEnviarChatIA.disabled = false;
-                inputChatIA.disabled = false;
-                inputChatIA.focus();
+                liberarInputAposEnvio();
             }
             return;
         }
@@ -1056,9 +1100,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     "Anexo enviado"
                 );
             } finally {
-                btnEnviarChatIA.disabled = false;
-                inputChatIA.disabled = false;
-                inputChatIA.focus();
+                liberarInputAposEnvio();
             }
             return;
         }
@@ -1122,9 +1164,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 pergunta
             );
         } finally {
-            btnEnviarChatIA.disabled = false;
-            inputChatIA.disabled = false;
-            inputChatIA.focus();
+            liberarInputAposEnvio();
         }
     }
 
@@ -1136,7 +1176,7 @@ document.addEventListener("DOMContentLoaded", function () {
     btnEnviarChatIA?.addEventListener("click", enviarMensagem);
 
     inputChatIA?.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
+        if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
             enviarMensagem();
         }
@@ -1150,6 +1190,10 @@ document.addEventListener("DOMContentLoaded", function () {
     function limparConversa() {
         tentativaRetencaoFeita = false;
         sessionStorage.removeItem(CHAVE_HISTORICO_IA);
+        if (inputChatIA) {
+            inputChatIA.value = "";
+            ajustarAlturaInputChatIA();
+        }
 
         chatIAMensagens.innerHTML = `
             <div class="mensagem-ia">
