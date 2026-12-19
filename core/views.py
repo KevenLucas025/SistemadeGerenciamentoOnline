@@ -110,6 +110,7 @@ CABECALHOS_USUARIOS = [
     "CNPJ",
 ]
 
+
 def _log_tg(msg: str):
     sys.stderr.write(f"[TELEGRAM] {msg}\n")
     sys.stderr.flush()
@@ -2884,28 +2885,64 @@ def aplicar_nivel_acesso(
     perfil.acesso = acesso_final
 
 
+def _telegram_modo_dm() -> bool:
+    modo = (
+        getattr(settings, "TELEGRAM_MODO", "")
+        or os.getenv("TELEGRAM_MODO", "topico")
+    ).strip().lower()
+    return modo in ("dm", "privado", "individual")
+
+
+def _resolver_destino_telegram() -> tuple[str, str]:
+    """
+    Retorna (chat_id_destino, modo) respeitando TELEGRAM_MODO.
+    - Se TELEGRAM_MODO=dm e TELEGRAM_DM_CHAT_ID estiver definido, usa chat individual.
+    - Caso contrário, usa TELEGRAM_CHAT_ID (grupo/fórum).
+    """
+    dm_chat_id = (
+        getattr(settings, "TELEGRAM_DM_CHAT_ID", "")
+        or os.getenv("TELEGRAM_DM_CHAT_ID", "")
+    ).strip()
+    grupo_chat_id = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
+
+    if _telegram_modo_dm() and dm_chat_id:
+        return dm_chat_id, "dm"
+    return grupo_chat_id, "topico"
+
+
 def enviar_telegram_suporte(
     texto: str,
     reply_to_message_id: int | None = None,
     reply_markup: dict | None = None,
     parse_mode: str | None = None,
     message_thread_id: int | str | None = None,
+    permitir_fallback_geral: bool = False,
 ):
-    """Envia mensagem para o chat do atendente no Telegram e retorna o message_id enviado."""
+    """Envia mensagem para o Telegram (tópico do grupo ou chat individual) e retorna o message_id."""
     token = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
-    chat_id = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
+    chat_id_raw, modo_destino = _resolver_destino_telegram()
 
-    if not token or not chat_id:
-        print("Erro Telegram: TELEGRAM_BOT_TOKEN ou TELEGRAM_CHAT_ID não configurado.")
+    if not token or not chat_id_raw:
+        _log_tg("TELEGRAM_BOT_TOKEN ou destino de chat não configurado.")
         return None
+
+    try:
+        chat_id_val = int(chat_id_raw)
+    except ValueError:
+        chat_id_val = chat_id_raw
 
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     payload = {
-        "chat_id": int(chat_id),
+        "chat_id": chat_id_val,
         "text": texto,
     }
-    if message_thread_id:
-        payload["message_thread_id"] = int(message_thread_id)
+
+    if modo_destino == "topico" and message_thread_id not in (None, "", "None"):
+        try:
+            payload["message_thread_id"] = int(str(message_thread_id).strip())
+        except ValueError:
+            pass
+
     if reply_to_message_id:
         payload["reply_to_message_id"] = int(reply_to_message_id)
     if reply_markup:
@@ -2913,35 +2950,42 @@ def enviar_telegram_suporte(
     if parse_mode:
         payload["parse_mode"] = parse_mode
 
-    try:
+    def _post_tg(body_dict: dict) -> tuple[dict | None, int | None]:
         req = urllib.request.Request(
             url,
-            data=json.dumps(payload).encode("utf-8"),
+            data=json.dumps(body_dict).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            if data.get("ok"):
-                return str(data.get("result", {}).get("message_id", ""))
-            _log_tg(f"Falha sendMessage payload={payload} resp={data}")
-            if parse_mode:
-                payload_sem_html = {k: v for k, v in payload.items() if k != "parse_mode"}
-                req2 = urllib.request.Request(
-                    url,
-                    data=json.dumps(payload_sem_html).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req2, timeout=10) as resp2:
-                    data2 = json.loads(resp2.read().decode("utf-8"))
-                    if data2.get("ok"):
-                        return str(data2.get("result", {}).get("message_id", ""))
-                    _log_tg(f"Falha fallback sem HTML resp={data2}")
-            return None
-    except Exception as erro:
-        _log_tg(f"Exceção sendMessage: {type(erro).__name__}: {erro}")
-        return None
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                return json.loads(resp.read().decode("utf-8")), resp.status
+        except urllib.error.HTTPError as http_err:
+            detalhe = http_err.read().decode("utf-8", errors="ignore")
+            _log_tg(f"HTTP {http_err.code} sendMessage: {detalhe}")
+            return None, http_err.code
+        except Exception as erro:
+            _log_tg(f"Exceção sendMessage: {type(erro).__name__}: {erro}")
+            return None, None
+
+    data, status_code = _post_tg(payload)
+    if data and data.get("ok"):
+        return str(data.get("result", {}).get("message_id", ""))
+
+    if permitir_fallback_geral and "message_thread_id" in payload and status_code == 400:
+        payload_sem_topico = {k: v for k, v in payload.items() if k != "message_thread_id"}
+        data_topico, _ = _post_tg(payload_sem_topico)
+        if data_topico and data_topico.get("ok"):
+            return str(data_topico.get("result", {}).get("message_id", ""))
+        payload = payload_sem_topico
+
+    if parse_mode:
+        payload_sem_html = {k: v for k, v in payload.items() if k != "parse_mode"}
+        data_texto, _ = _post_tg(payload_sem_html)
+        if data_texto and data_texto.get("ok"):
+            return str(data_texto.get("result", {}).get("message_id", ""))
+
+    return None
 
 
 # =========================================================
@@ -2949,195 +2993,262 @@ def enviar_telegram_suporte(
 # =========================================================
 @csrf_exempt
 def telegram_webhook(request):
-    if request.method == "POST":
-        try:
-            payload = json.loads(request.body)
+    if request.method != "POST":
+        return HttpResponse(status=405)
 
-            callback = payload.get("callback_query")
-            if callback:
-                cb_id = callback.get("id", "")
-                cb_chat_id = str(callback.get("message", {}).get("chat", {}).get("id", ""))
-                chat_esperado = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
-                if chat_esperado and cb_chat_id != chat_esperado:
-                    responder_callback_telegram(cb_id, "Não autorizado.")
+    def _log_hook(mensagem_log: str):
+        sys.stderr.write(f"[TG_WEBHOOK] {mensagem_log}\n")
+        sys.stderr.flush()
+
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+
+        chats_esperados = {
+            c.strip()
+            for c in (
+                f"{getattr(settings, 'TELEGRAM_CHAT_ID', '') or ''},"
+                f"{getattr(settings, 'TELEGRAM_DM_CHAT_ID', '') or os.getenv('TELEGRAM_DM_CHAT_ID', '')}"
+            ).split(",")
+            if c.strip()
+        }
+        token = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
+
+        # 1) Callback de botões inline (ex.: Encerrar Chamado)
+        callback = payload.get("callback_query")
+        if callback:
+            cb_id = callback.get("id", "")
+            cb_chat_id = str(
+                callback.get("message", {}).get("chat", {}).get("id", "")
+            ).strip()
+
+            if chats_esperados and cb_chat_id not in chats_esperados:
+                _log_hook(f"Callback bloqueado: chat_id={cb_chat_id} not in {chats_esperados}")
+                responder_callback_telegram(cb_id, "Não autorizado.")
+                return HttpResponse("OK", status=200)
+
+            dados_cb = callback.get("data") or ""
+            if dados_cb.startswith("encerrar_chamado:"):
+                try:
+                    chamado_id = int(dados_cb.split(":", 1)[1])
+                    chamado = ChamadoSuporte.objects.filter(id=chamado_id).first()
+                    if chamado:
+                        encerrar_chamado_telegram(chamado)
+                        responder_callback_telegram(
+                            cb_id, f"Chamado #{chamado.id} encerrado."
+                        )
+                    else:
+                        responder_callback_telegram(
+                            cb_id,
+                            "Chamado não encontrado neste ambiente.",
+                        )
+                except ValueError:
+                    responder_callback_telegram(cb_id, "ID inválido.")
+            return HttpResponse("OK", status=200)
+
+        # 2) Mensagem normal ou editada
+        msg = payload.get("message") or payload.get("edited_message") or {}
+        if not msg:
+            return HttpResponse("OK", status=200)
+
+        if (msg.get("from") or {}).get("is_bot"):
+            return HttpResponse("OK", status=200)
+
+        chat_id = str(msg.get("chat", {}).get("id", "")).strip()
+        thread_id_raw = msg.get("message_thread_id")
+        thread_id_str = (
+            str(thread_id_raw).strip() if thread_id_raw is not None else ""
+        )
+
+        _log_hook(
+            f"chat_id={chat_id} esperados={chats_esperados} "
+            f"thread_id={thread_id_str or 'General'} msg_id={msg.get('message_id')}"
+        )
+
+        if chats_esperados and chat_id not in chats_esperados:
+            _log_hook("Ignorado por divergência de chat_id.")
+            return HttpResponse("OK", status=200)
+
+        texto_resposta = (msg.get("text") or "").strip()
+        foto_lista = msg.get("photo") or []
+        video_obj = msg.get("video") or msg.get("animation") or {}
+        doc_obj = msg.get("document") or {}
+
+        # 3) Mídia (foto, vídeo, animação, documento)
+        if not texto_resposta and (foto_lista or video_obj or doc_obj):
+            file_id = ""
+            limite_tg = LIMITE_ARQUIVO_BYTES
+            ext_padrao = ".bin"
+
+            if foto_lista:
+                file_id = foto_lista[-1].get("file_id", "")
+                limite_tg = LIMITE_IMAGEM_BYTES
+                ext_padrao = ".jpg"
+            elif video_obj:
+                file_id = video_obj.get("file_id", "")
+                limite_tg = LIMITE_VIDEO_BYTES
+                ext_padrao = ".mp4"
+            elif doc_obj:
+                file_id = doc_obj.get("file_id", "")
+                limite_tg = LIMITE_ARQUIVO_BYTES
+                nome_doc = doc_obj.get("file_name") or ""
+                ext_padrao = os.path.splitext(nome_doc)[1].lower() or ".bin"
+
+            if token and file_id:
+                info_req = urllib.request.Request(
+                    f"https://api.telegram.org/bot{token}/getFile?file_id={file_id}"
+                )
+                with urllib.request.urlopen(info_req, timeout=10) as resp:
+                    file_info = json.loads(resp.read().decode("utf-8"))
+                info_res = file_info.get("result", {})
+                file_path = info_res.get("file_path", "")
+                file_size = int(info_res.get("file_size") or 0)
+
+                if file_size and file_size > limite_tg:
+                    mb_max = limite_tg // (1024 * 1024)
+                    enviar_telegram_suporte(
+                        f"⚠️ Arquivo maior que o limite permitido ({mb_max} MB) para exibição no SIGO.",
+                        message_thread_id=thread_id_raw,
+                    )
                     return HttpResponse("OK", status=200)
 
-                dados_cb = callback.get("data") or ""
-                if dados_cb.startswith("encerrar_chamado:"):
-                    try:
-                        chamado_id = int(dados_cb.split(":", 1)[1])
-                        chamado = ChamadoSuporte.objects.filter(id=chamado_id).first()
-                        if chamado:
-                            encerrar_chamado_telegram(chamado)
-                            responder_callback_telegram(cb_id, f"Chamado #{chamado.id} encerrado.")
-                        else:
-                            responder_callback_telegram(cb_id, "Chamado não encontrado.")
-                    except ValueError:
-                        responder_callback_telegram(cb_id, "ID inválido.")
-                return HttpResponse("OK", status=200)
-
-            msg = payload.get("message") or payload.get("edited_message") or {}
-
-            if not msg:
-                return HttpResponse("OK", status=200)
-
-            chat_id = str(msg.get("chat", {}).get("id", "")).strip()
-            thread_id = msg.get("message_thread_id")
-            chat_esperado = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
-            sys.stderr.write(
-                f"[TG_WEBHOOK] chat_id={chat_id} esperado={chat_esperado} thread_id={thread_id}\n"
-            )
-            sys.stderr.flush()
-
-            if chat_esperado and chat_id != chat_esperado:
-                return HttpResponse("OK", status=200)
-
-            texto_resposta = (msg.get("text") or "").strip()
-            foto_lista = msg.get("photo") or []
-            video_obj = msg.get("video") or msg.get("animation") or {}
-            doc_obj = msg.get("document") or {}
-
-            if not texto_resposta and (foto_lista or video_obj or doc_obj):
-                token = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
-                file_id = ""
-                limite_tg = LIMITE_ARQUIVO_BYTES
-                ext_padrao = ".bin"
-
-                if foto_lista:
-                    file_id = foto_lista[-1].get("file_id", "")
-                    limite_tg = LIMITE_IMAGEM_BYTES
-                    ext_padrao = ".jpg"
-                elif video_obj:
-                    file_id = video_obj.get("file_id", "")
-                    limite_tg = LIMITE_VIDEO_BYTES
-                    ext_padrao = ".mp4"
-                elif doc_obj:
-                    file_id = doc_obj.get("file_id", "")
-                    limite_tg = LIMITE_ARQUIVO_BYTES
-                    nome_doc = doc_obj.get("file_name") or ""
-                    ext_padrao = os.path.splitext(nome_doc)[1].lower() or ".bin"
-
-                if token and file_id:
-                    info_req = urllib.request.Request(
-                        f"https://api.telegram.org/bot{token}/getFile?file_id={file_id}"
+                if file_path:
+                    ext = os.path.splitext(file_path)[1].lower() or ext_padrao
+                    arq_req = urllib.request.Request(
+                        f"https://api.telegram.org/file/bot{token}/{file_path}"
                     )
-                    with urllib.request.urlopen(info_req, timeout=10) as resp:
-                        file_info = json.loads(resp.read().decode("utf-8"))
-                    info_res = file_info.get("result", {})
-                    file_path = info_res.get("file_path", "")
-                    file_size = int(info_res.get("file_size") or 0)
+                    with urllib.request.urlopen(arq_req, timeout=30) as arq_resp:
+                        conteudo_arq = arq_resp.read()
 
-                    if file_size and file_size > limite_tg:
+                    if len(conteudo_arq) > limite_tg:
                         mb_max = limite_tg // (1024 * 1024)
                         enviar_telegram_suporte(
-                            f"⚠️ Arquivo maior que o limite permitido ({mb_max} MB) para exibição no SIGO."
+                            f"⚠️ Arquivo maior que o limite permitido ({mb_max} MB) para exibição no SIGO.",
+                            message_thread_id=thread_id_raw,
                         )
                         return HttpResponse("OK", status=200)
 
-                    if file_path:
-                        ext = os.path.splitext(file_path)[1].lower() or ext_padrao
-                        arq_req = urllib.request.Request(
-                            f"https://api.telegram.org/file/bot{token}/{file_path}"
-                        )
-                        with urllib.request.urlopen(arq_req, timeout=30) as arq_resp:
-                            conteudo_arq = arq_resp.read()
-
-                        if len(conteudo_arq) > limite_tg:
-                            mb_max = limite_tg // (1024 * 1024)
-                            enviar_telegram_suporte(
-                                f"⚠️ Arquivo maior que o limite permitido ({mb_max} MB) para exibição no SIGO."
-                            )
-                            return HttpResponse("OK", status=200)
-
-                        nome_salvo = default_storage.save(
-                            f"suporte/tg_{msg.get('message_id')}{ext}",
-                            ContentFile(conteudo_arq),
-                        )
-                        midia_url = f"{settings.MEDIA_URL.rstrip('/')}/{nome_salvo.lstrip('/')}"
-                        legenda = (msg.get("caption") or "").strip()
-                        texto_resposta = (
-                            f"{legenda}\n{midia_url}".strip()
-                            if legenda
-                            else midia_url
-                        )
-
-            if not texto_resposta:
-                return HttpResponse("OK", status=200)
-
-            if texto_resposta == "/start":
-                ambiente_atual = (
-                    getattr(settings, "AMBIENTE", "")
-                    or os.getenv("AMBIENTE", "local")
-                ).strip().lower()
-                enviar_telegram_suporte(
-                    f"✅ Bot do SIGO conectado ({ambiente_atual})! "
-                    "As respostas aqui aparecerão no chat do sistema."
-                )
-                return HttpResponse("OK", status=200)
-
-            reply_msg_id = (msg.get("reply_to_message") or {}).get("message_id")
-            chamado = None
-
-            if reply_msg_id:
-                msg_origem = (
-                    MensagemSuporte.objects
-                    .filter(whatsapp_message_id=str(reply_msg_id))
-                    .select_related("chamado")
-                    .first()
-                )
-                if msg_origem:
-                    chamado = msg_origem.chamado
-
-            if not chamado:
-                match = re.match(r"^#(\d+)\s+(.+)$", texto_resposta, re.DOTALL)
-                if match:
-                    chamado_id = int(match.group(1))
-                    texto_resposta = match.group(2).strip()
-                    chamado = ChamadoSuporte.objects.filter(
-                        id=chamado_id,
-                        status__in=["aberto", "em_atendimento"],
-                    ).first()
-                else:
-                    chamado = (
-                        ChamadoSuporte.objects
-                        .filter(status__in=["aberto", "em_atendimento"])
-                        .order_by("-atualizado_em")
-                        .first()
+                    nome_salvo = default_storage.save(
+                        f"suporte/tg_{msg.get('message_id')}{ext}",
+                        ContentFile(conteudo_arq),
+                    )
+                    midia_url = (
+                        f"{settings.MEDIA_URL.rstrip('/')}/{nome_salvo.lstrip('/')}"
+                    )
+                    legenda = (msg.get("caption") or "").strip()
+                    texto_resposta = (
+                        f"{legenda}\n{midia_url}".strip()
+                        if legenda
+                        else midia_url
                     )
 
-            if not chamado:
-                enviar_telegram_suporte("⚠️ Não há nenhum chamado ativo no momento.")
-                return HttpResponse("OK", status=200)
+        if not texto_resposta:
+            return HttpResponse("OK", status=200)
 
-            if texto_resposta.lower() in ("/encerrar", "encerrar"):
-                chamado.status = "encerrado"
-                chamado.encerrado_em = timezone.now()
-                chamado.save(update_fields=["status", "encerrado_em", "atualizado_em"])
+        # 4) Comando /start
+        if texto_resposta == "/start":
+            ambiente_atual = (
+                getattr(settings, "AMBIENTE", "")
+                or os.getenv("AMBIENTE", "local")
+            ).strip().lower()
+            enviar_telegram_suporte(
+                f"✅ Bot do SIGO conectado ({ambiente_atual})! "
+                "As respostas aqui aparecerão no chat do sistema.",
+                message_thread_id=thread_id_raw,
+            )
+            return HttpResponse("OK", status=200)
 
-                MensagemSuporte.objects.create(
-                    chamado=chamado,
-                    remetente="sistema",
-                    conteudo="O atendente encerrou este atendimento. Você voltou para o Assistente IA.",
+        # 5) Localizar chamado: reply_to_message -> #ID -> telegram_thread_id -> último ativo
+        reply_msg_id = (msg.get("reply_to_message") or {}).get("message_id")
+        chamado = None
+
+        if reply_msg_id:
+            msg_origem = (
+                MensagemSuporte.objects
+                .filter(whatsapp_message_id=str(reply_msg_id))
+                .select_related("chamado")
+                .first()
+            )
+            if msg_origem:
+                chamado = msg_origem.chamado
+
+        if not chamado:
+            match = re.match(r"^#(\d+)\s+(.+)$", texto_resposta, re.DOTALL)
+            if match:
+                chamado_id = int(match.group(1))
+                texto_resposta = match.group(2).strip()
+                chamado = ChamadoSuporte.objects.filter(
+                    id=chamado_id,
+                    status__in=["aberto", "em_atendimento"],
+                ).first()
+
+        if not chamado and thread_id_str:
+            chamado = (
+                ChamadoSuporte.objects
+                .filter(
+                    telegram_thread_id=thread_id_str,
+                    status__in=["aberto", "em_atendimento"],
                 )
-                enviar_telegram_suporte(f"🔒 Chamado #{chamado.id} encerrado.")
-                return HttpResponse("OK", status=200)
+                .order_by("-atualizado_em")
+                .first()
+            )
 
-            chamado.status = "em_atendimento"
-            chamado.save(update_fields=["status", "atualizado_em"])
+        if not chamado:
+            chamado = (
+                ChamadoSuporte.objects
+                .filter(status__in=["aberto", "em_atendimento"])
+                .order_by("-atualizado_em")
+                .first()
+            )
+
+        if not chamado:
+            ativos = list(
+                ChamadoSuporte.objects
+                .filter(status__in=["aberto", "em_atendimento"])
+                .values("id", "telegram_thread_id")[:10]
+            )
+            _log_hook(f"Sem chamado ativo | thread_id={thread_id_str} ativos={ativos}")
+            enviar_telegram_suporte(
+                "⚠️ Não há nenhum chamado ativo no momento.",
+                message_thread_id=thread_id_raw,
+            )
+            return HttpResponse("OK", status=200)
+
+        # 6) Encerrar chamado
+        if texto_resposta.lower() in ("/encerrar", "encerrar"):
+            chamado.status = "encerrado"
+            chamado.encerrado_em = timezone.now()
+            chamado.save(update_fields=["status", "encerrado_em", "atualizado_em"])
 
             MensagemSuporte.objects.create(
                 chamado=chamado,
-                remetente="atendente",
-                conteudo=texto_resposta,
-                whatsapp_message_id=str(msg.get("message_id", "")),
+                remetente="sistema",
+                conteudo=(
+                    "O atendente encerrou este atendimento. "
+                    "Você voltou para o Assistente IA."
+                ),
             )
+            enviar_telegram_suporte(
+                f"🔒 Chamado #{chamado.id} encerrado.",
+                message_thread_id=chamado.telegram_thread_id or thread_id_raw,
+            )
+            return HttpResponse("OK", status=200)
 
-        except Exception:
-            print(traceback.format_exc())
+        # 7) Registrar resposta do atendente
+        chamado.status = "em_atendimento"
+        chamado.save(update_fields=["status", "atualizado_em"])
 
-        return HttpResponse("OK", status=200)
+        msg_criada = MensagemSuporte.objects.create(
+            chamado=chamado,
+            remetente="atendente",
+            conteudo=texto_resposta,
+            whatsapp_message_id=str(msg.get("message_id", "")),
+        )
+        _log_hook(f"Salvo MensagemSuporte #{msg_criada.id} no Chamado #{chamado.id}")
 
-    return HttpResponse(status=405)
+    except Exception:
+        _log_hook(f"Exceção:\n{traceback.format_exc()}")
+
+    return HttpResponse("OK", status=200)
 
 
 @login_required
@@ -3208,6 +3319,7 @@ def suporte_enviar(request):
     )
 
     usuario_nome_puro = request.user.get_full_name() or request.user.username
+    modo_dm = _telegram_modo_dm()
 
     novo_chamado = False
     if not chamado:
@@ -3217,15 +3329,16 @@ def suporte_enviar(request):
         )
         novo_chamado = True
 
-        thread_criado = criar_topico_telegram_chamado(
-            chamado_id=chamado.id,
-            titulo_usuario=usuario_nome_puro,
-        )
-        if thread_criado:
-            chamado.telegram_thread_id = thread_criado
-            chamado.save(update_fields=["telegram_thread_id"])
+        if not modo_dm:
+            thread_criado = criar_topico_telegram_chamado(
+                chamado_id=chamado.id,
+                titulo_usuario=usuario_nome_puro,
+            )
+            if thread_criado:
+                chamado.telegram_thread_id = thread_criado
+                chamado.save(update_fields=["telegram_thread_id"])
 
-    thread_id = getattr(chamado, "telegram_thread_id", None) or None
+    thread_id = None if modo_dm else (getattr(chamado, "telegram_thread_id", None) or None)
 
     conteudo_banco = (
         f"{mensagem_texto}\n{arquivo_url}".strip()
@@ -3285,7 +3398,6 @@ def suporte_enviar(request):
         f"{cabecalho_linhas[0]}\n👤 {usuario_nome}\n{mensagem_texto}".strip()[:1024]
     )
 
-    # Evita cortar tags HTML no meio ao limitar o tamanho da mensagem
     texto_base_html = f"{cabecalho_html}{corpo_msg_html}".strip()
     limite_total = 4050
     if len(texto_base_html) + len(bloco_historico_html) <= limite_total:
@@ -3317,14 +3429,21 @@ def suporte_enviar(request):
         logger.error("[SUPORTE_TG] Chamado #%s | %s", chamado.id, detalhe)
         print(f"[SUPORTE_TG] Chamado #{chamado.id} | {detalhe}", flush=True)
 
+    destino_tg, _ = _resolver_destino_telegram()
     token_tg = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
-    chat_id_tg = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
-    if not token_tg or not chat_id_tg:
+    if not token_tg or not destino_tg:
         _log_suporte_tg(
-            f"Config ausente: token_ok={bool(token_tg)} chat_id_ok={bool(chat_id_tg)}"
+            f"Config ausente: token_ok={bool(token_tg)} destino_ok={bool(destino_tg)}"
         )
 
     msg_id_telegram = None
+
+    def _limpar_thread_invalida():
+        nonlocal thread_id
+        thread_id = None
+        if chamado.telegram_thread_id:
+            chamado.telegram_thread_id = None
+            chamado.save(update_fields=["telegram_thread_id"])
 
     if conteudo_arq is not None:
         if tipo_midia == "imagem":
@@ -3379,7 +3498,7 @@ def suporte_enviar(request):
                     message_thread_id=None,
                 )
             if msg_id_telegram:
-                thread_id = None
+                _limpar_thread_invalida()
 
         if bloco_historico_html:
             msg_hist_html = f"📌 <b>Chamado #{chamado.id}</b>{bloco_historico_html}"
@@ -3401,7 +3520,7 @@ def suporte_enviar(request):
             message_thread_id=thread_id,
         )
 
-        # Fallback 1: se falhou com thread_id (tópico inválido/inexistente), tenta no chat principal
+        # Fallback 1: tópico inválido/inexistente -> limpa thread_id e tenta sem thread_id
         if not msg_id_telegram and thread_id:
             _log_suporte_tg(f"Falha no tópico {thread_id}, tentando sem thread_id")
             msg_id_telegram = enviar_telegram_suporte(
@@ -3411,7 +3530,7 @@ def suporte_enviar(request):
                 message_thread_id=None,
             )
             if msg_id_telegram:
-                thread_id = None
+                _limpar_thread_invalida()
 
         # Fallback 2: se falhou por HTML/entidades, envia texto limpo sem parse_mode
         if not msg_id_telegram:
@@ -3455,6 +3574,10 @@ def suporte_mensagens(request):
 
     chamado = (
         ChamadoSuporte.objects
+        .filter(usuario=request.user, status__in=["aberto", "em_atendimento"])
+        .order_by("-atualizado_em")
+        .first()
+        or ChamadoSuporte.objects
         .filter(usuario=request.user)
         .order_by("-atualizado_em")
         .first()
@@ -3508,14 +3631,20 @@ def suporte_encerrar(request):
             remetente="sistema",
             conteudo="Atendimento humano encerrado. Você voltou para o Assistente IA.",
         )
-        enviar_telegram_suporte(f"🔒 Chamado #{chamado.id} encerrado pelo usuário no SIGO.")
+        enviar_telegram_suporte(
+            f"🔒 Chamado #{chamado.id} encerrado pelo usuário no SIGO.",
+            message_thread_id=chamado.telegram_thread_id,
+        )
 
     return JsonResponse({"sucesso": True})
 
 
 def encerrar_chamado_telegram(chamado):
     if chamado.status == "encerrado":
-        enviar_telegram_suporte(f"ℹ️ Chamado #{chamado.id} já estava encerrado.")
+        enviar_telegram_suporte(
+            f"ℹ️ Chamado #{chamado.id} já estava encerrado.",
+            message_thread_id=chamado.telegram_thread_id,
+        )
         return
 
     chamado.status = "encerrado"
@@ -3527,7 +3656,10 @@ def encerrar_chamado_telegram(chamado):
         remetente="sistema",
         conteudo="O atendente encerrou este atendimento. Você voltou para o Assistente IA.",
     )
-    enviar_telegram_suporte(f"🔒 Chamado #{chamado.id} encerrado.")
+    enviar_telegram_suporte(
+        f"🔒 Chamado #{chamado.id} encerrado.",
+        message_thread_id=chamado.telegram_thread_id,
+    )
 
 
 def responder_callback_telegram(callback_query_id: str, texto: str = "Chamado encerrado!"):
@@ -3563,7 +3695,7 @@ def _enviar_multipart_telegram(
     message_thread_id: int | str | None = None,
 ):
     token = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
-    chat_id = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
+    chat_id, modo_destino = _resolver_destino_telegram()
     if not token or not chat_id:
         return None
 
@@ -3571,10 +3703,13 @@ def _enviar_multipart_telegram(
     linhas = [
         f'--{boundary}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{int(chat_id)}\r\n'.encode("utf-8")
     ]
-    if message_thread_id:
-        linhas.append(
-            f'--{boundary}\r\nContent-Disposition: form-data; name="message_thread_id"\r\n\r\n{int(message_thread_id)}\r\n'.encode("utf-8")
-        )
+    if modo_destino == "topico" and message_thread_id not in (None, "", "None"):
+        try:
+            linhas.append(
+                f'--{boundary}\r\nContent-Disposition: form-data; name="message_thread_id"\r\n\r\n{int(str(message_thread_id).strip())}\r\n'.encode("utf-8")
+            )
+        except ValueError:
+            pass
     if legenda:
         linhas.append(
             f'--{boundary}\r\nContent-Disposition: form-data; name="caption"\r\n\r\n{legenda}\r\n'.encode("utf-8")
@@ -3669,6 +3804,9 @@ def enviar_documento_telegram_suporte(
 
 
 def criar_topico_telegram_chamado(chamado_id: int, titulo_usuario: str = "") -> str | None:
+    if _telegram_modo_dm():
+        return None
+
     token = getattr(settings, "TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = getattr(settings, "TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
