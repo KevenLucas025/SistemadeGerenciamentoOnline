@@ -3,3 +3,5 @@ env
 .env
 /venv
 db.sqlite3
+credentials.json
+token.json
