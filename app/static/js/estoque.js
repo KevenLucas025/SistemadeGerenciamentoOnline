@@ -8,10 +8,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const confirmarExclusaoAtiva = elementoPreferenciaExclusao
         ? JSON.parse(elementoPreferenciaExclusao.textContent)
         : true;
-    console.log(
-        "Preferência Confirmar Exclusões:",
-        confirmarExclusaoAtiva
-    );
 
     // Preferência de confirmação de saída de produtos
     const elementoPreferenciaSaida = document.getElementById(
@@ -21,11 +17,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const confirmarSaidaAtiva = elementoPreferenciaSaida
         ? JSON.parse(elementoPreferenciaSaida.textContent)
         : true;
-
-    console.log(
-        "Preferência Confirmar Saída de Produtos:",
-        confirmarSaidaAtiva
-    );
 
     const btnLimparTabelasEstoque = document.getElementById("btnLimparTabelasEstoque");
     const btnAtualizarEstoque = document.getElementById("btnAtualizarEstoque");
@@ -189,7 +180,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 quantidade: qtd
             };
 
-            console.log(">>> Produto selecionado para SAÍDA:", itemEstoqueSelecionado);
         });
     }
 
@@ -223,8 +213,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 codigo: linha.getAttribute("data-codigo") || "—",
                 quantidade: qtd
             };
-
-            console.log(">>> Produto selecionado para ESTORNO:", itemSaidaSelecionado);
         });
     }
 
@@ -268,8 +256,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Verifica a preferência de confirmação de saída
             if (!confirmarSaidaAtiva) {
-                console.log("Confirmação de saída desativada. Registrando saída diretamente.");
-
                 btnConfirmarSaidaDefinitiva.click();
                 return;
             }
@@ -719,9 +705,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const ids = getIdsHistoricoSelecionados();
 
-            console.log("Botão de apagar clicado.");
-            console.log("IDs selecionados:", ids);
-
             if (ids.length === 0) {
                 mostrarAlerta(
                     "Selecione pelo menos um registro para excluir.",
@@ -733,9 +716,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Verifica a preferência de confirmação de exclusões
             if (!confirmarExclusaoAtiva) {
-
-                console.log("Confirmação de exclusão desativada. Executando exclusão diretamente.");
-
                 await executarExclusaoHistorico(ids);
                 return;
             }
@@ -745,8 +725,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 `Deseja excluir definitivamente ${ids.length} registro(s) do histórico?`;
 
             modalExclusaoHistorico.show();
-
-            console.log("Modal de confirmação solicitado.");
 
         });
 

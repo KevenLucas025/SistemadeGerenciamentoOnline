@@ -9,11 +9,6 @@ document.addEventListener("DOMContentLoaded", function () {
         : true;
     const confirmarExclusaoAtiva = valorExclusao !== false;
 
-    console.log(
-        "Preferências Confirmar Exclusão:",
-        confirmarExclusaoAtiva
-    );
-
     /* =========================================
        ELEMENTOS E INSTÂNCIA DO BOOTSTRAP
     ========================================= */

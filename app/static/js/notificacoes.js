@@ -8,7 +8,6 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
         socket = new WebSocket(`${protocolo}//${window.location.host}/ws/notificacoes/`);
     } catch (e) {
-        console.warn("WebSocket não pôde ser iniciado:", e);
     }
 
     // =====================================================
@@ -113,7 +112,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             })
             .catch(error => {
-                console.error("Erro ao carregar notificações:", error);
             });
     }
 
@@ -230,7 +228,6 @@ document.addEventListener("DOMContentLoaded", () => {
             quantidadeNotificacoes = Math.max(0, quantidadeNotificacoes - 1);
             atualizarContador();
         } catch (error) {
-            console.error("Erro ao marcar notificação como lida:", error);
         }
     }
 
@@ -260,7 +257,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         })
         .catch(err => {
-            console.error("Erro ao marcar todas como lidas:", err);
         });
     }
 
@@ -315,7 +311,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             })
             .catch(err => {
-                console.error("Erro ao carregar histórico:", err);
                 listaHistorico.innerHTML = `<p class="text-danger text-center py-4">Erro ao carregar notificações.</p>`;
             });
     }
@@ -354,25 +349,20 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================================
     if (socket) {
         socket.onopen = () => {
-            console.log("WebSocket de notificações conectado.");
         };
 
         socket.onmessage = (evento) => {
             try {
                 const dados = JSON.parse(evento.data);
-                console.log("Nova notificação recebida via WebSocket:", dados);
                 carregarNotificacoes(true);
             } catch (err) {
-                console.error("Erro ao processar mensagem do WebSocket:", err);
             }
         };
 
         socket.onclose = () => {
-            console.log("WebSocket de notificações desconectado.");
         };
 
         socket.onerror = (erro) => {
-            console.error("Erro no WebSocket:", erro);
         };
     }
 

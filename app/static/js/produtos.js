@@ -8,11 +8,6 @@ document.addEventListener("DOMContentLoaded", function () {
         ? JSON.parse(elementoPreferenciaExclusao.textContent)
         : true;
 
-    console.log(
-        "Preferência Confirmar Exclusões:",
-        confirmarExclusaoAtiva
-    );
-
     const LIMITE_SPINNER_QUANTIDADE = 5;
     const ATRASO_SPINNER_MS = 3000;
 

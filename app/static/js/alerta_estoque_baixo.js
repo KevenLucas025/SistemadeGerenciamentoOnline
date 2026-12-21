@@ -78,7 +78,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (!dados.ativo || dados.total === 0) {
                 localStorage.removeItem("alerta_estoque_controle");
                 if (ignorarTempo) {
-                    console.info("Nenhum produto com estoque baixo encontrado no momento (ou alerta desativado).");
                 }
                 return;
             }
@@ -100,7 +99,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             renderizarModalEstoqueBaixo(dados);
         } catch (erro) {
-            console.error("Erro ao verificar estoque baixo:", erro);
         }
     }
 
@@ -124,12 +122,9 @@ document.addEventListener("DOMContentLoaded", async function () {
                     { id: 2, nome: "Produto Teste B", quantidade: 4 }
                 ]
             });
-            console.log("Teste visual exibido com produtos de exemplo.");
             return;
         }
 
         await verificarEstoqueBaixo(true);
     };
-
-    console.log("Teste do modal de estoque baixo registrado.");
 });

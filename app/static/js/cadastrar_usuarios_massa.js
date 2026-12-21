@@ -23,15 +23,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const totalCredenciais = document.getElementById("totalCredenciais");
     const btnCopiarTodasCredenciais = document.getElementById("btnCopiarTodasCredenciais");
 
-    console.table({
-        botaoAbrir: !!btnAbrirPlanilha,
-        inputPlanilha: !!inputPlanilha,
-        modal: !!modalCredenciaisElemento,
-        lista: !!listaCredenciais,
-        total: !!totalCredenciais,
-        botaoCopiar: !!btnCopiarTodasCredenciais
-    });
-
     // Credenciais mantidas somente durante a visualização.
     let credenciaisPendentes = [];
 
@@ -404,10 +395,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (totalCredenciais) {
                     totalCredenciais.textContent = "0";
                 }
-
-                console.log(
-                    "Credenciais temporárias descartadas da interface."
-                );
             }
         );
     }
@@ -488,8 +475,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 "Tabela de usuários limpa com sucesso.",
                 "sucesso"
             );
-
-            console.log("Tabela de usuários limpa.");
         });
     }
 
@@ -851,10 +836,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     btnLimparTabela.disabled = false;
                 }
 
-                console.log(
-                    `Planilha carregada: ${dados.length} usuário(s).`
-                );
-
                 await aguardar(TEMPO_MENSAGEM_FINAL);
 
                 ocultarProgresso();
@@ -1189,12 +1170,6 @@ document.addEventListener("DOMContentLoaded", function () {
                         `Processado ${numeroAtual} de ${total} usuários...`
                     );
                 }
-
-                console.log("Importação processada:", {
-                    total: agregado.total_recebido,
-                    cadastrados: agregado.cadastrados,
-                    rejeitados: agregado.rejeitados
-                });
 
                 if (agregado.erros.length > 0) {
                     console.group("Motivos das rejeições");

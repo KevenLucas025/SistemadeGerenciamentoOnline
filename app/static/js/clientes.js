@@ -9,11 +9,6 @@ document.addEventListener("DOMContentLoaded", () => {
         : true;
     const confirmarExclusaoAtiva = valorExclusao !== false;
 
-    console.log(
-        "Preferência Confirmar Exclusão: ",
-        confirmarExclusaoAtiva
-    )
-
     /* =====================================================
         ELEMENTOS GERAIS E ABAS DA TABELA
     ===================================================== */

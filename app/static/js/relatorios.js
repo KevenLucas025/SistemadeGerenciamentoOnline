@@ -1795,7 +1795,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 ultimaAtualizacaoBI = new Date();
-                console.log("Business Intelligence atualizado:", dados);
 
             } catch (erro) {
                 console.error("Erro ao carregar BI:", erro);

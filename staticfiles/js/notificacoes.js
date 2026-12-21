@@ -9,27 +9,19 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     socket.onopen = () => {
-        console.log("WebSocket de notificações conectado.");
     };
 
     socket.onmessage = (evento) => {
 
         const dados = JSON.parse(evento.data);
 
-        console.log("Nova notificação:", dados);
-
         mostrarNotificacao(dados.mensagem);
     };
 
     socket.onclose = () => {
-        console.log("WebSocket de notificações desconectado.");
     };
 
     socket.onerror = (erro) => {
-        console.error(
-            "Erro no WebSocket:",
-            erro
-        );
     };
 
 

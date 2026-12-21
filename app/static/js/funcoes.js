@@ -75,7 +75,6 @@ function mostrarAlerta(msg, tipo = "error") {
     const corpoMsg = document.getElementById("modalAlertaMensagem");
 
     if (!modalContent || !tituloTexto || !icone || !corpoMsg) {
-        console.error("Elementos internos do modal de alerta não encontrados.");
         alert(msg);
         return;
     }
@@ -198,7 +197,6 @@ function abrirModalLogout(event) {
     const modalElement = document.getElementById("modalLogout");
 
     if (!modalElement) {
-        console.error("Modal de logout não encontrado no HTML.");
         return;
     }
 
@@ -233,7 +231,6 @@ function abrirModalLogout(event) {
 window.testarModalConfirmacaoGlobal = function () {
 
     if (typeof confirmarAcao !== "function") {
-        console.error("A função confirmarAcao não está disponível.");
         return;
     }
 
@@ -241,15 +238,8 @@ window.testarModalConfirmacaoGlobal = function () {
         "Esta é uma mensagem de teste do modal de confirmação global. Deseja realmente continuar?",
         "Confirmar operação"
     ).then((confirmado) => {
-        console.log(
-            confirmado
-                ? "Teste: botão SIM selecionado."
-                : "Teste: botão NÃO ou fechamento selecionado."
-        );
     });
 };
-
-console.log("Teste do modal global registrado.");
 
 
 // =========================
@@ -321,7 +311,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const resultado = await resposta.json();
-            console.log("Presença atualizada:", resultado.status);
+            
 
         } catch (erro) {
             // Silencia erro quando o servidor está inativo
@@ -345,7 +335,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const modalEl = document.getElementById("modalBoasVindasOnline");
 
     if (!modalEl || typeof bootstrap === "undefined") {
-        console.warn("Modal de boas-vindas ou Bootstrap não encontrado.");
         return null;
     }
 

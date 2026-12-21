@@ -86,7 +86,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.location.href = urlLogin;
             }
         } catch (e) {
-            console.error("Erro ao renovar sessão:", e);
         }
     }
 
@@ -147,6 +146,4 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }, 1000);
     };
-
-    console.log("Teste do modal de sessão expirada registrado.");
 });

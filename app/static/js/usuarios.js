@@ -25,16 +25,6 @@ document.addEventListener("DOMContentLoaded", function () {
         "preferencia-confirmar-saida-usuario"
     );
 
-    console.log(
-        "Preferência Confirmar Exclusões:",
-        confirmarExclusaoAtiva
-    );
-
-    console.log(
-        "Preferência Confirmar Saída de Usuários:",
-        confirmarSaidaUsuarioAtiva
-    );
-
 
     /* =========================================
 1. ELEMENTOS PRINCIPAIS DO DOM
@@ -448,10 +438,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Preferência desativada: executa diretamente
             if (!confirmarSaidaUsuarioAtiva) {
-                console.log(
-                    "Confirmação de saída desativada. Executando diretamente."
-                );
-
                 await executarSaidaUsuario(identificador);
                 return;
             }
@@ -885,11 +871,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Preferência desativada: apaga diretamente
             if (!confirmarExclusaoAtiva) {
-
-                console.log(
-                    "Confirmação de exclusão desativada. Executando exclusão diretamente."
-                );
-
                 await executarExclusaoHistoricoUsuarios(ids);
                 return;
             }
