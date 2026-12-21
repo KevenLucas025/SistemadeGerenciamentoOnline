@@ -243,10 +243,7 @@ if not DEBUG:
 # ==================================================
 # E-MAIL - GMAIL API
 # ==================================================
-EMAIL_BACKEND = os.getenv(
-    "EMAIL_BACKEND",
-    "config.email_backend.GmailAPIEmailBackend"
-)
+EMAIL_BACKEND = "config.email_backend.GmailAPIEmailBackend"
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
@@ -260,5 +257,7 @@ DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
     os.getenv("GOOGLE_EMAIL", "")
 ).strip()
+
+
 
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
