@@ -8,15 +8,14 @@ Este projeto representa a evolução do sistema desenvolvido anteriormente, mant
 
 ---
 
-## 🚧 Status do Projeto
+## ✅ Status do Projeto
 
-⚠️ **Em desenvolvimento ativo** — as principais funcionalidades já estão implementadas e o sistema recebe melhorias, ajustes e novos recursos continuamente.
+✅ **Projeto finalizado e disponível** — todas as funcionalidades principais foram concluídas e o sistema já está publicado, pronto para uso em produção, com eventuais manutenções pontuais conforme necessário.
 
-- 🌐 **Acesso para testes:** [Sistema de Gerenciamento Online (Render)](https://sistemadegerenciamentoonline.onrender.com)
-- 🧪 **Disponibilidade:** ambiente aberto para testes durante o ciclo de evolução.
+- 🌐 **Acesso online:** [Sistema de Gerenciamento Online (Render)](https://sistemadegerenciamentoonline.onrender.com)
+- 🚀 **Disponibilidade:** ambiente online publicado e operacional para acesso imediato.
 
-> **Observação:** por estar em desenvolvimento ativo, inconsistências visuais, de dados ou de comportamento podem ocorrer.
-
+> **Observação:** apesar de finalizado e disponível, ajustes eventuais de compatibilidade, segurança ou performance podem ser aplicados sem impacto no fluxo principal.
 
 ---
 
@@ -126,7 +125,7 @@ Desenvolvido de forma independente para consolidar conhecimentos em Python, Djan
 
 ## 🖼️ Prévia da Interface
 
-> *As capturas abaixo refletem o estado atual do desenvolvimento e podem sofrer ajustes visuais ou funcionais até o encerramento do projeto.*
+> *As capturas abaixo refletem a interface do sistema já publicado e podem sofrer ajustes visuais ou funcionais pontuais em manutenções futuras.*
 
 ### Dashboard
 <img width="1906" height="925" alt="Dashboard" src="https://github.com/user-attachments/assets/71fcf611-6840-47d1-ada5-85cc976c674a" />
