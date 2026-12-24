@@ -1,6 +1,138 @@
 /* =====================================================
    1. RESET E CONFIGURAÇÕES DO BODY
 ===================================================== */
+
+/* =========================================
+   BLOQUEIO PARA DISPOSITIVOS MÓVEIS
+========================================= */
+#avisoVersaoDesktop {
+    display: none;
+}
+
+@media screen and (max-width: 767px) {
+
+    #avisoVersaoDesktop {
+        position: fixed;
+        inset: 0;
+        z-index: 9999999;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+
+        padding: 25px;
+
+        background: var(--fundo-principal, #0f172a);
+        color: var(--texto-principal, #f8fafc);
+    }
+
+    body {
+        overflow: hidden !important;
+    }
+
+    .aviso-desktop-card {
+        width: 100%;
+        max-width: 420px;
+
+        padding: 35px 25px;
+
+        text-align: center;
+
+        background: var(--fundo-card, #1e293b);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+    }
+
+    .aviso-desktop-icone {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 75px;
+        height: 75px;
+
+        margin: 0 auto 20px;
+
+        border-radius: 20px;
+
+        background: rgba(59, 130, 246, 0.12);
+        color: #60a5fa;
+
+        font-size: 32px;
+    }
+
+    .aviso-desktop-label {
+        display: inline-block;
+
+        margin-bottom: 12px;
+
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+
+        color: #60a5fa;
+    }
+
+    .aviso-desktop-card h1 {
+        margin-bottom: 18px;
+
+        font-size: 27px;
+        font-weight: 700;
+
+        color: var(--texto-principal, #f8fafc);
+    }
+
+    .aviso-desktop-card p {
+        margin-bottom: 12px;
+
+        font-size: 15px;
+        line-height: 1.6;
+
+        color: var(--texto-principal, #f8fafc);
+    }
+
+    .aviso-desktop-card .aviso-desktop-secundario {
+        margin-top: 15px;
+        margin-bottom: 28px;
+
+        font-size: 13px;
+        opacity: 0.7;
+    }
+
+    .btn-voltar-site {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+
+        width: 100%;
+        padding: 14px 20px;
+
+        border-radius: 10px;
+
+        background: #2563eb;
+        color: #ffffff;
+
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+
+        transition: background 0.2s ease;
+    }
+
+    .btn-voltar-site:hover {
+        background: #1d4ed8;
+        color: #ffffff;
+    }
+
+}
+
 * {
     margin: 0;
     padding: 0;

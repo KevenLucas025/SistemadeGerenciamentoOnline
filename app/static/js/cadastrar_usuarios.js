@@ -321,11 +321,15 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (btnSairEdicao) {
-        btnSairEdicao.addEventListener("click", function () {
-            if (!usuarioEmEdicao) {
+        btnSairEdicao.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            const idEmEdicao = usuarioEmEdicao || document.body?.dataset?.usuarioEditando || "";
+            if (!idEmEdicao) {
                 mostrarAlerta("Você não está no modo edição.", "erro");
                 return;
             }
+
             sairModoEdicaoUsuario();
         });
     }

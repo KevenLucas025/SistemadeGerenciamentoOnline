@@ -38,7 +38,7 @@ def baixar_planilha_exemplo(request, tipo):
             ],
             "Quantidade": [10, 50, 5, 20],
             "Valor Unitário": [4500.00, 150.00, 1200.00, 900.00],
-            "Desconto": [5, "Sem desconto", 10, "Sem desconto"],
+            "Desconto": [5, 8, 10, 2],
             "Data do Cadastro": [
                 "10/05/2024",
                 "10/04/2024",
@@ -52,10 +52,10 @@ def baixar_planilha_exemplo(request, tipo):
                 "Gerado automaticamente",
             ],
             "Cliente": [
-                "João da Silva",
-                "Maria Oliveira",
-                "Pedro Santos",
-                "Carla Lima",
+                "Keven Lucas da Silva Jesus",
+                "Keven Lucas da Silva Jesus",
+                "Keven Lucas da Silva Jesus",
+                "Keven Lucas da Silva Jesus",
             ],
             "Descrição": [
                 "Notebook com 16GB RAM e SSD",
