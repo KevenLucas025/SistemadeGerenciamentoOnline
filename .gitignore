@@ -5,3 +5,4 @@ env
 db.sqlite3
 credentials.json
 token.json
+media
