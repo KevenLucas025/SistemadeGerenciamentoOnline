@@ -2189,7 +2189,7 @@ LINK VOLTAR
    MODAL DE LOGOUT
 ===================================================== */
 .modal-logout-content {
-    background: #1f2937;
+    background: #0f172a;
     border: 1px solid #374151;
     border-radius: 16px;
     color: #cecfd2;
@@ -2204,6 +2204,7 @@ LINK VOLTAR
     justify-content: space-between;
     padding: 20px 24px;
     border-bottom: 1px solid #374151;
+    background: #0f172a;
    
 
 }
@@ -2269,6 +2270,7 @@ LINK VOLTAR
 
 .modal-logout-content .modal-body {
     padding: 28px 24px;
+    background: #0f172a;
 }
 
 
@@ -2298,6 +2300,7 @@ LINK VOLTAR
     gap: 10px;
     padding: 18px 24px;
     border-top: 1px solid #374151;
+    background: #0f172a;
 
 }
 
